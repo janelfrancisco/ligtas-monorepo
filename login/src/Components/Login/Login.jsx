@@ -3,14 +3,8 @@ import React from 'react'
 import './Login.css'
 
 //Importing the Icons from the assets folder.
-import id_badge from '../assets/id_badge.png'
-import lock from '../assets/lock.png'
-import arrow_right from '../assets/arrow_right.png'
-import eye_private from '../assets/eye_private.png'
-import eye_visible from '../assets/eye_visible.png'
-import globe from '../assets/globe.png'
-import interrogation from '../assets/interrogation.png'
-import login from '../assets/login.jpg'
+import id_badge from '../Assets/id_badge.png'
+import lock from '../Assets/lock.png'
 
 const Login = () => {
   return (
