@@ -24,6 +24,10 @@ const Login = () => {
                 <input type="password"/>
             </div>
         </div>
+        <div className="forgot-password">Forgot Password?</div>
+        <div className="submit-container">
+            <div className="submit">Login</div>
+        </div>
     </div>
   )
 }
