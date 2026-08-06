@@ -39,9 +39,24 @@ const Login = () => {
                 <div className="login-right">
                     <h2>LigTAS LGU Control</h2>
                     <p className="subtext">Balagtas, Bulacan</p>
-                    //main login form.
                     <form>
-                       
+                       <label htmlFor="identifier">Official Identifier</label>
+                       <div className="input-group">
+                            <img src={id_badge} alt="ID Badge Icon" className="input-icon" />
+                            <input type="text" id="identifier" 
+                            name="identifier" 
+                            placeholder="Enter your email" required />
+                       </div>
+                          <label htmlFor="password">Secure Key</label>
+                          <div className="input-group"><img src={lock} alt="Lock" className="input-icon" />
+                          <input type={passwordVisible ? "text" : "password"} id="password" 
+                          name="password" 
+                          placeholder="Enter your password" required />
+                          <img src={passwordVisible ? eye_visible : eye_private} 
+                          alt="Toggle Password Visibility" 
+                          className="input-icon" 
+                          onClick={() => setPasswordVisible(!passwordVisible)} />
+                        </div>
                     </form>
                 </div>
             </div>
