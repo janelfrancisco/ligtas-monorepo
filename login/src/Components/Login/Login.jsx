@@ -57,6 +57,10 @@ const Login = () => {
                           className="input-icon" 
                           onClick={() => setPasswordVisible(!passwordVisible)} />
                         </div>
+                        <a href="#" className="forgot">Forgot Password?</a>
+                        <button type="submit" className="login-button">
+                            Login <img src={arrow_right} alt="Arrow Right Icon" className="arrow-icon" />
+                        </button>
                     </form>
                 </div>
             </div>
