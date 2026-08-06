@@ -62,10 +62,13 @@ const Login = () => {
                             Login <img src={arrow_right} alt="Arrow Right Icon" className="arrow-icon" />
                         </button>
                     </form>
+                    <p className="request-access">
+                        New Offical? <a href="#">Request Control Access</a>
+                    </p>
                 </div>
             </div>
         </main>
     </div>
-  )
-}
-export default Login
+  );
+};
+export default Login;
