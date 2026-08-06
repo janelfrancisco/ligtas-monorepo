@@ -17,7 +17,35 @@ const Login = () => {
     const [passwordVisible, setPasswordVisible] = React.useState(false);
   return (
     //Login page structure.
-    <div className='container'>
+    <div className="Login-page">
+        <header className="navbar">
+            <h1 className="logo">LIGTAS</h1>
+            <div className="nav-icons">
+                <img src={globe} alt="Globe Icon" className="icon" />
+                <img src={interrogation} alt="Interrogation Icon" className="icon"/>
+            </div>
+        </header>
+        <main className="login-container">
+            <div className="login-card">
+                <div className="login-left"style={{ backgroundImage: `url(${login})` }}>
+                    <div className="overlay">
+                        <h2>Stay Alert. Stay Safe with LigTAS</h2>
+                        <p>
+                            Stay proactive, stay connected, and let's face every challenge
+                            with the assurance that we are prepared, protected, and united.
+                        </p>
+                    </div>
+                </div>
+                <div className="login-right">
+                    <h2>LigTAS LGU Control</h2>
+                    <p className="subtext">Balagtas, Bulacan</p>
+                    //main login form.
+                    <form>
+                       
+                    </form>
+                </div>
+            </div>
+        </main>
     </div>
   )
 }
