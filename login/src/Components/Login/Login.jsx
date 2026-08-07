@@ -38,28 +38,28 @@ const Login = () => {
                 </div>
                 <div className="login-right">
                     <h2>LigTAS LGU Control</h2>
-                    <p className="subtext">Balagtas, Bulacan</p>
+                    <p className="subtext">BALAGTAS, BULACAN</p>
                     <form>
-                       <label htmlFor="identifier">Official Identifier</label>
+                       <label htmlFor="identifier">OFFICIAL IDENTIFIER</label>
                        <div className="input-group">
                             <img src={id_badge} alt="ID Badge Icon" className="input-icon" />
                             <input type="text" id="identifier" 
                             name="identifier" 
                             placeholder="Enter your email" required />
                        </div>
-                          <label htmlFor="password">Secure Key</label>
+                          <label htmlFor="password">SECURE KEY</label>
                           <div className="input-group"><img src={lock} alt="Lock" className="input-icon" />
                           <input type={passwordVisible ? "text" : "password"} id="password" 
                           name="password" 
                           placeholder="Enter your password" required />
                           <img src={passwordVisible ? eye_visible : eye_private} 
                           alt="Toggle Password Visibility" 
-                          className="input-icon" 
+                          className="eye-toggle" 
                           onClick={() => setPasswordVisible(!passwordVisible)} />
                         </div>
                         <a href="#" className="forgot">Forgot Password?</a>
                         <button type="submit" className="login-button">
-                            Login <img src={arrow_right} alt="Arrow Right Icon" className="arrow-icon" />
+                            LOGIN <img src={arrow_right} alt="Arrow Right Icon" className="arrow-icon" />
                         </button>
                     </form>
                     <p className="request-access">
