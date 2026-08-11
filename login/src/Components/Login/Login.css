@@ -179,3 +179,29 @@ input:focus{
     color: #007bff;
     text-decoration: none;
 }
+
+/* This is the style for different screen sizes*/
+
+/*Screen size for tablets*/
+@media(max-width: 992px){
+    .login-card{
+        flex-direction: column;
+        width: 90%;
+    }
+    .login-left{
+        height: 300px;
+    }
+    .overlay{
+        padding: 2rem;
+        text-align: center;
+    }
+    .overlay h2{
+        font-size: 1.5rem;
+    }
+    .overlay p{
+        font-size: 0.9rem;
+    }
+    .login-right{
+        padding: 2rem;
+    }
+}
