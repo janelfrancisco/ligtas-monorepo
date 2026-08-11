@@ -205,3 +205,43 @@ input:focus{
         padding: 2rem;
     }
 }
+
+/*Screen size for mobile*/
+@media(max-width: 600px){
+    .navbar{
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .nav-icons{
+        margin-top: 0.5rem;
+    }
+    .login-card{
+        width: 95%;
+        margin: 1rem;
+    }
+    .overlay{
+        padding: 1.5rem;
+    }
+    .overlay h2{
+        font-size: 1.3rem;
+    }
+    .overlay p{
+        font-size: 0.85rem;
+    }
+    .login-right{
+        padding: 1.5rem;
+    }
+    input{
+        padding: 0.7rem 2rem;
+    }
+    .login-button{
+        padding: 0.8rem;
+        font-size: 0.9rem;
+    }
+    .login-button img{
+        width: 16px;
+    }
+    .request-access{
+        font-size: 0.8rem;
+    }
+}
