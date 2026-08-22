@@ -5,7 +5,7 @@ import Login from './Pages/Login';
 function App() {
   return (
     <div>
-      <main-file/>
+      <Login />
     </div>
   );
 }

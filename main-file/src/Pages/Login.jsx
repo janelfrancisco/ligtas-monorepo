@@ -1,16 +1,16 @@
 import React from 'react'
 //Login.css connection.
-import './Login.css'
+import '../Components/Login.css'
 
-//Importing the Icons from the assets folder.
-import id_badge from '../Assets/id_badge.png'
-import lock from '../Assets/lock.png'
-import globe from '../Assets/globe.png'
-import interrogation from '../Assets/interrogation.png'
-import eye_visible from '../Assets/eye_visible.png'
-import eye_private from '../Assets/eye_private.png'
-import arrow_right from '../Assets/arrow_right.png'
-import login from '../Assets/login.jpg'
+//Importing the Icons from the components assets folder.
+import id_badge from '../Components/Assets/id_badge.png'
+import lock from '../Components/Assets/lock.png'
+import globe from '../Components/Assets/globe.png'
+import interrogation from '../Components/Assets/interrogation.png'
+import eye_visible from '../Components/Assets/eye_visible.png'
+import eye_private from '../Components/Assets/eye_private.png'
+import arrow_right from '../Components/Assets/arrow_right.png'
+import login from '../Components/Assets/login.jpg'
 
 const Login = () => {
     //Password visibility state.
@@ -27,7 +27,7 @@ const Login = () => {
         </header>
         <main className="login-container">
             <div className="login-card">
-                <div className="login-left"style={{ backgroundImage: `url(${login})` }}>
+                <div className="login-left" style={{ backgroundImage: `url(${login})` }}>
                     <div className="overlay">
                         <h2>Stay Alert. Stay Safe with LigTAS</h2>
                         <p>
@@ -57,13 +57,13 @@ const Login = () => {
                           className="eye-toggle" 
                           onClick={() => setPasswordVisible(!passwordVisible)} />
                         </div>
-                        <a href="#" className="forgot">Forgot Password?</a>
+                        <a href="/forgot-password" className="forgot">Forgot Password?</a>
                         <button type="submit" className="login-button">
                             LOGIN <img src={arrow_right} alt="Arrow Right Icon" className="arrow-icon" />
                         </button>
                     </form>
                     <p className="request-access">
-                        New Offical? <a href="#">Request Control Access</a>
+                        New Official? <a href="/request-access">Request Control Access</a>
                     </p>
                 </div>
             </div>
