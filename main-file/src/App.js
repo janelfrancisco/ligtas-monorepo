@@ -1,14 +1,35 @@
 import logo from './logo.svg';
 import './App.css';
-import Login from './Pages/Login';
-import Dashboard from './Pages/Dashboard';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import Login from './Pages/Login.jsx';
+import Dashboard from './Pages/Dashboard.jsx';
+import Map_Monitoring from './Pages/Map_Monitoring.jsx';
+import Reports_Management from './Pages/Reports_Management.jsx';
+import Alerts_Management from './Pages/Alerts_Management.jsx';
+import Evacuation_Centers from './Pages/Evacuation_Centers.jsx';
+import User_Management from './Pages/User_Management.jsx';
+import Audit_Logs from './Pages/Audit_logs.jsx';
+import Support from './Pages/Support.jsx';
+import Settings from './Pages/Settings.jsx';
+import Reports_Analytics from './Pages/Reports_Analytics.jsx';
 
 function App() {
   return (
-    <div>
-      <Login />
-      <Dashboard/>
-    </div>
+    <Router>
+      <Routes>
+        <Route path="/Login" element={<Login/>}/>
+        <Route path="/Dashboard" element={<Dashboard/>}/>
+        <Route path="/Map_Monitoring" element={<Map_Monitoring/>}/>
+        <Route path="/Reports_Management" element={<Reports_Management/>}/>
+        <Route path="/Reports_Analytics" element={<Reports_Analytics/>}/>
+        <Route path="/Alerts_Management" element={<Alerts_Management/>}/>
+        <Route path="/Evacuation_Centers" element={<Evacuation_Centers/>}/>
+        <Route path="/User_Management" element={<User_Management/>}/>
+        <Route path="/Audit_Logs" element={<Audit_Logs/>}/>
+        <Route path="/Support" element={<Support/>}/>
+        <Route path="/Settings" element={<Settings/>}/>
+      </Routes>
+    </Router>
   );
 }
 
