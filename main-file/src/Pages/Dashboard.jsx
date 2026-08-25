@@ -4,7 +4,7 @@ import '../Components/Dashboard.css'
 /* Importing the Icons from the components assets folder.*/
 import shield from '../Components/Assets/shield.png'
 import layoutfluid from '../Components/Assets/layoutfluid.png'
-import map from '../Components/Assets/map,png'
+import map from '../Components/Assets/map.png'
 import document from '../Components/Assets/document.png'
 import stats from '../Components/Assets/stats.png'
 import bell from '../Components/Assets/bell.png'
@@ -17,12 +17,12 @@ import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
-import car from '../Components/Assets/car.png'
+{/*import car from '../Components/Assets/car.png'
 import home from '../Components/Assets/home.png'
 import maker from '../Components/Assets/marker.png'
 import octagon_exclamation from '../Components/Assets/octagon_exclamation.png'
 import raindrops from '../Components/Assets/raindrops.png'
-import truck_moving from '../Components/Assets/truck_moving.png'
+import truck_moving from '../Components/Assets/truck_moving.png'*/}
 
 const Dashboard = () => {
   return (
@@ -80,7 +80,7 @@ const Dashboard = () => {
         <div className="heder-right">
           <button className="emergency-btn">
             <img src={warning} alt="Emergency"/>
-            <div className="emergrncy-text">
+            <div className="emergency-text">
               <span className="title">
                 Activate Emergency
               </span>
@@ -101,7 +101,7 @@ const Dashboard = () => {
         </div>
       </header>
       {/*Main Content */}
-      
+
     </div>
   )
 }
