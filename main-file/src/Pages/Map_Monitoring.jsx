@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Map_Monitoring.css'
 import car from '../Components/Assets/car.png'
 import shield from '../Components/Assets/shield.png'
@@ -17,7 +18,7 @@ import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 
-const navItems = [[layout, 'Dashboard'], [map, 'Map Monitoring'], [document, 'Reports Management'], [stats, 'Reports & Analytics'], [bell, 'Alerts Management'], [apartment, 'Evacuation Centers'], [users, 'User Management'], [clipboard, 'Audit Logs']]
+const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 
 const floodAlerts = [
   ['Barangay San Juan', 'Flooded - 1.4m depth', 'CRITICAL', '14.8139, 120.9135'],
@@ -88,10 +89,11 @@ const MapArtwork = ({ selectedMarker, onSelectMarker }) => (
 
 const Map_Monitoring = () => {
   const [selectedMarker, setSelectedMarker] = useState(null)
+  const navigate = useNavigate()
 
   return (
     <div className="mm-shell">
-      <aside className="mm-sidebar"><div><div className="mm-brand"><span><img src={shield} alt="" /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></div><nav className="mm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label]) => <li className={label === 'Map Monitoring' ? 'active' : ''} key={label}><img src={icon} alt="" /><span>{label}</span></li>)}</ul></nav></div><div className="mm-side-footer"><button type="button"><img src={help} alt="" />Support</button><button type="button"><img src={settings} alt="" />Settings</button><button type="button"><img src={exit} alt="" />Logout</button></div></aside>
+      <aside className="mm-sidebar"><div><NavLink className="mm-brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></NavLink><nav className="mm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav></div><div className="mm-side-footer"><NavLink to="/Support"><img src={help} alt="" />Support</NavLink><NavLink to="/Settings"><img src={settings} alt="" />Settings</NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" />Logout</button></div></aside>
       <header className="mm-header"><label className="mm-search"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label><div className="mm-header-actions"><button type="button" className="mm-emergency"><img src={warning} alt="" /><span><strong>Activate Emergency</strong><small>Mobile App Mode</small></span></button><button type="button" className="mm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><b>2</b></button><img src={user} className="mm-avatar" alt="Admin User" /><div className="mm-user"><strong>Admin User</strong><small>System Administrator</small></div></div></header>
       <main className="mm-workspace">
         <section className="mm-page-intro"><h1>Map Monitoring</h1><p>Real-time monitoring of flooded areas and road closures</p></section>

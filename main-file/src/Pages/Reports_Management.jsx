@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Reports_Management.css'
 
 import shield from '../Components/Assets/shield.png'
@@ -115,6 +116,7 @@ const Reports_Management = () => {
   const [activeTab, setActiveTab] = useState('flood')
   const [searchTerm, setSearchTerm] = useState('')
   const [status, setStatus] = useState('all')
+  const navigate = useNavigate()
   const activeGroup = reportTabs.find((tab) => tab.id === activeTab) || reportTabs[0]
 
   const visibleReports = useMemo(() => {
@@ -129,10 +131,10 @@ const Reports_Management = () => {
     <div className="rm-page">
       <aside className="rm-sidebar">
         <div>
-          <a className="rm-brand" href="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></a>
-          <nav className="rm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li className={label === 'Reports Management' ? 'active' : ''} key={label}><a href={href}><img src={icon} alt="" /><span>{label}</span></a></li>)}</ul></nav>
+          <NavLink className="rm-brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></NavLink>
+          <nav className="rm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav>
         </div>
-        <div className="rm-sidebar-footer"><a href="/Support"><img src={help} alt="" /><span>Support</span></a><a href="/Settings"><img src={settings} alt="" /><span>Settings</span></a><button type="button"><img src={exit} alt="" /><span>Logout</span></button></div>
+        <div className="rm-sidebar-footer"><NavLink to="/Support"><img src={help} alt="" /><span>Support</span></NavLink><NavLink to="/Settings"><img src={settings} alt="" /><span>Settings</span></NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" /><span>Logout</span></button></div>
       </aside>
 
       <header className="rm-header">

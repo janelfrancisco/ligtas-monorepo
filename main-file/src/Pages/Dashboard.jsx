@@ -1,4 +1,5 @@
 import React from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
 
 import shield from '../Components/Assets/shield.png'
@@ -21,7 +22,7 @@ import home from '../Components/Assets/home.png'
 import marker from '../Components/Assets/marker.png'
 import rain from '../Components/Assets/raindrops.png'
 
-const navItems = [[layout, 'Dashboard'], [map, 'Map Monitoring'], [document, 'Reports Management'], [stats, 'Reports & Analytics'], [bell, 'Alerts Management'], [apartment, 'Evacuation Centers'], [users, 'User Management'], [clipboard, 'Audit Logs']]
+const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const statCards = [
   [rain, 'Water Level', '4.2', 'm', '+0.8 m from yesterday', 'Above warning threshold (3.5m)', 'Rising', 'water'],
   [marker, 'Affected Families', '158', '', '+23 since this morning', '2 areas at critical severity', '5 barangays', 'families'],
@@ -49,14 +50,17 @@ const WaterChart = () => (
   </svg>
 )
 
-const Dashboard = () => (
+const Dashboard = () => {
+  const navigate = useNavigate()
+
+  return (
   <div className="dashboard">
     <aside className="sidebar">
       <div>
-        <div className="brand"><span><img src={shield} alt="" /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></div>
-        <nav className="nav-menu" aria-label="Main navigation"><ul>{navItems.map(([icon, label], index) => <li className={index === 0 ? 'active' : ''} key={label}><img src={icon} alt="" /><span>{label}</span></li>)}</ul></nav>
+        <NavLink className="brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
+        <nav className="nav-menu" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav>
       </div>
-      <div className="sidebar-footer"><button type="button"><img src={help} alt="" />Support</button><button type="button"><img src={settings} alt="" />Settings</button><button type="button"><img src={exit} alt="" />Logout</button></div>
+      <div className="sidebar-footer"><NavLink to="/Support"><img src={help} alt="" />Support</NavLink><NavLink to="/Settings"><img src={settings} alt="" />Settings</NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" />Logout</button></div>
     </aside>
 
     <header className="header">
@@ -110,5 +114,6 @@ const Dashboard = () => (
     </main>
   </div>
 )
+}
 
 export default Dashboard

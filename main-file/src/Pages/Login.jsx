@@ -1,4 +1,5 @@
 import React from 'react'
+import { useNavigate } from 'react-router-dom'
 //Login.css connection.
 import '../Components/Login.css'
 
@@ -15,6 +16,7 @@ import login from '../Components/Assets/login.jpg'
 const Login = () => {
     //Password visibility state.
     const [passwordVisible, setPasswordVisible] = React.useState(false);
+    const navigate = useNavigate();
   return (
     //Login page structure.
     <div className="Login-page">
@@ -39,7 +41,7 @@ const Login = () => {
                 <div className="login-right">
                     <h2>LigTAS LGU Control</h2>
                     <p className="subtext">BALAGTAS, BULACAN</p>
-                    <form>
+                    <form onSubmit={(event) => { event.preventDefault(); navigate('/Dashboard'); }}>
                        <label htmlFor="identifier">OFFICIAL IDENTIFIER</label>
                        <div className="input-group">
                             <img src={id_badge} alt="ID Badge Icon" className="input-icon" />
