@@ -16,9 +16,6 @@ import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
-import floodPhoto from '../Components/Assets/reports-flood.jpg'
-import firePhoto from '../Components/Assets/reports-fire.jpg'
-import tornadoPhoto from '../Components/Assets/reports-tornado.jpg'
 
 const navItems = [
   [layout, 'Dashboard', '/Dashboard'],
@@ -37,11 +34,11 @@ const reportTabs = [
     label: 'Flood Reports',
     description: 'Manage and review flood reports from residents',
     reports: [
-      { id: 'RPT-2026-001', name: 'Juan Dela Cruz', location: 'Barangay San Juan, Street 5', time: 'June 2, 2026 - 10:30 AM', metric: 'Water Level: 1.5m', summary: 'Severe flooding affecting residential area, water entering homes', level: 'critical', status: 'pending', photo: floodPhoto },
-      { id: 'RPT-2026-002', name: 'Maria Santos', location: 'Barangay Wawa, Main Road', time: 'June 2, 2026 - 09:15 AM', metric: 'Water Level: 1.2m', summary: 'Road impassable due to flooding', level: 'high', status: 'approved', photo: firePhoto },
-      { id: 'RPT-2026-003', name: 'Pedro Reyes', location: 'Barangay Longos, Street 12', time: 'June 2, 2026 - 08:45 AM', metric: 'Water Level: 0.3m', summary: 'Minor flooding in low-lying areas', level: 'low', status: 'approved', photo: tornadoPhoto },
+      { id: 'RPT-2026-001', name: 'Juan Dela Cruz', location: 'Barangay San Juan, Street 5', time: 'June 2, 2026 - 10:30 AM', metric: 'Water Level: 1.5m', summary: 'Severe flooding affecting residential area, water entering homes', level: 'critical', status: 'pending' },
+      { id: 'RPT-2026-002', name: 'Maria Santos', location: 'Barangay Wawa, Main Road', time: 'June 2, 2026 - 09:15 AM', metric: 'Water Level: 1.2m', summary: 'Road impassable due to flooding', level: 'high', status: 'approved' },
+      { id: 'RPT-2026-003', name: 'Pedro Reyes', location: 'Barangay Longos, Street 12', time: 'June 2, 2026 - 08:45 AM', metric: 'Water Level: 0.3m', summary: 'Minor flooding in low-lying areas', level: 'low', status: 'approved' },
       { id: 'RPT-2026-004', name: 'Ana Garcia', location: 'Barangay Dalig, Street 1', time: 'June 2, 2026 - 07:30 AM', metric: 'Water Level: 0.7m', summary: 'Water beginning to rise near the riverbank', level: 'low', status: 'denied' },
-      { id: 'RPT-2026-005', name: 'Roberto Cruz', location: 'Barangay Pulong Gubat, Street 3', time: 'June 2, 2026 - 06:00 AM', metric: 'Water Level: 0.8m', summary: 'Flooding reported; evacuation recommended', level: 'medium', status: 'pending', photo: firePhoto },
+      { id: 'RPT-2026-005', name: 'Roberto Cruz', location: 'Barangay Pulong Gubat, Street 3', time: 'June 2, 2026 - 06:00 AM', metric: 'Water Level: 0.8m', summary: 'Flooding reported; evacuation recommended', level: 'medium', status: 'pending' },
     ],
   },
   {
@@ -50,7 +47,7 @@ const reportTabs = [
     description: 'Monitor road condition reports',
     reports: [
       { id: 'RD-2026-001', name: 'Carlos Hernandez', location: 'Barangay Maligaya Road', time: 'June 2, 2026 - 11:45 AM', metric: 'Condition: Impassable', summary: 'Road completely blocked by fallen tree and debris', level: 'critical', status: 'pending' },
-      { id: 'RD-2026-002', name: 'Liza Gomez', location: 'Barangay Wawa, Highway', time: 'June 2, 2026 - 09:00 AM', metric: 'Condition: Damaged', summary: 'Large pothole causing traffic delays', level: 'medium', status: 'approved', photo: tornadoPhoto },
+      { id: 'RD-2026-002', name: 'Liza Gomez', location: 'Barangay Wawa, Highway', time: 'June 2, 2026 - 09:00 AM', metric: 'Condition: Damaged', summary: 'Large pothole causing traffic delays', level: 'medium', status: 'approved' },
       { id: 'RD-2026-003', name: 'Ramon Santos', location: 'Barangay San Juan, Main Road', time: 'June 2, 2026 - 08:00 AM', metric: 'Condition: Passable with Caution', summary: 'Minor cracks on road surface', level: 'low', status: 'approved' },
     ],
   },
@@ -91,10 +88,7 @@ const Icon = ({ name, className = '' }) => <svg className={`rm-icon ${className}
 
 const displayStatus = (status) => status === 'sent' ? 'Sent' : status[0].toUpperCase() + status.slice(1)
 
-const ReportVisual = ({ report }) => {
-  if (report.photo) return <img className="rm-report-photo" src={report.photo} alt="" />
-  return <div className="rm-report-placeholder"><span className={`rm-level ${report.level}`}>{report.level}</span><Icon name="image" /><span className={`rm-review-tag ${report.status}`}>{displayStatus(report.status)}</span></div>
-}
+const ReportVisual = ({ report }) => <div className="rm-report-placeholder"><span className={`rm-level ${report.level}`}>{report.level}</span><Icon name="image" /><span className={`rm-review-tag ${report.status}`}>{displayStatus(report.status)}</span></div>
 
 const ReportCard = ({ report }) => (
   <article className={`rm-report-card ${report.status}`}>
