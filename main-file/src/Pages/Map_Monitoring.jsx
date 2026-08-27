@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import '../Components/Map_Monitoring.css'
-
+import car from '../Components/Assets/car.png'
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
@@ -16,18 +16,8 @@ import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
-import car from '../Components/Assets/car.png'
 
-const navItems = [
-  [layout, 'Dashboard'],
-  [map, 'Map Monitoring'],
-  [document, 'Reports Management'],
-  [stats, 'Reports & Analytics'],
-  [bell, 'Alerts Management'],
-  [apartment, 'Evacuation Centers'],
-  [users, 'User Management'],
-  [clipboard, 'Audit Logs'],
-]
+const navItems = [[layout, 'Dashboard'], [map, 'Map Monitoring'], [document, 'Reports Management'], [stats, 'Reports & Analytics'], [bell, 'Alerts Management'], [apartment, 'Evacuation Centers'], [users, 'User Management'], [clipboard, 'Audit Logs']]
 
 const floodAlerts = [
   ['Barangay San Juan', 'Flooded - 1.4m depth', 'CRITICAL', '14.8139, 120.9135'],
@@ -91,6 +81,7 @@ const MapArtwork = ({ selectedMarker, onSelectMarker }) => (
     <button type="button" className="mm-marker info" style={{ left: '50%', top: '60%' }} onClick={() => onSelectMarker('Evacuation center')} aria-label="Evacuation center"><span>⌂</span></button>
 
     <div className="mm-zoom" aria-label="Map zoom controls"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div>
+    <span className="mm-map-attribution">Leaflet | © OpenStreetMap contributors</span>
     {selectedMarker && <div className="mm-marker-tooltip"><strong>{selectedMarker}</strong><span>{selectedMarker === 'San Juan' ? 'Flood depth: 1.4m' : selectedMarker === 'Evacuation center' ? 'Evacuation center open' : 'Active monitoring point'}</span></div>}
   </div>
 )
@@ -100,31 +91,12 @@ const Map_Monitoring = () => {
 
   return (
     <div className="mm-shell">
-      <aside className="mm-sidebar">
-        <div>
-          <div className="mm-brand"><span><img src={shield} alt="" /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></div>
-          <nav className="mm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label]) => <li className={label === 'Map Monitoring' ? 'active' : ''} key={label}><img src={icon} alt="" /><span>{label}</span></li>)}</ul></nav>
-        </div>
-        <div className="mm-side-footer"><button type="button"><img src={help} alt="" />Support</button><button type="button"><img src={settings} alt="" />Settings</button><button type="button"><img src={exit} alt="" />Logout</button></div>
-      </aside>
-
-      <header className="mm-header">
-        <label className="mm-search"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
-        <div className="mm-header-actions"><button type="button" className="mm-emergency"><img src={warning} alt="" /><span><strong>Activate Emergency</strong><small>Mobile App Mode</small></span></button><button type="button" className="mm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><b>2</b></button><img src={user} className="mm-avatar" alt="Admin User" /><div className="mm-user"><strong>Admin User</strong><small>System Administrator</small></div></div>
-      </header>
-
+      <aside className="mm-sidebar"><div><div className="mm-brand"><span><img src={shield} alt="" /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></div><nav className="mm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label]) => <li className={label === 'Map Monitoring' ? 'active' : ''} key={label}><img src={icon} alt="" /><span>{label}</span></li>)}</ul></nav></div><div className="mm-side-footer"><button type="button"><img src={help} alt="" />Support</button><button type="button"><img src={settings} alt="" />Settings</button><button type="button"><img src={exit} alt="" />Logout</button></div></aside>
+      <header className="mm-header"><label className="mm-search"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label><div className="mm-header-actions"><button type="button" className="mm-emergency"><img src={warning} alt="" /><span><strong>Activate Emergency</strong><small>Mobile App Mode</small></span></button><button type="button" className="mm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><b>2</b></button><img src={user} className="mm-avatar" alt="Admin User" /><div className="mm-user"><strong>Admin User</strong><small>System Administrator</small></div></div></header>
       <main className="mm-workspace">
-        <section className="mm-map-panel">
-          <div className="mm-map-card">
-            <MapArtwork selectedMarker={selectedMarker} onSelectMarker={setSelectedMarker} />
-            <footer className="mm-map-footer"><b>Severity Levels:</b><span><i className="low" />Low</span><span><i className="medium" />Medium</span><span><i className="high" />High</span><span><i className="critical" />Critical</span></footer>
-          </div>
-        </section>
-        <aside className="mm-feed" aria-label="Active incident information">
-          <section className="mm-feed-card flood-feed"><div className="mm-feed-heading"><span className="mm-section-icon water-icon">≈</span><div><h2>Flood Alerts</h2><p>3 active locations</p></div><span className="mm-live-dot">Live</span></div><div className="mm-flood-list" tabIndex="0" role="region" aria-label="Scrollable flood alerts">{floodAlerts.map(([place, detail, level, coordinates]) => <article className="mm-flood-alert" key={place}><div><h3>{place}</h3><p>{detail}</p><small>⌖ &nbsp;{coordinates}</small></div><em className={level.toLowerCase()}>{level}</em></article>)}</div></section>
-          <section className="mm-feed-card road-feed"><div className="mm-feed-heading"><span className="mm-section-icon road-icon">×</span><div><h2>Road Closures</h2><p>4 affected routes</p></div></div>{roadClosures.map(([name, detail, time]) => <article className="mm-road-alert" key={name}><h3>{name}</h3><strong>{detail}</strong><small>{time}</small></article>)}</section>
-          <section className="mm-feed-card mm-vehicle-guide"><div className="mm-feed-heading"><img src={car} alt="" /><div><h2>Vehicle Safety Guide</h2></div></div><div className="mm-vehicle-list">{vehicleGuidelines.map(([range, advice, level]) => <article className={level} key={range}><img src={car} alt="" /><div><b>{range}</b><span>{advice}</span></div></article>)}</div><p className="mm-vehicle-note">△ &nbsp;Never drive through flowing water. Just 0.6m of moving water can sweep away most vehicles.</p></section>
-        </aside>
+        <section className="mm-page-intro"><h1>Map Monitoring</h1><p>Real-time monitoring of flooded areas and road closures</p></section>
+        <section className="mm-map-panel"><div className="mm-map-card"><header className="mm-map-card-heading"><h2>Balagtas, Bulacan - Interactive Map</h2></header><MapArtwork selectedMarker={selectedMarker} onSelectMarker={setSelectedMarker} /><footer className="mm-map-footer"><b>Severity Levels:</b><span><i className="low" />Low</span><span><i className="medium" />Medium</span><span><i className="high" />High</span><span><i className="critical" />Critical</span></footer></div></section>
+        <aside className="mm-feed" aria-label="Active incident information"><section className="mm-feed-card flood-feed"><div className="mm-feed-heading"><span className="mm-section-icon water-icon">≈</span><div><h2>Flood Alerts</h2><p>3 active locations</p></div><span className="mm-live-dot">Live</span></div><div className="mm-flood-list" tabIndex="0" role="region" aria-label="Flood alerts">{floodAlerts.map(([place, detail, level, coordinates]) => <article className="mm-flood-alert" key={place}><div><h3>{place}</h3><p>{detail}</p><small>⌖ &nbsp;{coordinates}</small></div><em className={level.toLowerCase()}>{level}</em></article>)}</div></section><section className="mm-feed-card road-feed"><div className="mm-feed-heading"><span className="mm-section-icon road-icon">×</span><div><h2>Road Closures</h2><p>4 affected routes</p></div></div>{roadClosures.map(([name, detail, time]) => <article className="mm-road-alert" key={name}><h3>{name}</h3><strong>{detail}</strong><small>{time}</small></article>)}</section><section className="mm-feed-card mm-vehicle-guide"><h2><img src={car} alt="" />Vehicle Safety Guide</h2><div className="mm-vehicle-list">{vehicleGuidelines.map(([range, advice, level]) => <article className={level} key={range}><img src={car} alt="" /><div><b>{range}</b><span>{advice}</span></div></article>)}</div><p className="mm-vehicle-note">△ &nbsp;Never drive through flowing water. Just 0.6m of moving water can sweep away most vehicles.</p></section></aside>
       </main>
     </div>
   )

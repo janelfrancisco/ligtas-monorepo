@@ -15,7 +15,7 @@
 .mm-feed { height:calc(100vh - 79px); padding:16px 18px 20px; overflow-y:auto; background:#f7f9fc; }.mm-feed-card { margin-bottom:14px; padding:14px; border:1px solid #dfe5ef; border-radius:10px; background:#fff; box-shadow:0 2px 5px rgba(36,55,77,.13); }.mm-feed-heading { display:flex; align-items:center; gap:8px; margin-bottom:12px; }.mm-section-icon { display:grid; flex:none; width:17px; height:17px; place-items:center; border-radius:50%; font-size:15px; font-weight:800; line-height:1; }.water-icon { color:#266ed8; background:#e8f1ff; }.road-icon { color:#e34056; background:#ffedf0; }.mm-feed-heading > div { display:grid; gap:2px; }.mm-feed-heading h2 { margin:0; font-size:14px; font-weight:700; }.mm-feed-heading p { margin:0; color:#8490a0; font-size:10px; }.mm-live-dot { margin-left:auto; color:#29935d; font-size:10px; font-weight:650; }.mm-live-dot::before { display:inline-block; width:6px; height:6px; margin-right:4px; border-radius:50%; background:#26ac65; content:""; vertical-align:1px; }.mm-flood-alert { display:flex; justify-content:space-between; gap:8px; padding:11px 10px; border:1px solid #e5e9ee; border-radius:6px; background:#fff; }.mm-flood-alert + .mm-flood-alert { margin-top:8px; }.mm-flood-alert h3,.mm-road-alert h3 { margin:0; color:#344257; font-size:12px; font-weight:700; }.mm-flood-alert p { margin:5px 0; color:#7b8797; font-size:10px; }.mm-flood-alert small { color:#9aa3af; font-size:9px; }.mm-flood-alert em { height:max-content; padding:3px 6px; border-radius:5px; color:#fff; font-size:9px; font-style:normal; font-weight:750; }.mm-flood-alert em.critical { background:#e83752; }.mm-flood-alert em.high { background:#f27613; }.road-feed { padding-bottom:13px; }.road-feed.muted { opacity:.54; }.mm-road-alert { display:grid; gap:4px; padding:11px 10px; border:1px solid #f2cfd5; border-radius:6px; background:#fff1f3; }.mm-road-alert + .mm-road-alert { margin-top:8px; }.mm-road-alert strong { color:#d33d4d; font-size:9px; font-weight:750; }.mm-road-alert small { color:#92919a; font-size:9px; }.mm-map-summary { display:grid; grid-template-columns:1fr 1fr; gap:9px; }.mm-map-summary > div { display:grid; gap:3px; padding:5px 2px 8px; }.mm-map-summary span { color:#7a8695; font-size:10px; }.mm-map-summary b { color:#2356cf; font-size:20px; }.mm-map-summary button { grid-column:1 / -1; padding:9px; border:0; border-radius:6px; color:#fff; background:#2258dc; font-size:11px; font-weight:650; }.mm-map-summary button span { float:right; color:#fff; font-size:16px; line-height:10px; }
 
 @keyframes mm-pulse { 0%,35% { transform:scale(.65); opacity:.65; } 100% { transform:scale(1.3); opacity:0; } }
-@media (max-width:1200px) { .mm-sidebar { width:72px; padding:20px 9px; }.mm-brand { justify-content:center; padding:0 0 28px; }.mm-brand div,.mm-nav span,.mm-side-footer button { font-size:0; }.mm-nav li,.mm-side-footer button { justify-content:center; padding:0; }.mm-nav li img,.mm-side-footer img { width:20px; height:20px; }.mm-header { left:72px; padding:0 16px; }.mm-workspace { grid-template-columns:minmax(440px,1fr) minmax(290px,330px); margin-left:72px; }.mm-emergency { width:auto; padding:9px; }.mm-emergency span,.mm-user { display:none; }.mm-search { width:min(420px,50vw); } }
+@media (max-width:820px) { .mm-sidebar { width:72px; padding:20px 9px; }.mm-brand { justify-content:center; padding:0 0 28px; }.mm-brand div,.mm-nav span,.mm-side-footer button { font-size:0; }.mm-nav li,.mm-side-footer button { justify-content:center; padding:0; }.mm-nav li img,.mm-side-footer img { width:20px; height:20px; }.mm-header { left:72px; padding:0 16px; }.mm-workspace { grid-template-columns:minmax(440px,1fr) minmax(290px,330px); margin-left:72px; }.mm-emergency { width:auto; padding:9px; }.mm-emergency span,.mm-user { display:none; }.mm-search { width:min(420px,56vw); } }
 @media (max-width:850px) { .mm-workspace { grid-template-columns:1fr; height:auto; }.mm-map-panel { height:calc(100vh - 79px); min-height:500px; }.mm-feed { height:auto; overflow:visible; }.mm-feed-card { max-width:none; }.mm-map-topbar { top:12px; }.mm-map-key { font-size:9px; } }
 @media (max-width:560px) { .mm-header { height:63px; padding:0 11px; }.mm-workspace { padding-top:63px; }.mm-map-panel { height:calc(100vh - 63px); }.mm-search { flex:1; max-width:none; }.mm-search input { font-size:11px; }.mm-header-actions { margin-left:8px; }.mm-notification,.mm-avatar { display:none; }.mm-map-topbar > span { padding:6px 8px; }.mm-map-topbar b { font-size:10px; }.mm-map-topbar small,.mm-map-topbar button { font-size:8px; }.mm-zoom { top:61px; }.mm-map-key { right:10px; bottom:10px; left:10px; justify-content:space-around; gap:4px; padding:7px; font-size:8px; }.mm-feed { padding:12px; }.mm-place { font-size:8px; }.mm-road-name,.mm-river-name { display:none; } }
 .mm-zoom { top:14px; }
@@ -116,4 +116,79 @@
 
   .mm-workspace { grid-template-columns:minmax(0,2.05fr) minmax(360px,1fr); margin-left:230px; padding:105px 21px 36px; }
   .mm-map-card { height:700px; }
+}
+
+/* Stable map-card layout: the canvas owns the available space and the legend never overlaps it. */
+.mm-map-panel { min-width:0; }
+.mm-map-card { display:grid; grid-template-rows:minmax(0,1fr) 41px; width:100%; min-width:0; overflow:hidden; }
+.mm-map-card > .mm-map-artwork { grid-row:1; width:100%; min-width:0; min-height:0; height:auto; }
+.mm-map-footer { grid-row:2; min-width:0; }
+
+@media (min-width:851px) {
+  .mm-map-card { height:clamp(560px,calc(100vh - 140px),700px); }
+}
+
+/* Content-first Map Monitoring layout. */
+.mm-page { min-height:100vh; padding:24px 28px 40px; color:#112f57; background:#f1f7ff; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+.mm-page-heading { margin:0 0 23px; }.mm-page-heading h1 { margin:0; color:#112e56; font-size:28px; line-height:1.22; letter-spacing:-.6px; }.mm-page-heading p { margin:5px 0 0; color:#304d73; font-size:14px; }
+.mm-page-grid { display:grid; grid-template-columns:minmax(0,2.04fr) minmax(390px,1fr); gap:21px; align-items:start; }.mm-interactive-card,.mm-information-card { overflow:hidden; border:1px solid #cfe3f6; border-radius:13px; background:#fff; box-shadow:0 2px 4px rgba(37,67,103,.16); }.mm-interactive-card > header { display:flex; align-items:center; min-height:69px; padding:0 22px; border-bottom:1px solid #d7e5f4; }.mm-interactive-card h2,.mm-information-card h2 { margin:0; color:#102e55; font-size:19px; font-weight:700; letter-spacing:-.25px; }.mm-map-canvas { height:650px; padding:22px 21px 0; }.mm-map-canvas .mm-map-artwork { height:100%; border:1px solid #e0e9ef; border-bottom:0; }.mm-map-canvas .mm-zoom { top:10px; left:10px; }.mm-map-canvas .mm-marker-tooltip { bottom:16%; }
+.mm-side-panels { display:grid; gap:20px; align-content:start; min-width:0; }.mm-information-card { padding:22px; }.mm-information-card h2 { margin-bottom:15px; }.mm-locations-card .mm-flood-list { height:267px; padding-right:6px; }.mm-locations-card .mm-flood-alert { min-height:102px; padding:16px 14px; border-color:#dbe2eb; border-radius:10px; }.mm-locations-card .mm-flood-alert + .mm-flood-alert { margin-top:11px; }.mm-locations-card .mm-flood-alert h3 { font-size:16px; }.mm-locations-card .mm-flood-alert p { margin:7px 0 8px; color:#304d73; font-size:13px; }.mm-locations-card .mm-flood-alert small { color:#60718a; font-size:10px; }.mm-locations-card .mm-flood-alert em { padding:4px 9px; border-radius:999px; font-size:10px; }.mm-locations-card .mm-flood-alert em.low { background:#347df2; }
+.mm-road-card h2 { display:flex; align-items:center; gap:9px; }.mm-road-card h2 > span { display:grid; width:16px; height:16px; place-items:center; border:1.5px solid #f01830; border-radius:50%; color:#f01830; font-size:13px; line-height:1; }.mm-road-card .mm-road-alert { min-height:99px; padding:16px 14px; border-color:#ffbfc5; border-radius:9px; background:#fff0f1; }.mm-road-card .mm-road-alert + .mm-road-alert { margin-top:10px; }.mm-road-card .mm-road-alert h3 { color:#102e55; font-size:16px; }.mm-road-card .mm-road-alert strong { margin-top:4px; color:#df001c; font-size:12px; }.mm-road-card .mm-road-alert small { margin-top:4px; color:#536178; font-size:10px; }
+
+@media (max-width:1050px) { .mm-page-grid { grid-template-columns:1fr; }.mm-map-canvas { height:590px; }.mm-side-panels { grid-template-columns:repeat(2,minmax(0,1fr)); }.mm-road-card { height:100%; } }
+@media (max-width:680px) { .mm-page { padding:20px 14px 28px; }.mm-page-heading h1 { font-size:24px; }.mm-page-heading p { font-size:12px; }.mm-interactive-card > header { min-height:62px; padding:0 15px; }.mm-interactive-card h2,.mm-information-card h2 { font-size:16px; }.mm-map-canvas { height:470px; padding:14px 14px 0; }.mm-side-panels { grid-template-columns:1fr; }.mm-information-card { padding:16px; }.mm-locations-card .mm-flood-alert h3,.mm-road-card .mm-road-alert h3 { font-size:14px; }.mm-locations-card .mm-flood-list { height:250px; }.mm-map-canvas .mm-map-key { display:none; } }
+
+/* Keep the screenshot's layout while using the Dashboard visual system. */
+.mm-page { color:#172233; background:#fafafa; }.mm-page-heading h1 { color:#172233; font-weight:700; }.mm-page-heading p { color:#626b79; }.mm-interactive-card,.mm-information-card { border-color:#dfe2e7; border-radius:13px; box-shadow:0 1px 2px rgba(16,24,40,.1); }.mm-interactive-card > header { border-bottom-color:#dfe2e7; }.mm-interactive-card h2,.mm-information-card h2 { color:#172233; }.mm-map-canvas { background:#fff; }.mm-map-canvas .mm-map-artwork { border-color:#d7e8de; }
+.mm-card-subtitle { margin:-8px 0 14px; color:#6f7680; font-size:11px; }.mm-locations-card .mm-flood-list { height:250px; }.mm-locations-card .mm-flood-alert { min-height:78px; padding:11px 10px; border-color:#e2e6eb; border-radius:7px; background:#fafafa; }.mm-locations-card .mm-flood-alert + .mm-flood-alert { margin-top:8px; }.mm-locations-card .mm-flood-alert h3 { color:#26384d; font-size:13px; }.mm-locations-card .mm-flood-alert p { margin:5px 0; color:#69717d; font-size:11px; }.mm-locations-card .mm-flood-alert small { color:#858d97; font-size:9px; }.mm-locations-card .mm-flood-alert em { padding:3px 6px; border-radius:4px; font-size:9px; }.mm-road-card .mm-road-alert { min-height:0; padding:12px 10px; border-color:#f2cfd5; border-radius:7px; background:#fff0f1; }.mm-road-card .mm-road-alert + .mm-road-alert { margin-top:8px; }.mm-road-card .mm-road-alert h3 { color:#26384d; font-size:13px; }.mm-road-card .mm-road-alert strong { color:#d33d4d; font-size:10px; }.mm-road-card .mm-road-alert small { color:#858d97; font-size:9px; }.mm-road-card h2 > span { width:17px; height:17px; border-color:#e82243; color:#e82243; }
+.mm-vehicle-guide h2 { display:flex; align-items:center; gap:8px; margin-bottom:16px; }.mm-vehicle-guide h2 > img { width:17px; height:17px; object-fit:contain; filter:sepia(1) saturate(5) hue-rotate(178deg); }.mm-vehicle-list { display:grid; gap:8px; }.mm-vehicle-list article { display:flex; align-items:center; gap:8px; min-height:50px; padding:8px 10px; border:1px solid; border-radius:7px; }.mm-vehicle-list article > img { width:13px; height:13px; object-fit:contain; }.mm-vehicle-list article > div { display:grid; gap:3px; }.mm-vehicle-list b { color:#46566a; font-size:10px; }.mm-vehicle-list span { color:#607087; font-size:9px; }.mm-vehicle-list .low { border-color:#c5ddfa; background:#eff7ff; }.mm-vehicle-list .low > img { filter:sepia(1) saturate(6) hue-rotate(177deg); }.mm-vehicle-list .medium { border-color:#f4e880; background:#fffee9; }.mm-vehicle-list .medium > img { filter:sepia(1) saturate(6) hue-rotate(350deg); }.mm-vehicle-list .high { border-color:#f3d5a3; background:#fff7ec; }.mm-vehicle-list .high > img { filter:sepia(1) saturate(7) hue-rotate(338deg); }.mm-vehicle-list .critical { border-color:#f4c4ca; background:#fff0f2; }.mm-vehicle-list .critical > img { filter:sepia(1) saturate(8) hue-rotate(305deg); }.mm-vehicle-note { margin:11px 0 0; padding:8px 10px; border:1px solid #f4e57b; border-radius:6px; color:#967714; background:#fffde9; font-size:9px; line-height:1.25; }
+
+/* Video layout: Dashboard shell plus the fixed map and scrolling incident column. */
+@media (min-width:851px) {
+  .mm-workspace { display:grid; grid-template-columns:minmax(440px,2.05fr) minmax(330px,1fr); height:100dvh; min-height:100dvh; max-height:100dvh; margin-left:72px; padding:79px 0 0; overflow:hidden; background:#f7f9fc; }
+  .mm-map-panel { height:100%; min-height:0; max-height:none; padding:0; overflow:hidden; background:#edf3e6; }
+  .mm-map-card { height:100%; border:0; border-radius:0; box-shadow:none; }
+  .mm-feed { height:100%; min-height:0; padding:0 16px 22px; overflow-x:hidden; overflow-y:auto; background:#f7f9fc; }
+  .flood-feed { display:block; height:auto; }.mm-flood-list { height:auto; overflow:visible; padding-right:0; }
+}
+
+@media (min-width:1201px) {
+  .mm-workspace { grid-template-columns:minmax(0,2.05fr) minmax(360px,1fr); margin-left:230px; padding-top:79px; }
+  .mm-feed { padding:0 21px 24px 20px; }
+}
+
+/* Scrollable page layout from the reference video. */
+.mm-map-card { grid-template-rows:68px minmax(0,1fr) 41px; }
+.mm-map-card-heading { grid-row:1; display:flex; align-items:center; padding:0 22px; border-bottom:1px solid #dfe2e7; background:#fff; }
+.mm-map-card-heading h2 { margin:0; color:#172233; font-size:17px; font-weight:700; }
+.mm-map-card > .mm-map-artwork { grid-row:2; }
+.mm-map-footer { grid-row:3; }
+.mm-map-attribution { position:absolute; right:7px; bottom:5px; z-index:5; padding:2px 4px; color:#48637a; background:rgba(255,255,255,.82); font-size:8px; }
+
+@media (min-width:851px) {
+  .mm-workspace { height:auto; min-height:100vh; max-height:none; margin-left:72px; padding:99px 16px 28px; overflow:visible; }
+  .mm-map-panel { height:auto; min-height:0; max-height:none; padding:0; overflow:visible; background:transparent; }
+  .mm-map-card { height:700px; border:1px solid #dfe2e7; border-radius:13px; box-shadow:0 1px 2px rgba(16,24,40,.1); }
+  .mm-feed { height:auto; min-height:0; padding:0; overflow:visible; background:transparent; }
+  .flood-feed { display:block; height:auto; }.mm-flood-list { height:auto; overflow:visible; padding-right:0; }
+}
+
+@media (min-width:1201px) {
+  .mm-workspace { grid-template-columns:minmax(0,2.05fr) minmax(360px,1fr); margin-left:230px; padding:105px 21px 36px; }
+}
+
+/* Page heading and Dashboard-style gutters. */
+.mm-page-intro { grid-column:1 / -1; padding:22px 2px 1px; color:#172233; }.mm-page-intro h1 { margin:0; font-size:28px; line-height:1.2; letter-spacing:-.6px; }.mm-page-intro p { margin:5px 0 0; color:#626b79; font-size:14px; }
+@media (min-width:851px) { .mm-workspace { column-gap:20px; row-gap:20px; } }
+@media (max-width:850px) { .mm-page-intro { padding:5px 0 0; }.mm-page-intro h1 { font-size:24px; }.mm-page-intro p { font-size:12px; } }
+
+/* Exact Dashboard shell typography and breakpoint behavior. */
+.mm-sidebar { color:#eaf0ff; }.mm-brand h1 { font-weight:600; letter-spacing:-.7px; }.mm-emergency strong { font-weight:600; }.mm-user strong { font-weight:700; }.mm-user small { color:#6b7280; }.mm-notification b { font-weight:700; }
+
+/* Align the map card to the complete incident column while preserving alert-list scrolling. */
+@media (min-width:851px) {
+  .mm-map-panel { display:flex; align-self:stretch; }
+  .mm-map-card { flex:1 1 auto; height:auto; min-height:700px; }
+  .flood-feed { display:flex; flex-direction:column; height:280px; min-height:0; }
+  .flood-feed .mm-flood-list { flex:1 1 auto; min-height:0; padding-right:5px; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; }
 }
