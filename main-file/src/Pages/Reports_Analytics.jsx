@@ -80,7 +80,7 @@ const ProgressRow = ({ row }) => <div className='ra-progress-row'><span>{row[0]}
 
 const Reports_Analytics = () => {
   const navigate = useNavigate()
-  return <div className='ra-page'>
+  return <div className='ra-page' style={{ backgroundColor: '#DBEAFE' }}>
     <aside className='ra-sidebar'>
       <div>
         <NavLink className='ra-brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></NavLink>

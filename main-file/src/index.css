@@ -3,12 +3,17 @@
 *{
   font-family: 'Lexend', sans-serif;
 }
+body,
+body * {
+  font-family: 'Lexend', sans-serif !important;
+}
+
 body {
   margin: 0;
   font-family: 'Lexend', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #B0D3FF;
+  background-color: #DBEAFE;
 }
 
 code {
