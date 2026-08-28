@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Alerts_Management.css'
+import '../Components/Dashboard.css'
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
@@ -28,12 +29,14 @@ const initialHistory = [
   { title: 'Weather Advisory', type: 'Weather Update', severity: 'Information', message: 'Heavy rain expected in the next 6 hours.', meta: 'June 2, 2026 • 08:00 AM • 350 recipients • All Barangays' },
 ]
 const blankForm = { alertType: '', title: '', severity: 'Information', message: '', targets: [] }
+const mapMarkerPositions = { 'Barangay Borol 1st': { top: '28%', left: '56%' }, 'Barangay Borol 2nd': { top: '34%', left: '51%' }, 'Barangay Dalig': { top: '44%', left: '58%' }, 'Barangay Longos': { top: '50%', left: '52%' }, 'Barangay Panginay': { top: '59%', left: '48%' }, 'Barangay Pulong Gubat': { top: '65%', left: '55%' }, 'Barangay San Juan': { top: '49%', left: '45%' }, 'Barangay Santol': { top: '32%', left: '62%' }, 'Barangay Wawa': { top: '42%', left: '48%' } }
 
 const Alerts_Management = () => {
   const navigate = useNavigate()
   const [form, setForm] = useState(blankForm)
   const [history, setHistory] = useState(initialHistory)
   const [formNotice, setFormNotice] = useState('')
+  const [mapZoom, setMapZoom] = useState(155)
   const updateField = (field, value) => { setForm((current) => ({ ...current, [field]: value })); setFormNotice('') }
   const toggleTarget = (target) => {
     if (target === 'all') { updateField('targets', form.targets.length === barangays.length ? [] : barangays); return }
@@ -50,17 +53,17 @@ const Alerts_Management = () => {
   }
 
   return <div className="alerts-page">
-    <aside className="alerts-sidebar">
+    <aside className="sidebar">
       <div>
-        <NavLink className="alerts-brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
-        <nav className="alerts-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav>
+        <NavLink className="brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
+        <nav className="nav-menu" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav>
       </div>
-      <div className="alerts-sidebar-footer"><NavLink to="/Support"><img src={help} alt="" />Support</NavLink><NavLink to="/Settings"><img src={settings} alt="" />Settings</NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" />Logout</button></div>
+      <div className="sidebar-footer"><NavLink to="/Support"><img src={help} alt="" />Support</NavLink><NavLink to="/Settings"><img src={settings} alt="" />Settings</NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" />Logout</button></div>
     </aside>
 
-    <header className="alerts-header">
-      <label className="alerts-search"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
-      <div className="alerts-header-actions"><button type="button" className="alerts-emergency"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button type="button" className="alerts-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button><img src={user} alt="Admin User" className="alerts-avatar" /><div className="alerts-admin"><b>Admin User</b><small>System Administrator</small></div></div>
+    <header className="header">
+      <label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
+      <div className="header-right"><button type="button" className="emergency"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button type="button" className="notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button><img src={user} alt="Admin User" className="avatar" /><div className="admin"><b>Admin User</b><small>System Administrator</small></div></div>
     </header>
 
     <main className="alerts-main">
@@ -79,7 +82,7 @@ const Alerts_Management = () => {
           <section className="alert-history-card"><h2><span aria-hidden="true">↻</span>Outgoing Alert History</h2><div className="alert-history-list">{history.map((alert, index) => <article className={'history-alert ' + alert.severity.toLowerCase()} key={alert.title + index}><div className="history-heading"><h3>{alert.title}</h3><em>{alert.type}</em><strong>{alert.severity === 'Information' ? 'INFO' : alert.severity.toUpperCase()}</strong></div><p>{alert.message}</p><small>{alert.meta}</small></article>)}</div></section>
         </div>
         <aside className="alerts-right-column">
-          <section className="alerts-side-card map-card"><h2><img src={marker} alt="" />Balagtas Map</h2><div className="balagtas-map" role="img" aria-label="Map of Balagtas with active alert locations"><div className="map-controls"><button type="button">+</button><button type="button">−</button></div><i className="map-pin pin-one" /><i className="map-pin pin-two" /><i className="map-pin pin-three" /><i className="map-pin pin-four" /><i className="map-pin pin-five" /><i className="map-pin pin-six" /><i className="map-pin pin-seven" /><i className="map-pin pin-eight" /><small>Leaflet | © OpenStreetMap contributors</small></div></section>
+          <section className="alerts-side-card map-card"><h2><img src={marker} alt="" />Balagtas Map</h2><div className="balagtas-map" style={{ backgroundSize: mapZoom + '% auto' }} role="img" aria-label="Map of Balagtas with selected target areas"><div className="map-controls"><button type="button" onClick={() => setMapZoom((zoom) => Math.min(zoom + 15, 220))} aria-label="Zoom in">+</button><button type="button" onClick={() => setMapZoom((zoom) => Math.max(zoom - 15, 120))} aria-label="Zoom out">−</button></div>{form.targets.map((target) => <i className="alerts-map-pin" key={target} style={mapMarkerPositions[target]} title={target} />)}<small>Leaflet | © OpenStreetMap contributors</small></div></section>
           <section className="alerts-side-card protocol-card"><h2><img src={warning} alt="" />Protocol Requirements</h2><ol>{protocol.map((item) => <li key={item}>{item}</li>)}</ol><div className="protocol-reminder"><span aria-hidden="true">ⓘ</span><div><b>Important Reminder</b><p>Always verify information before sending alerts. False alarms may reduce trust in the system.</p></div></div></section>
         </aside>
       </section>
