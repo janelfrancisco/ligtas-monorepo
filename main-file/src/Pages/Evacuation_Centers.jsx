@@ -1,6 +1,56 @@
+// Evacuation Centers static desktop layout.
 import React from 'react'
-import ModulePlaceholder from './ModulePlaceholder'
+import { NavLink } from 'react-router-dom'
+import '../Components/Evacuation_Centers.css'
+import shield from '../Components/Assets/shield.png'
+import apartment from '../Components/Assets/apartment.png'
+import bell from '../Components/Assets/bell.png'
+import search from '../Components/Assets/search.png'
+import warning from '../Components/Assets/warning.png'
+import user from '../Components/Assets/user.png'
 
-const Evacuation_Centers = () => React.createElement(ModulePlaceholder, { title: 'Evacuation Centers' })
+const menu = [['Dashboard', '/Dashboard'], ['Map Monitoring', '/Map_Monitoring'], ['Reports Management', '/Reports_Management'], ['Reports & Analytics', '/Reports_Analytics'], ['Alerts Management', '/Alerts_Management'], ['Evacuation Centers', '/Evacuation_Centers'], ['User Management', '/User_Management'], ['Audit Logs', '/Audit_Logs']]
+const summary = [['Total Centers', '6', 'blue'], ['Available', '4', 'green'], ['Nearly Full', '1', 'yellow'], ['Full', '1', 'red']]
+const centers = [
+  ['Balagtas Municipal Gymnasium', 'Barangay San Juan, Balagtas', 500, 214, 'AVAILABLE', 'available', ['Medical Aid', 'Food Services', 'Restrooms', 'Generator']],
+  ['Balagtas Central School', 'Barangay Wawa, Balagtas', 300, 245, 'NEARLY FULL', 'nearly-full', ['Medical Aid', 'Food Services', 'Restrooms']],
+  ['Center Placeholder 03', 'Barangay Balagtas, Balagtas', 250, 0, 'AVAILABLE', 'available', ['Medical Aid', 'Restrooms']],
+  ['Center Placeholder 04', 'Barangay Balagtas, Balagtas', 180, 0, 'AVAILABLE', 'available', ['Food Services', 'Generator']],
+  ['Center Placeholder 05', 'Barangay Balagtas, Balagtas', 200, 0, 'AVAILABLE', 'available', ['Restrooms']],
+  ['Center Placeholder 06', 'Barangay Balagtas, Balagtas', 150, 150, 'FULL', 'full', ['Food Services', 'Restrooms']],
+]
+
+const Evacuation_Centers = () => (
+  <div className="evacuation-page">
+    <aside className="ec-sidebar">
+      <div>
+        <NavLink className="ec-brand" to="/Dashboard"><img src={shield} alt="" /><span><b>LigTAS</b><small>Admin Panel</small></span></NavLink>
+        <nav><ul>{menu.map(([label, path]) => <li key={label}><NavLink to={path}><i />{label}</NavLink></li>)}</ul></nav>
+      </div>
+      <div className="ec-footer"><a href="#support"><i />Support</a><a href="#settings"><i />Settings</a><button type="button"><i />Logout</button></div>
+    </aside>
+    <header className="ec-header">
+      <label><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
+      <div><button className="ec-emergency" type="button"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button className="ec-notice" type="button"><img src={bell} alt="" /><i>2</i></button><img className="ec-avatar" src={user} alt="Admin User" /><p><b>Admin User</b><small>System Administrator</small></p></div>
+    </header>
+    <main className="ec-main">
+      <section className="ec-title"><div><h1>Evacuation Center Management</h1><p>Monitor and manage evacuation centers across Balagtas</p></div><button type="button">+ &nbsp; Register New Center</button></section>
+      <section className="ec-summary">{summary.map(([label, value, tone]) => <article className={tone} key={label}><span><img src={apartment} alt="" /></span><p>{label}</p><strong>{value}</strong></article>)}</section>
+      <section className="ec-layout">
+        <section className="ec-directory">
+          <header>Shelter Directory</header>
+          <div>{centers.map(([name, location, capacity, occupancy, status, tone, services]) => {
+            const percent = Math.round(occupancy / capacity * 100)
+            return <article key={name}><div className="ec-center-head"><div><h2>{name}</h2><p>o &nbsp;{location}</p></div><b className={tone}>{status}</b></div><div className="ec-metrics"><span><small>Capacity</small><b>{capacity}</b></span><span><small>Current Occupancy</small><b>{occupancy}</b></span><span><small>Available Space</small><b>{capacity - occupancy}</b></span></div><div className="ec-bar"><p><small>Occupancy</small><small>{percent}%</small></p><i><i className={tone} style={{ width: percent + '%' }} /></i></div><footer><div>{services.map((service) => <span key={service}>{service}</span>)}</div><button type="button">o &nbsp; View Details</button></footer></article>
+          })}</div>
+        </section>
+        <aside className="ec-right">
+          <section className="ec-locations"><h2>o &nbsp; Center Locations</h2><div className="ec-map"><b><button type="button">+</button><button type="button">-</button></b>{[[60,18], [68,33], [51,43], [39,67], [57,70], [62,74], [46,81], [75,60], [55,55]].map(([left, top], index) => <i className={index === 1 ? 'yellow' : index === 5 ? 'red' : ''} style={{ left: left + '%', top: top + '%' }} key={index} />)}<small>Leaflet | OpenStreetMap contributors</small></div></section>
+          <section className="ec-total"><h2>o &nbsp; Total Evacuees</h2><strong>793</strong><p>out of 1580 total capacity</p></section>
+        </aside>
+      </section>
+    </main>
+  </div>
+)
 
 export default Evacuation_Centers
