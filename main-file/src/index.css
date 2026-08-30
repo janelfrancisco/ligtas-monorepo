@@ -8,6 +8,10 @@ body * {
   font-family: 'Lexend', sans-serif !important;
 }
 
+button {
+  font-size: 13px !important;
+}
+
 body {
   margin: 0;
   font-family: 'Lexend', sans-serif;
