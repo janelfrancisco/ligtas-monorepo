@@ -19,6 +19,7 @@ import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 
 const nav = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
+const PAGE_SIZE = 10
 const logs = [
   ['Jun 2, 2026 - 12:00 PM', 'Admin User', 'Admin', 'Alert', 'Sent Critical Alert', 'Sent flood warning to Barangay San Juan - 1,240 recipients', '192.168.1.1'],
   ['Jun 2, 2026 - 11:30 AM', 'Admin User', 'Admin', 'Report', 'Approved Report', 'Approved flood report RPT-2026-002 submitted by Maria Santos', '192.168.1.1'],
@@ -58,11 +59,17 @@ export default function Audit_Logs() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All Categories')
   const [role, setRole] = useState('All Roles')
+  const [page, setPage] = useState(1)
   const rows = logs.filter(log => (
     log.join(' ').toLowerCase().includes(query.toLowerCase()) &&
     (category === 'All Categories' || log[3] === category) &&
     (role === 'All Roles' || log[2] === role)
   ))
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const firstItem = (currentPage - 1) * PAGE_SIZE
+  const pageLogs = rows.slice(firstItem, firstItem + PAGE_SIZE)
+  const showPagination = rows.length > PAGE_SIZE
   const exportCsv = () => {
     const headings = ['Timestamp', 'User', 'Role', 'Category', 'Action', 'Details', 'IP Address']
     const csv = [headings, ...rows].map(row => row.join(',')).join(String.fromCharCode(10))
@@ -107,24 +114,32 @@ export default function Audit_Logs() {
     </section>
     <section className='al-directory'>
       <div className='al-controls'>
-        <label><Glyph type='search' /><input value={query} onChange={event => setQuery(event.target.value)} placeholder='Search by user, action, or details...' /></label>
+        <label><Glyph type='search' /><input value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} placeholder='Search by user, action, or details...' /></label>
         <Glyph type='filter' />
-        <select value={category} onChange={event => setCategory(event.target.value)}>
+        <select value={category} onChange={event => { setCategory(event.target.value); setPage(1) }}>
           <option>All Categories</option><option>Alert</option><option>Report</option><option>Evacuation</option><option>User</option><option>Map</option><option>System</option>
         </select>
-        <select value={role} onChange={event => setRole(event.target.value)}>
+        <select value={role} onChange={event => { setRole(event.target.value); setPage(1) }}>
           <option>All Roles</option><option>Admin</option><option>Responder</option><option>Resident</option>
         </select>
       </div>
       <div className='al-scroll'><table>
         <thead><tr><th>Timestamp</th><th>User</th><th>Category</th><th>Action</th><th>Details</th><th>IP Address</th></tr></thead>
-        <tbody>{rows.map(([time, name, userRole, type, action, details, ip]) => <tr key={time + action}>
+        <tbody>{pageLogs.map(([time, name, userRole, type, action, details, ip]) => <tr key={time + action}>
           <td>{time}</td>
           <td><div className='al-person'><b>{name}</b><em className={userRole.toLowerCase()}><Glyph type='person' />{userRole}</em></div></td>
           <td><span className={'al-category-chip ' + type.toLowerCase()}><Glyph type={type} />{type}</span></td>
           <td className='al-action-cell'>{action}</td><td title={details}>{details}</td><td>{ip}</td>
         </tr>)}</tbody>
       </table>{!rows.length && <p className='al-empty'>No audit logs match the selected filters.</p>}</div>
+      <footer>
+        <span>Showing {rows.length ? firstItem + 1 : 0}-{Math.min(firstItem + PAGE_SIZE, rows.length)} of {rows.length} audit logs</span>
+        {showPagination && <nav className='al-pagination' aria-label='Audit log pages'>
+          <button type='button' onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1}>Previous</button>
+          {Array.from({ length: totalPages }, (_, index) => <button type='button' key={index + 1} className={currentPage === index + 1 ? 'active' : ''} onClick={() => setPage(index + 1)}>{index + 1}</button>)}
+          <button type='button' onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages}>Next</button>
+        </nav>}
+      </footer>
     </section>
     </main>
   </div>
