@@ -103,7 +103,7 @@ const Reports_Analytics = () => {
     <main className='ra-main'>
       <section className='ra-titlebar'>
         <div><h1>Reports &amp; Analytics</h1><p>Balagtas, Bulacan — June 2026</p></div>
-        <div className='ra-title-actions'><button type='button' className='ra-csv'><Download />CSV</button><button type='button' className='ra-pdf'><Download />PDF</button></div>
+        <div className='ra-title-actions'><button type='button' className='ra-csv'><Download />Export CSV</button><button type='button' className='ra-pdf'><Download />Export PDF</button></div>
       </section>
       <section className='ra-metrics' aria-label='Summary metrics'>
         {metrics.map(([icon, label, value, note, color]) => <article className='ra-metric-card' key={label}><span className={`ra-metric-icon ${color}`}><MetricIcon name={icon} /></span><p>{label}</p><h2>{value}</h2><small className={label === 'TOTAL REPORTS' ? 'ra-positive' : ''}>{note}</small></article>)}
