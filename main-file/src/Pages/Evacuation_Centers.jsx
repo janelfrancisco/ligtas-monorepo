@@ -1,15 +1,25 @@
 // Evacuation Centers static desktop layout.
 import React from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
+import '../Components/Dashboard.css'
 import '../Components/Evacuation_Centers.css'
 import shield from '../Components/Assets/shield.png'
+import layout from '../Components/Assets/layoutfluid.png'
+import map from '../Components/Assets/map.png'
+import document from '../Components/Assets/document.png'
+import stats from '../Components/Assets/stats.png'
 import apartment from '../Components/Assets/apartment.png'
 import bell from '../Components/Assets/bell.png'
+import users from '../Components/Assets/users.png'
+import clipboard from '../Components/Assets/clipboard.png'
+import help from '../Components/Assets/interrogation.png'
+import settings from '../Components/Assets/settings.png'
+import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 
-const menu = [['Dashboard', '/Dashboard'], ['Map Monitoring', '/Map_Monitoring'], ['Reports Management', '/Reports_Management'], ['Reports & Analytics', '/Reports_Analytics'], ['Alerts Management', '/Alerts_Management'], ['Evacuation Centers', '/Evacuation_Centers'], ['User Management', '/User_Management'], ['Audit Logs', '/Audit_Logs']]
+const menu = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const summary = [['Total Centers', '6', 'blue'], ['Available', '4', 'green'], ['Nearly Full', '1', 'yellow'], ['Full', '1', 'red']]
 const centers = [
   ['Balagtas Municipal Gymnasium', 'Barangay San Juan, Balagtas', 500, 214, 'AVAILABLE', 'available', ['Medical Aid', 'Food Services', 'Restrooms', 'Generator']],
@@ -20,18 +30,21 @@ const centers = [
   ['Center Placeholder 06', 'Barangay Balagtas, Balagtas', 150, 150, 'FULL', 'full', ['Food Services', 'Restrooms']],
 ]
 
-const Evacuation_Centers = () => (
+const Evacuation_Centers = () => {
+  const navigate = useNavigate()
+
+  return (
   <div className="evacuation-page">
-    <aside className="ec-sidebar">
+    <aside className="sidebar">
       <div>
-        <NavLink className="ec-brand" to="/Dashboard"><img src={shield} alt="" /><span><b>LigTAS</b><small>Admin Panel</small></span></NavLink>
-        <nav><ul>{menu.map(([label, path]) => <li key={label}><NavLink to={path}><i />{label}</NavLink></li>)}</ul></nav>
+        <NavLink className="brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
+        <nav className="nav-menu" aria-label="Main navigation"><ul>{menu.map(([icon, label, path]) => <li key={label}><NavLink to={path}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav>
       </div>
-      <div className="ec-footer"><a href="#support"><i />Support</a><a href="#settings"><i />Settings</a><button type="button"><i />Logout</button></div>
+      <div className="sidebar-footer"><NavLink to="/Support"><img src={help} alt="" />Support</NavLink><NavLink to="/Settings"><img src={settings} alt="" />Settings</NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" />Logout</button></div>
     </aside>
-    <header className="ec-header">
-      <label><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
-      <div><button className="ec-emergency" type="button"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button className="ec-notice" type="button"><img src={bell} alt="" /><i>2</i></button><img className="ec-avatar" src={user} alt="Admin User" /><p><b>Admin User</b><small>System Administrator</small></p></div>
+    <header className="header">
+      <label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
+      <div className="header-right"><button className="emergency" type="button"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button className="notification" type="button" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button><img className="avatar" src={user} alt="Admin User" /><div className="admin"><b>Admin User</b><small>System Administrator</small></div></div>
     </header>
     <main className="ec-main">
       <section className="ec-title"><div><h1>Evacuation Center Management</h1><p>Monitor and manage evacuation centers across Balagtas</p></div><button type="button">+ &nbsp; Register New Center</button></section>
@@ -51,6 +64,7 @@ const Evacuation_Centers = () => (
       </section>
     </main>
   </div>
-)
+  )
+}
 
 export default Evacuation_Centers
