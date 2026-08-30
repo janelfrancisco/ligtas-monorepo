@@ -52,3 +52,11 @@
 .um-directory th,.um-directory td{text-align:left;vertical-align:middle}
 .um-directory td:nth-child(2),.um-directory td:nth-child(4),.um-directory td:nth-child(6){overflow:hidden;text-overflow:ellipsis}
 .um-directory th:last-child,.um-directory td:last-child{white-space:normal}
+/* Pagination styled to match the module controls. */
+.um-directory footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.um-pagination{display:flex;align-items:center;gap:5px}
+.um-pagination button{min-width:28px;height:27px;padding:0 8px;border:1px solid #d7e2ef;border-radius:6px;color:#52708f;background:#fff;font-size:10px;font-weight:600}
+.um-pagination button:hover:not(:disabled){border-color:#87afe6;color:#1760e8;background:#f2f7ff}
+.um-pagination button.active{border-color:#1760e8;color:#fff;background:#1760e8;box-shadow:0 1px 3px rgba(23,96,232,.2)}
+.um-pagination button:disabled{cursor:not-allowed;color:#a8b4c1;background:#f7f9fb}
+@media(max-width:640px){.um-directory footer{align-items:flex-start;flex-direction:column}.um-pagination{width:100%;justify-content:flex-end}}
