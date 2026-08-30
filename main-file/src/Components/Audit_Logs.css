@@ -1,13 +1,13 @@
-.audit-logs-page{min-height:100vh;color:#172233;background:#f8fbff;font-family:Lexend,Arial,sans-serif}
+.audit-logs-page{min-height:100vh;color:#172233;background:#eaf4ff;font-family:Lexend,Arial,sans-serif}
 .audit-logs-page button,.audit-logs-page input,.audit-logs-page select{font:inherit}
 .audit-logs-page button{cursor:pointer}
-.al-main{min-height:100vh;margin-left:230px;padding:105px 22px 40px;background:#f8fbff}
+.al-main{min-height:100vh;margin-left:230px;padding:105px 22px 40px;background:#eaf4ff}
 .al-heading{display:flex;align-items:center;justify-content:space-between;margin:0 0 23px}
 .al-heading h1{margin:0;color:#142136;font-size:22px;font-weight:700;letter-spacing:-.45px}
 .al-heading p{margin:4px 0 0;color:#697685;font-size:12px}
-.al-export{display:flex;align-items:center;justify-content:center;gap:7px;width:121px;height:33px;border:1px solid #1c58e9;border-radius:8px;color:#fff;background:#1e5ae9;box-shadow:0 2px 5px rgba(32,88,222,.25);font-size:11px;font-weight:600}
-.al-export svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.al-export:hover{background:#164beb}
+.al-export{display:flex;align-items:center;justify-content:center;gap:7px;min-height:43px;padding:0 17px;border:0;border-radius:8px;color:#fff;background:#09b844;box-shadow:0 2px 3px rgba(39,68,95,.14);font-size:13px;font-weight:700}
+.al-export svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.al-export:hover{filter:brightness(.95)}
 .al-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:20px}
 .al-summary article{min-height:132px;padding:18px;border:1px solid #dce5ef;border-radius:13px;background:#fff;box-shadow:0 2px 4px rgba(34,65,100,.1)}
 .al-summary i{display:grid;width:31px;height:31px;place-items:center;border-radius:8px;font-size:16px;font-style:normal}
