@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import '../Components/Profile_Overlay.css'
 import user from '../Components/Assets/user.png'
 import Profile_Window from './Profile_Window.jsx'
+import { isEscapeKey, isOutsideElement } from '../Functions/Profile_Overlay.js'
 
 const ProfileIcon = ({ name }) => {
   const paths = {
@@ -27,10 +28,10 @@ export default function Profile_Overlay({ children, onLogout }) {
     if (!isOpen) return undefined
 
     const closeOnOutsideInteraction = event => {
-      if (!rootRef.current?.contains(event.target)) setIsOpen(false)
+      if (isOutsideElement(rootRef.current, event.target)) setIsOpen(false)
     }
     const closeOnEscape = event => {
-      if (event.key === 'Escape') setIsOpen(false)
+      if (isEscapeKey(event)) setIsOpen(false)
     }
 
     document.addEventListener('mousedown', closeOnOutsideInteraction)

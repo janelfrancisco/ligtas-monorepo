@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import '../Components/Profile_Window.css'
 import user from '../Components/Assets/user.png'
+import { isEscapeKey } from '../Functions/Profile_Window.js'
 
 const activities = [
   ['alert', 'Sent Critical Alert', 'Flood warning to Barangay San Juan', '2h ago'],
@@ -32,7 +33,7 @@ const Icon = ({ type }) => {
 export default function Profile_Window({ onClose }) {
   useEffect(() => {
     const closeOnEscape = event => {
-      if (event.key === 'Escape') onClose()
+      if (isEscapeKey(event)) onClose()
     }
     const previousBodyOverflow = document.body.style.overflow
     const previousDocumentOverflow = document.documentElement.style.overflow

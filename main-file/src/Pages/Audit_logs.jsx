@@ -19,6 +19,7 @@ import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
+import { filterAuditLogs, paginateItems } from '../Functions/Audit_logs.js'
 
 const nav = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const PAGE_SIZE = 10
@@ -62,16 +63,8 @@ export default function Audit_Logs() {
   const [category, setCategory] = useState('All Categories')
   const [role, setRole] = useState('All Roles')
   const [page, setPage] = useState(1)
-  const rows = logs.filter(log => (
-    log.join(' ').toLowerCase().includes(query.toLowerCase()) &&
-    (category === 'All Categories' || log[3] === category) &&
-    (role === 'All Roles' || log[2] === role)
-  ))
-  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
-  const firstItem = (currentPage - 1) * PAGE_SIZE
-  const pageLogs = rows.slice(firstItem, firstItem + PAGE_SIZE)
-  const showPagination = rows.length > PAGE_SIZE
+  const rows = filterAuditLogs(logs, query, category, role)
+  const { totalPages, currentPage, firstItem, pageItems: pageLogs, showPagination } = paginateItems(rows, page, PAGE_SIZE)
   const exportCsv = () => {
     const headings = ['Timestamp', 'User', 'Role', 'Category', 'Action', 'Details', 'IP Address']
     const csv = [headings, ...rows].map(row => row.join(',')).join(String.fromCharCode(10))

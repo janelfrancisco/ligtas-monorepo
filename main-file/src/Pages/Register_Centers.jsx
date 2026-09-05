@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import '../Components/Register_Centers.css';
+import { isBackdropClick, toggleFacility, validateCenter } from '../Functions/Register_Centers.js';
 
 const FieldIcon = ({ type }) => {
   const iconProps = {
@@ -66,21 +67,13 @@ const Register_Centers = ({ onClose }) => {
   const toggleFacility = (facility) => {
     setValues((current) => ({
       ...current,
-      facilities: current.facilities.includes(facility)
-        ? current.facilities.filter((item) => item !== facility)
-        : [...current.facilities, facility],
+      facilities: toggleFacility(current.facilities, facility),
     }));
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    const nextErrors = {};
-
-    if (!values.centerName.trim()) nextErrors.centerName = 'Center name is required.';
-    if (!values.location.trim()) nextErrors.location = 'Location is required.';
-    if (!values.capacity || Number(values.capacity) <= 0) nextErrors.capacity = 'Enter a valid capacity.';
-    if (!values.contactPerson.trim()) nextErrors.contactPerson = 'Contact person is required.';
-    if (!values.contactNumber.trim()) nextErrors.contactNumber = 'Contact number is required.';
+    const nextErrors = validateCenter(values);
 
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors);
@@ -91,7 +84,7 @@ const Register_Centers = ({ onClose }) => {
   };
 
   const closeFromBackdrop = (event) => {
-    if (event.target === event.currentTarget) onClose();
+    if (isBackdropClick(event)) onClose();
   };
 
   const renderField = ({ field, label, icon, type = 'text', placeholder, min }) => (

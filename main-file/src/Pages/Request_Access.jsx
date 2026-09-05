@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import '../Components/Request_Access.css';
+import { isBackdropClick } from '../Functions/Request_Access.js';
 
 const FieldIcon = ({ type }) => {
   const iconProps = {
@@ -41,7 +42,7 @@ const Request_Access = ({ onClose }) => {
   }, [onClose]);
 
   const closeFromBackdrop = (event) => {
-    if (event.target === event.currentTarget) onClose();
+    if (isBackdropClick(event)) onClose();
   };
 
   return (

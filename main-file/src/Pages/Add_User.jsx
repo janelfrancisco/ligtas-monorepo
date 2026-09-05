@@ -1,17 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import '../Components/Add_User.css';
+import { createPhotoPreview, isBackdropClick } from '../Functions/Add_User.js';
 
 const FieldIcon = ({ type }) => {
-  const iconProps = {
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: '1.8',
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-    'aria-hidden': true,
-  };
-
+  const iconProps = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '1.8', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
   const icons = {
     user: <><circle cx="12" cy="8" r="3.1" /><path d="M5.4 19.1c.8-3 3.2-4.7 6.6-4.7s5.8 1.7 6.6 4.7" /></>,
     mail: <><rect x="3.4" y="5.2" width="17.2" height="13.6" rx="2" /><path d="m4.4 7 7.6 5.8L19.6 7" /></>,
@@ -46,14 +38,11 @@ const Add_User = ({ onClose }) => {
 
   const updatePhoto = (event) => {
     const [file] = event.target.files;
-    if (!file) return;
-
-    if (photoPreview) URL.revokeObjectURL(photoPreview);
-    setPhotoPreview(URL.createObjectURL(file));
+    setPhotoPreview(createPhotoPreview(file, photoPreview));
   };
 
   const closeFromBackdrop = (event) => {
-    if (event.target === event.currentTarget) onClose();
+    if (isBackdropClick(event)) onClose();
   };
 
   return (

@@ -20,6 +20,7 @@ import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import Add_User from './Add_User.jsx'
+import { filterUsers, paginateUsers } from '../Functions/User_Management.js'
 
 const menu = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const PAGE_SIZE = 10
@@ -47,12 +48,8 @@ export default function User_Management() {
   const [status, setStatus] = useState('All Status')
   const [isAddUserOpen, setIsAddUserOpen] = useState(false)
   const [page, setPage] = useState(1)
-  const results = useMemo(() => people.filter(([name, email, userRole, location, userStatus]) => [name, email, location].some(value => value.toLowerCase().includes(query.toLowerCase())) && (role === 'All Roles' || role === userRole) && (status === 'All Status' || status === userStatus)), [query, role, status])
-  const totalPages = Math.max(1, Math.ceil(results.length / PAGE_SIZE))
-  const currentPage = Math.min(page, totalPages)
-  const firstItem = (currentPage - 1) * PAGE_SIZE
-  const pageUsers = results.slice(firstItem, firstItem + PAGE_SIZE)
-  const showPagination = results.length > PAGE_SIZE
+  const results = useMemo(() => filterUsers(people, query, role, status), [query, role, status])
+  const { totalPages, currentPage, firstItem, pageUsers, showPagination } = paginateUsers(results, page, PAGE_SIZE)
 
   return <div className="user-management-page">
     <aside className="sidebar"><div><NavLink className="brand" to="/Dashboard"><span><img src={shield} alt="" /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink><nav className="nav-menu"><ul>{menu.map(([icon, label, path]) => <li key={label}><NavLink to={path}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav></div><div className="sidebar-footer"><NavLink to="/Support"><img src={help} alt="" />Support</NavLink><NavLink to="/Settings"><img src={settings} alt="" />Settings</NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" />Logout</button></div></aside>

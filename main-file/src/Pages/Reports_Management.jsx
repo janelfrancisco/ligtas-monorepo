@@ -19,6 +19,7 @@ import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
+import { getActiveReportGroup } from '../Functions/Reports_Management.js'
 
 const navItems = [
   [layout, 'Dashboard', '/Dashboard'],
@@ -119,7 +120,7 @@ const Reports_Management = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [status, setStatus] = useState('all')
   const navigate = useNavigate()
-  const activeGroup = reportTabs.find((tab) => tab.id === activeTab) || reportTabs[0]
+  const activeGroup = getActiveReportGroup(reportTabs, activeTab)
 
   const visibleReports = useMemo(() => {
     const query = searchTerm.trim().toLowerCase()

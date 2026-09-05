@@ -19,6 +19,7 @@ import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
+import { getMarkerDetails } from '../Functions/Map_Monitoring.js'
 
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 
@@ -85,7 +86,7 @@ const MapArtwork = ({ selectedMarker, onSelectMarker }) => (
 
     <div className="mm-zoom" aria-label="Map zoom controls"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div>
     <span className="mm-map-attribution">Leaflet | © OpenStreetMap contributors</span>
-    {selectedMarker && <div className="mm-marker-tooltip"><strong>{selectedMarker}</strong><span>{selectedMarker === 'San Juan' ? 'Flood depth: 1.4m' : selectedMarker === 'Evacuation center' ? 'Evacuation center open' : 'Active monitoring point'}</span></div>}
+    {selectedMarker && <div className="mm-marker-tooltip"><strong>{selectedMarker}</strong><span>{getMarkerDetails(selectedMarker)}</span></div>}
   </div>
 )
 

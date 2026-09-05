@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import '../Components/Notification_Window.css'
+import { countUnreadNotifications, filterNotifications, markAllNotificationsRead, markNotificationRead } from '../Functions/Notification_Window.js'
 
 const initialNotifications = [
   { id: 1, type: 'reports', title: 'New Flood Report', description: 'Juan Dela Cruz submitted a critical flood report for Barangay San Juan, 1.5m water depth.', time: '5 minutes ago', unread: true },
@@ -33,8 +34,8 @@ const CloseIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 
 export default function Notification_Window({ onClose }) {
   const [activeTab, setActiveTab] = useState('all')
   const [notifications, setNotifications] = useState(initialNotifications)
-  const unreadCount = notifications.filter(notification => notification.unread).length
-  const displayedNotifications = useMemo(() => notifications.filter(notification => activeTab === 'all' || (activeTab === 'unread' ? notification.unread : notification.type === activeTab)), [activeTab, notifications])
+  const unreadCount = countUnreadNotifications(notifications)
+  const displayedNotifications = useMemo(() => filterNotifications(notifications, activeTab), [activeTab, notifications])
 
   useEffect(() => {
     const closeOnEscape = event => {
@@ -53,8 +54,8 @@ export default function Notification_Window({ onClose }) {
     }
   }, [onClose])
 
-  const markAllRead = () => setNotifications(items => items.map(item => ({ ...item, unread: false })))
-  const markRead = id => setNotifications(items => items.map(item => item.id === id ? { ...item, unread: false } : item))
+  const markAllRead = () => setNotifications(markAllNotificationsRead)
+  const markRead = id => setNotifications((items) => markNotificationRead(items, id))
 
   return <div className="notification-window-backdrop" onMouseDown={onClose}>
     <aside className="notification-window" role="dialog" aria-modal="true" aria-label="All notifications" onMouseDown={event => event.stopPropagation()}>

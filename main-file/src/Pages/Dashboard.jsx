@@ -24,6 +24,7 @@ import home from '../Components/Assets/home.png'
 import marker from '../Components/Assets/marker.png'
 import rain from '../Components/Assets/raindrops.png'
 import mapReference from '../Components/Assets/map_monitoring_reference.png'
+import { clampMapZoom, createMapDrag, getMapPosition, getWheelZoomChange } from '../Functions/Dashboard.js'
 
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const statCards = [
@@ -73,22 +74,22 @@ const Dashboard = () => {
   const [mapDrag, setMapDrag] = useState(null)
   const [selectedMapPoint, setSelectedMapPoint] = useState(null)
 
-  const setMapZoom = (change) => setMapView((current) => ({ ...current, zoom: Math.min(2.2, Math.max(1, Number((current.zoom + change).toFixed(2)))) }))
+  const setMapZoom = (change) => setMapView((current) => ({ ...current, zoom: clampMapZoom(current.zoom, change) }))
   const startMapDrag = (event) => {
     event.currentTarget.setPointerCapture(event.pointerId)
-    setMapDrag({ pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: mapView.x, originY: mapView.y })
+    setMapDrag(createMapDrag(event, mapView))
   }
   const dragMap = (event) => {
     if (!mapDrag || mapDrag.pointerId !== event.pointerId) return
-    const limit = Math.max(36, 110 * (mapView.zoom - 0.6))
-    setMapView((current) => ({ ...current, x: Math.max(-limit, Math.min(limit, mapDrag.originX + event.clientX - mapDrag.startX)), y: Math.max(-limit, Math.min(limit, mapDrag.originY + event.clientY - mapDrag.startY)) }))
+    const position = getMapPosition(mapDrag, event, mapView.zoom)
+    setMapView((current) => ({ ...current, ...position }))
   }
   const stopMapDrag = (event) => {
     if (mapDrag?.pointerId === event.pointerId) setMapDrag(null)
   }
   const zoomMapWithWheel = (event) => {
     event.preventDefault()
-    setMapZoom(event.deltaY < 0 ? 0.15 : -0.15)
+    setMapZoom(getWheelZoomChange(event.deltaY))
   }
 
   return (

@@ -23,6 +23,7 @@ import user from '../Components/Assets/user.png'
 import marker from '../Components/Assets/marker.png'
 import eyePrivate from '../Components/Assets/eye_private.png'
 import Register_Centers from './Register_Centers.jsx'
+import { getOccupancyPercentage } from '../Functions/Evacuation_Centers.js'
 
 const menu = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const summary = [['Total Centers', '6', 'blue'], ['Available', '4', 'green'], ['Nearly Full', '1', 'yellow'], ['Full', '1', 'red']]
@@ -59,7 +60,7 @@ const Evacuation_Centers = () => {
         <section className="ec-directory">
           <header>Shelter Directory</header>
           <div>{centers.map(([name, location, capacity, occupancy, status, tone, services]) => {
-            const percent = Math.round(occupancy / capacity * 100)
+            const percent = getOccupancyPercentage(occupancy, capacity)
             return (
               <article key={name}>
                 <div className="ec-center-head"><div><h2>{name}</h2><p><img src={marker} alt="" />{location}</p></div><b className={tone}>{status}</b></div>

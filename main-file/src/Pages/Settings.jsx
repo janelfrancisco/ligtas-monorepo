@@ -19,6 +19,7 @@ import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
+import { getPasswordUpdateMessage, isPasswordUpdateValid, updateField } from '../Functions/Settings.js'
 
 const navItems = [
   [layout, 'Dashboard', '/Dashboard'],
@@ -65,13 +66,12 @@ const Settings = () => {
     window.setTimeout(() => setMessage(''), 2600)
   }
 
-  const updateProfile = (field) => (event) => setProfile((current) => ({ ...current, [field]: event.target.value }))
-  const updatePassword = (field) => (event) => setPassword((current) => ({ ...current, [field]: event.target.value }))
+  const updateProfile = (field) => (event) => setProfile((current) => updateField(current, field, event.target.value))
+  const updatePassword = (field) => (event) => setPassword((current) => updateField(current, field, event.target.value))
 
   const saveProfile = () => notify('Profile changes saved.')
   const updatePasswordHandler = () => {
-    if (!password.current || !password.next || !password.confirm) return notify('Enter all password fields.')
-    if (password.next !== password.confirm) return notify('New passwords do not match.')
+    if (!isPasswordUpdateValid(password)) return notify(getPasswordUpdateMessage(password))
     setPassword({ current: '', next: '', confirm: '' })
     notify('Password updated successfully.')
   }

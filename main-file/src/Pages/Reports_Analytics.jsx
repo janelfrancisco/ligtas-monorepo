@@ -19,6 +19,7 @@ import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
+import { getPercentage } from '../Functions/Reports_Analytics.js'
 
 const navItems = [
   [layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'],
@@ -113,12 +114,12 @@ const Reports_Analytics = () => {
       <section className='ra-ranking-grid'>
         <article className='ra-panel ra-barangay-panel'>
           <header className='ra-panel-heading'><div><h2><Pin />Most Reported Barangays</h2><p>Total flood reports filed per barangay, June 2026</p></div></header>
-          <div className='ra-barangay-list'>{barangays.map(([name, count], index) => <div className='ra-rank-row' key={name}><span className={index === 0 ? 'active' : ''}>{index + 1}</span><b>{name}</b><i><em style={{ width: `${count / 58 * 100}%` }} /></i><strong>{count}</strong></div>)}</div>
+          <div className='ra-barangay-list'>{barangays.map(([name, count], index) => <div className='ra-rank-row' key={name}><span className={index === 0 ? 'active' : ''}>{index + 1}</span><b>{name}</b><i><em style={{ width: `${getPercentage(count, 58)}%` }} /></i><strong>{count}</strong></div>)}</div>
           <footer className='ra-rank-footer'><span>Total: <b>264 reports</b> across 9 barangays</span><b>San Juan leads at 58</b></footer>
         </article>
         <article className='ra-panel ra-roads-panel'>
           <header className='ra-panel-heading'><div><h2><Alert />Most Affected Roads</h2><p>Roads with most flood and closure reports, June 2026</p></div></header>
-          <div className='ra-road-list'>{roads.map(([name, barangay, count], index) => <div className='ra-road-row' key={name}><span>{index + 1}</span><div><b>{name}</b><small>{barangay}</small><i><em style={{ width: `${count / 34 * 100}%` }} /></i></div><strong>{count}</strong></div>)}</div>
+          <div className='ra-road-list'>{roads.map(([name, barangay, count], index) => <div className='ra-road-row' key={name}><span>{index + 1}</span><div><b>{name}</b><small>{barangay}</small><i><em style={{ width: `${getPercentage(count, 34)}%` }} /></i></div><strong>{count}</strong></div>)}</div>
           <footer className='ra-road-note'><b>Balagtas-Guiguinto Road</b> has the highest closure frequency this month — 34 reports, mostly critical-severity flooding.</footer>
         </article>
       </section>

@@ -20,6 +20,7 @@ import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
+import { getQuickLinkHref, stripNonAscii } from '../Functions/Support.js'
 
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 
@@ -93,7 +94,7 @@ const Support = () => {
         <section className='support-content-grid'>
           <article className='support-panel support-faq-panel'>
             <header className='support-section-heading'><span className='support-heading-icon'><SupportIcon name='help' /></span><h2>Frequently Asked Questions</h2></header>
-            <div className='support-faq-list'>{faqs.map(([question, answer]) => <article className='support-faq' key={question}><h3>{question}</h3><p>{answer.split('').filter(character => character.charCodeAt(0) < 128).join('')}</p></article>)}</div>
+            <div className='support-faq-list'>{faqs.map(([question, answer]) => <article className='support-faq' key={question}><h3>{question}</h3><p>{stripNonAscii(answer)}</p></article>)}</div>
           </article>
 
           <aside className='support-side-panels'>
@@ -103,7 +104,7 @@ const Support = () => {
             </section>
             <section className='support-panel support-links-panel'>
               <header className='support-section-heading'><h2>Quick Links</h2></header>
-              <div className='support-quick-links'>{quickLinks.map(([icon, title, description]) => <a href={`#${title.toLowerCase().replaceAll(' ', '-')}`} key={title}><SupportIcon name={icon} /><span><strong>{title}</strong><small>{description}</small></span></a>)}</div>
+              <div className='support-quick-links'>{quickLinks.map(([icon, title, description]) => <a href={getQuickLinkHref(title)} key={title}><SupportIcon name={icon} /><span><strong>{title}</strong><small>{description}</small></span></a>)}</div>
             </section>
           </aside>
         </section>

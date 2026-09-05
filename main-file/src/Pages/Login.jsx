@@ -13,6 +13,7 @@ import eye_private from '../Components/Assets/eye_private.png'
 import arrow_right from '../Components/Assets/arrow_right.png'
 import login from '../Components/Assets/login.jpg'
 import Request_Access from './Request_Access.jsx'
+import { getPasswordInputType, toggleBoolean } from '../Functions/Login.js'
 
 const Login = () => {
     //Password visibility state.
@@ -53,13 +54,13 @@ const Login = () => {
                        </div>
                           <label htmlFor="password">SECURE KEY</label>
                           <div className="input-group"><img src={lock} alt="Lock" className="input-icon" />
-                          <input type={passwordVisible ? "text" : "password"} id="password" 
+                          <input type={getPasswordInputType(passwordVisible)} id="password" 
                           name="password" 
                           placeholder="Enter your password" required />
                           <img src={passwordVisible ? eye_visible : eye_private} 
                           alt="Toggle Password Visibility" 
                           className="eye-toggle" 
-                          onClick={() => setPasswordVisible(!passwordVisible)} />
+                          onClick={() => setPasswordVisible(toggleBoolean)} />
                         </div>
                         <a href="/forgot-password" className="forgot">Forgot Password?</a>
                         <button type="submit" className="login-button">

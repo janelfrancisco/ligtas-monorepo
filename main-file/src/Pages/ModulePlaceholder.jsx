@@ -1,5 +1,6 @@
 import React from 'react'
 import '../Components/ModulePlaceholder.css'
+import { getModulePlaceholderMessage } from '../Functions/ModulePlaceholder.js'
 
 const ModulePlaceholder = ({ title }) => React.createElement(
   'main',
@@ -8,7 +9,7 @@ const ModulePlaceholder = ({ title }) => React.createElement(
     'section',
     null,
     React.createElement('h1', null, title),
-    React.createElement('p', null, 'This module is not available yet.')
+    React.createElement('p', null, getModulePlaceholderMessage())
   )
 )
 

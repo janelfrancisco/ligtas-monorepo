@@ -20,6 +20,7 @@ import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import marker from '../Components/Assets/marker.png'
+import { createBlankAlert, toggleAlertTarget, updateAlertField } from '../Functions/Alerts_Management.js'
 
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const alertTypes = ['Flood Warning', 'Evacuation Order', 'Road Closure', 'Weather Update', 'All Clear', 'Shelter Availability', 'Emergency Services', 'Custom Alert']
@@ -35,14 +36,13 @@ const mapMarkerPositions = { 'Barangay Borol 1st': { top: '28%', left: '56%' }, 
 
 const Alerts_Management = () => {
   const navigate = useNavigate()
-  const [form, setForm] = useState(blankForm)
+  const [form, setForm] = useState(createBlankAlert)
   const [history, setHistory] = useState(initialHistory)
   const [formNotice, setFormNotice] = useState('')
   const [mapZoom, setMapZoom] = useState(155)
-  const updateField = (field, value) => { setForm((current) => ({ ...current, [field]: value })); setFormNotice('') }
+  const updateField = (field, value) => { setForm((current) => updateAlertField(current, field, value)); setFormNotice('') }
   const toggleTarget = (target) => {
-    if (target === 'all') { updateField('targets', form.targets.length === barangays.length ? [] : barangays); return }
-    updateField('targets', form.targets.includes(target) ? form.targets.filter((item) => item !== target) : [...form.targets, target])
+    updateField('targets', toggleAlertTarget(form.targets, target, barangays))
   }
   const clearForm = () => { setForm(blankForm); setFormNotice('') }
   const sendAlert = (event) => {

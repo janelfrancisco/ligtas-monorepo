@@ -1,6 +1,7 @@
 import { cloneElement, useEffect, useRef, useState } from 'react'
 import '../Components/Notification.css'
 import Notification_Window from './Notification_Window.jsx'
+import { isEscapeKey, isOutsideElement } from '../Functions/Notification.js'
 
 const notifications = [
   ['New Flood Report', 'Juan Dela Cruz submitted a critical flood report', '5 minutes ago', true],
@@ -18,10 +19,10 @@ export default function Notification({ children }) {
     if (!isOpen) return undefined
 
     const closeOnOutsideInteraction = event => {
-      if (!rootRef.current?.contains(event.target)) setIsOpen(false)
+      if (isOutsideElement(rootRef.current, event.target)) setIsOpen(false)
     }
     const closeOnEscape = event => {
-      if (event.key === 'Escape') setIsOpen(false)
+      if (isEscapeKey(event)) setIsOpen(false)
     }
 
     document.addEventListener('mousedown', closeOnOutsideInteraction)
