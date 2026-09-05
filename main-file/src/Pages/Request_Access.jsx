@@ -86,10 +86,15 @@ const Request_Access = ({ onClose }) => {
                 <FieldIcon type="pin" />
                 <select id="request-barangay" name="barangay" defaultValue="" required>
                   <option value="" disabled>Select</option>
-                  <option>Wawa</option>
-                  <option>San Juan</option>
                   <option>Borol 1st</option>
                   <option>Borol 2nd</option>
+                  <option>Dalig</option>
+                  <option>Longos</option>
+                  <option>Panginay</option>
+                  <option>Pulong Gubat</option>
+                  <option>San Juan</option>
+                  <option>Santol</option>
+                  <option>Wawa</option>
                 </select>
               </div>
             </div>
