@@ -40,8 +40,17 @@ export default function Notification_Window({ onClose }) {
     const closeOnEscape = event => {
       if (event.key === 'Escape') onClose()
     }
+    const previousBodyOverflow = document.body.style.overflow
+    const previousDocumentOverflow = document.documentElement.style.overflow
+
+    document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
     document.addEventListener('keydown', closeOnEscape)
-    return () => document.removeEventListener('keydown', closeOnEscape)
+    return () => {
+      document.body.style.overflow = previousBodyOverflow
+      document.documentElement.style.overflow = previousDocumentOverflow
+      document.removeEventListener('keydown', closeOnEscape)
+    }
   }, [onClose])
 
   const markAllRead = () => setNotifications(items => items.map(item => ({ ...item, unread: false })))

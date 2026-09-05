@@ -13,6 +13,7 @@
   width: 382px;
   max-width: calc(100vw - 18px);
   height: 100vh;
+  overscroll-behavior: contain;
   color: #465261;
   background: #fff;
   font-family: 'Lexend', sans-serif;
