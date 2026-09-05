@@ -1,5 +1,6 @@
 import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import '../Components/Dashboard.css'
 import '../Components/Support.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
@@ -59,24 +60,24 @@ const Support = () => {
 
   return (
     <div className='support-shell'>
-      <aside className='support-sidebar'>
+      <aside className='sidebar'>
         <div>
-          <NavLink className='support-brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
-          <nav className='support-nav' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
+          <NavLink className='brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
+          <nav className='nav-menu' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
         </div>
-        <div className='support-sidebar-footer'>
+        <div className='sidebar-footer'>
           <NavLink to='/Support'><img src={help} alt='' />Support</NavLink>
           <NavLink to='/Settings'><img src={settings} alt='' />Settings</NavLink>
           <button type='button' onClick={() => navigate('/Login')}><img src={exit} alt='' />Logout</button>
         </div>
       </aside>
 
-      <header className='support-header'>
-        <label className='support-search'><img src={search} alt='' /><input type='search' placeholder='Search reports, alerts, users, locations...' /></label>
-        <div className='support-header-actions'>
-          <button type='button' className='support-emergency'><img src={warning} alt='' /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button>
-          <Notification><button type='button' className='support-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
-          <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='Admin User' className='support-avatar' /><span className='support-admin'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
+      <header className='header'>
+        <label className='search-bar'><img src={search} alt='' /><input type='search' placeholder='Search reports, alerts, users, locations...' /></label>
+        <div className='header-right'>
+          <button type='button' className='emergency'><img src={warning} alt='' /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button>
+          <Notification><button type='button' className='notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
+          <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='Admin User' className='avatar' /><span className='admin'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
         </div>
       </header>
 
