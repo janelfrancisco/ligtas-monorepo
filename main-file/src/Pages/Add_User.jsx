@@ -90,7 +90,8 @@ const Add_User = ({ onClose }) => {
             <div className="add-user-group">
               <label htmlFor="add-user-role">ROLE</label>
               <div className="add-user-field add-user-select-wrap">
-                <select id="add-user-role" name="role" defaultValue="Emergency Responder" required>
+                <select id="add-user-role" name="role" defaultValue="" required>
+                  <option value="" disabled>Select role</option>
                   <option>DRRM Officer</option>
                   <option>Administrator</option>
                   <option>Emergency Responder</option>
@@ -102,7 +103,8 @@ const Add_User = ({ onClose }) => {
             <div className="add-user-group">
               <label htmlFor="add-user-status">STATUS</label>
               <div className="add-user-field add-user-select-wrap">
-                <select id="add-user-status" name="status" defaultValue="Active" required>
+                <select id="add-user-status" name="status" defaultValue="" required>
+                  <option value="" disabled>Select status</option>
                   <option>Active</option>
                   <option>Inactive</option>
                 </select>
