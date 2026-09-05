@@ -1,0 +1,127 @@
+.notification-overlay {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.notification-overlay > button:focus-visible {
+  outline: 2px solid #1762d8;
+  outline-offset: 3px;
+}
+
+.notification-overlay__panel {
+  position: absolute;
+  z-index: 100;
+  top: calc(100% + 16px);
+  right: 0;
+  width: 340px;
+  overflow: hidden;
+  border: 1px solid #cfdfef;
+  border-radius: 8px;
+  color: #4d596a;
+  background: #fff;
+  box-shadow: 0 5px 15px rgba(31, 67, 103, .21);
+}
+
+.notification-overlay__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 43px;
+  padding: 0 14px;
+  border-bottom: 1px solid #dce8f3;
+  background: #fff;
+}
+
+.notification-overlay__heading b {
+  color: #3a4656;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.notification-overlay__heading span {
+  color: #7c8999;
+  font-size: 11px;
+}
+
+.notification-overlay__list article {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr);
+  gap: 7px;
+  min-height: 63px;
+  padding: 11px 14px 9px;
+  background: #fff;
+}
+
+.notification-overlay__list article.unread {
+  background: #edf6ff;
+}
+
+.notification-overlay__list article > i {
+  width: 6px;
+  height: 6px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #dfe5ec;
+}
+
+.notification-overlay__list article.unread > i {
+  background: #1762e5;
+}
+
+.notification-overlay__list article div {
+  min-width: 0;
+}
+
+.notification-overlay__list article b {
+  display: block;
+  color: #475363;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.notification-overlay__list article p,
+.notification-overlay__list article small {
+  display: block;
+  margin: 3px 0 0;
+  color: #5d6979;
+  font-size: 10px;
+  line-height: 1.22;
+}
+
+.notification-overlay__list article small {
+  margin-top: 2px;
+  color: #778392;
+  font-size: 9px;
+}
+
+.notification-overlay__all {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-top: 1px solid #e0e8ef;
+  color: #2865c6;
+  background: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notification-overlay__all:hover,
+.notification-overlay__all:focus-visible {
+  background: #f3f8fe;
+}
+
+.notification-overlay__all:focus-visible {
+  outline: 2px solid #1762d8;
+  outline-offset: -3px;
+}
+
+@media (max-width: 560px) {
+  .notification-overlay__panel {
+    width: min(340px, calc(100vw - 24px));
+  }
+}
