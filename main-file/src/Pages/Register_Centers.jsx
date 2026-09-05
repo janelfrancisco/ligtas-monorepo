@@ -1,0 +1,167 @@
+import React, { useEffect, useState } from 'react';
+import '../Components/Register_Centers.css';
+
+const FieldIcon = ({ type }) => {
+  const iconProps = {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: '1.8',
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    'aria-hidden': true,
+  };
+
+  const icons = {
+    building: <><path d="M5.5 20V5.5h9V20M14.5 9.5h4V20M8.5 8.5h2M8.5 12h2M8.5 15.5h2M16.5 12h.1M16.5 15.5h.1M3.5 20h17" /></>,
+    pin: <><path d="M19 10.1c0 5.2-7 10-7 10s-7-4.8-7-10a7 7 0 1 1 14 0Z" /><circle cx="12" cy="10.1" r="2.4" /></>,
+    capacity: <><path d="M8.5 4 6.2 20M17.8 4 15.5 20M4.3 9.5h15.4M3.5 14.5h15.4" /></>,
+    users: <><circle cx="9" cy="8.4" r="3" /><path d="M3.8 19c.6-3.1 2.5-4.7 5.2-4.7s4.6 1.6 5.2 4.7M16.4 6.2a2.7 2.7 0 1 1 0 5.4M17 14.5c1.8.4 2.9 1.8 3.2 4" /></>,
+    user: <><circle cx="12" cy="8" r="3.1" /><path d="M5.4 19.1c.8-3 3.2-4.7 6.6-4.7s5.8 1.7 6.6 4.7" /></>,
+    phone: <path d="M8.2 3.8 5.9 5.2c-.8.5-1.1 1.4-.8 2.3 1.6 5 5.4 8.8 10.4 10.4.9.3 1.8 0 2.3-.8l1.4-2.3-3.4-2.1-1.6 1.5c-2.3-1.1-3.3-2.1-4.4-4.4l1.5-1.6-2.1-3.4Z" />,
+  };
+
+  return <svg className="register-centers-field-icon" {...iconProps}>{icons[type]}</svg>;
+};
+
+const facilityOptions = ['Medical Aid', 'Food Services', 'Restrooms', 'Generator', 'Wi-Fi', 'Sleeping Area'];
+
+const Register_Centers = ({ onClose }) => {
+  const [values, setValues] = useState({
+    centerName: '',
+    location: '',
+    capacity: '',
+    occupancy: '0',
+    contactPerson: '',
+    contactNumber: '',
+    facilities: [],
+  });
+  const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', closeOnEscape);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [onClose]);
+
+  const updateValue = (field, value) => {
+    setValues((current) => ({ ...current, [field]: value }));
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const toggleFacility = (facility) => {
+    setValues((current) => ({
+      ...current,
+      facilities: current.facilities.includes(facility)
+        ? current.facilities.filter((item) => item !== facility)
+        : [...current.facilities, facility],
+    }));
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    const nextErrors = {};
+
+    if (!values.centerName.trim()) nextErrors.centerName = 'Center name is required.';
+    if (!values.location.trim()) nextErrors.location = 'Location is required.';
+    if (!values.capacity || Number(values.capacity) <= 0) nextErrors.capacity = 'Enter a valid capacity.';
+    if (!values.contactPerson.trim()) nextErrors.contactPerson = 'Contact person is required.';
+    if (!values.contactNumber.trim()) nextErrors.contactNumber = 'Contact number is required.';
+
+    if (Object.keys(nextErrors).length) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    onClose();
+  };
+
+  const closeFromBackdrop = (event) => {
+    if (event.target === event.currentTarget) onClose();
+  };
+
+  const renderField = ({ field, label, icon, type = 'text', placeholder, min }) => (
+    <div className={`register-centers-group${errors[field] ? ' has-error' : ''}`}>
+      <label htmlFor={`register-center-${field}`}>{label}</label>
+      <div className="register-centers-field">
+        <FieldIcon type={icon} />
+        <input
+          id={`register-center-${field}`}
+          name={field}
+          type={type}
+          min={min}
+          value={values[field]}
+          placeholder={placeholder}
+          onChange={(event) => updateValue(field, event.target.value)}
+          aria-invalid={Boolean(errors[field])}
+          aria-describedby={errors[field] ? `register-center-${field}-error` : undefined}
+        />
+      </div>
+      {errors[field] && <p id={`register-center-${field}-error`} className="register-centers-error">{errors[field]}</p>}
+    </div>
+  );
+
+  return (
+    <div className="register-centers-overlay" role="presentation" onMouseDown={closeFromBackdrop}>
+      <section className="register-centers-modal" role="dialog" aria-modal="true" aria-labelledby="register-center-title">
+        <header className="register-centers-heading">
+          <div>
+            <h2 id="register-center-title">Register New Evacuation Center</h2>
+            <p>Fill in the center details to add it to the system.</p>
+          </div>
+          <button type="button" className="register-centers-close" onClick={onClose} aria-label="Close register new center form">×</button>
+        </header>
+
+        <form className="register-centers-form" onSubmit={handleSubmit} noValidate>
+          {renderField({ field: 'centerName', label: 'CENTER NAME', icon: 'building', placeholder: 'e.g. Balagtas Municipal Gymnasium' })}
+          {renderField({ field: 'location', label: 'LOCATION', icon: 'pin', placeholder: 'e.g. Barangay San Juan, Balagtas' })}
+
+          <div className="register-centers-row">
+            {renderField({ field: 'capacity', label: 'CAPACITY', icon: 'capacity', type: 'number', min: '1', placeholder: 'e.g. 500' })}
+            {renderField({ field: 'occupancy', label: 'CURRENT OCCUPANCY', icon: 'users', type: 'number', min: '0', placeholder: '0' })}
+          </div>
+
+          <div className="register-centers-row">
+            {renderField({ field: 'contactPerson', label: 'CONTACT PERSON', icon: 'user', placeholder: 'Full name' })}
+            {renderField({ field: 'contactNumber', label: 'CONTACT NUMBER', icon: 'phone', type: 'tel', placeholder: '0917-XXX-XXXX' })}
+          </div>
+
+          <fieldset className="register-centers-facilities">
+            <legend>FACILITIES</legend>
+            <div>
+              {facilityOptions.map((facility) => (
+                <label className="register-centers-facility" key={facility}>
+                  <input
+                    type="checkbox"
+                    checked={values.facilities.includes(facility)}
+                    onChange={() => toggleFacility(facility)}
+                  />
+                  <span aria-hidden="true" />
+                  {facility}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <button className="register-centers-submit" type="submit">Register Center</button>
+        </form>
+      </section>
+    </div>
+  );
+};
+
+export default Register_Centers;

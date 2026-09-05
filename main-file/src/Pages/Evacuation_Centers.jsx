@@ -20,6 +20,7 @@ import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import marker from '../Components/Assets/marker.png'
 import eyePrivate from '../Components/Assets/eye_private.png'
+import Register_Centers from './Register_Centers.jsx'
 
 const menu = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const summary = [['Total Centers', '6', 'blue'], ['Available', '4', 'green'], ['Nearly Full', '1', 'yellow'], ['Full', '1', 'red']]
@@ -73,18 +74,7 @@ const Evacuation_Centers = () => {
         </aside>
       </section>
     </main>
-    {isRegisterOpen && <div className="ec-modal-backdrop" onMouseDown={() => setIsRegisterOpen(false)}>
-      <section className="ec-register-modal" role="dialog" aria-modal="true" aria-labelledby="register-center-title" onMouseDown={(event) => event.stopPropagation()}>
-        <button className="ec-modal-close" type="button" onClick={() => setIsRegisterOpen(false)} aria-label="Close registration form">x</button>
-        <div className="ec-modal-heading"><span><img src={apartment} alt="" /></span><div><p>Evacuation Centers</p><h2 id="register-center-title">Register New Center</h2></div></div>
-        <form onSubmit={(event) => { event.preventDefault(); setIsRegisterOpen(false) }}>
-          <label>Center name<input required type="text" placeholder="Enter center name" /></label>
-          <label>Location<input required type="text" placeholder="Barangay, Balagtas" /></label>
-          <label>Capacity<input required type="number" min="1" placeholder="0" /></label>
-          <div className="ec-modal-actions"><button type="button" onClick={() => setIsRegisterOpen(false)}>Cancel</button><button type="submit">Save Center</button></div>
-        </form>
-      </section>
-    </div>}
+    {isRegisterOpen && <Register_Centers onClose={() => setIsRegisterOpen(false)} />}
   </div>
   )
 }
