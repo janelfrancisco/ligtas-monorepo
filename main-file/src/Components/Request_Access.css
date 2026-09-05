@@ -20,6 +20,14 @@
   box-shadow: 0 18px 38px rgba(11, 35, 48, 0.24);
 }
 
+.request-access-modal,
+.request-access-modal button,
+.request-access-modal input,
+.request-access-modal select,
+.request-access-modal textarea {
+  font-family: 'Lexend', sans-serif !important;
+}
+
 .request-access-close {
   position: absolute;
   top: 15px;
