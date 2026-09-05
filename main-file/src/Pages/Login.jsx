@@ -12,10 +12,12 @@ import eye_visible from '../Components/Assets/eye_visible.png'
 import eye_private from '../Components/Assets/eye_private.png'
 import arrow_right from '../Components/Assets/arrow_right.png'
 import login from '../Components/Assets/login.jpg'
+import Request_Access from './Request_Access.jsx'
 
 const Login = () => {
     //Password visibility state.
     const [passwordVisible, setPasswordVisible] = React.useState(false);
+    const [requestAccessOpen, setRequestAccessOpen] = React.useState(false);
     const navigate = useNavigate();
   return (
     //Login page structure.
@@ -65,11 +67,12 @@ const Login = () => {
                         </button>
                     </form>
                     <p className="request-access">
-                        New Official? <a href="/request-access">Request Control Access</a>
+                        New Official? <button type="button" className="request-access-trigger" onClick={() => setRequestAccessOpen(true)}>Request Control Access</button>
                     </p>
                 </div>
             </div>
         </main>
+        {requestAccessOpen && <Request_Access onClose={() => setRequestAccessOpen(false)} />}
     </div>
   );
 };
