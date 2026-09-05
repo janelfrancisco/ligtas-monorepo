@@ -1,6 +1,169 @@
-import React from 'react'
-import ModulePlaceholder from './ModulePlaceholder'
+import React, { useState } from 'react'
+import { NavLink, useNavigate } from 'react-router-dom'
+import '../Components/Settings.css'
+import Profile_Overlay from './Profile_Overlay.jsx'
+import Notification from './Notification.jsx'
 
-const Settings = () => React.createElement(ModulePlaceholder, { title: 'Settings' })
+import shield from '../Components/Assets/shield.png'
+import layout from '../Components/Assets/layoutfluid.png'
+import map from '../Components/Assets/map.png'
+import document from '../Components/Assets/document.png'
+import stats from '../Components/Assets/stats.png'
+import bell from '../Components/Assets/bell.png'
+import apartment from '../Components/Assets/apartment.png'
+import users from '../Components/Assets/users.png'
+import clipboard from '../Components/Assets/clipboard.png'
+import help from '../Components/Assets/interrogation.png'
+import settings from '../Components/Assets/settings.png'
+import exit from '../Components/Assets/exit.png'
+import search from '../Components/Assets/search.png'
+import warning from '../Components/Assets/warning.png'
+import user from '../Components/Assets/user.png'
+
+const navItems = [
+  [layout, 'Dashboard', '/Dashboard'],
+  [map, 'Map Monitoring', '/Map_Monitoring'],
+  [document, 'Reports Management', '/Reports_Management'],
+  [stats, 'Reports & Analytics', '/Reports_Analytics'],
+  [bell, 'Alerts Management', '/Alerts_Management'],
+  [apartment, 'Evacuation Centers', '/Evacuation_Centers'],
+  [users, 'User Management', '/User_Management'],
+  [clipboard, 'Audit Logs', '/Audit_Logs'],
+]
+
+const SettingIcon = ({ name }) => {
+  const shapes = {
+    profile: <><circle cx='12' cy='8.2' r='3.15' /><path d='M5.65 19.1c.72-3.03 2.84-4.64 6.35-4.64s5.63 1.61 6.35 4.64' /></>,
+    lock: <><rect x='5.65' y='10.15' width='12.7' height='9.25' rx='1.55' /><path d='M8.4 10.15V7.65a3.6 3.6 0 0 1 7.2 0v2.5' /></>,
+    bell: <><path d='M6.3 16.4h11.4l-1.25-1.66V10a4.45 4.45 0 0 0-8.9 0v4.74L6.3 16.4Z' /><path d='M10.05 19a2.17 2.17 0 0 0 3.9 0' /></>,
+    globe: <><circle cx='12' cy='12' r='8.45' /><path d='M3.55 12h16.9M12 3.55c2.1 2.32 3.15 5.14 3.15 8.45S14.1 18.13 12 20.45C9.9 18.13 8.85 15.3 8.85 12S9.9 5.87 12 3.55Z' /></>,
+    database: <><ellipse cx='12' cy='5.8' rx='6.7' ry='2.35' /><path d='M5.3 5.8v5.2c0 1.3 3 2.35 6.7 2.35s6.7-1.05 6.7-2.35V5.8M5.3 11v5.2c0 1.3 3 2.35 6.7 2.35s6.7-1.05 6.7-2.35V11' /></>,
+    shield: <path d='M12 3.45 18.65 6v5.23c0 4.22-2.55 7.1-6.65 9.32-4.1-2.22-6.65-5.1-6.65-9.32V6L12 3.45Z' />,
+    info: <><circle cx='12' cy='12' r='8.45' /><path d='M12 10.45v5.05M12 7.35h.01' /></>,
+  }
+
+  return <svg className='settings-icon' viewBox='0 0 24 24' aria-hidden='true'>{shapes[name]}</svg>
+}
+
+const Toggle = ({ checked, onChange, label }) => (
+  <button type='button' className={`settings-toggle${checked ? ' is-on' : ''}`} onClick={onChange} aria-pressed={checked} aria-label={label}>
+    <span />
+  </button>
+)
+
+const Settings = () => {
+  const navigate = useNavigate()
+  const [profile, setProfile] = useState({ name: 'Admin User', role: 'System Administrator', email: 'admin@ligtas.gov.ph', phone: '+63 917 123 4567' })
+  const [password, setPassword] = useState({ current: '', next: '', confirm: '' })
+  const [theme, setTheme] = useState(false)
+  const [autoBackup, setAutoBackup] = useState(true)
+  const [notifications, setNotifications] = useState({ email: true, push: true, critical: true, reports: true })
+  const [message, setMessage] = useState('')
+
+  const notify = (text) => {
+    setMessage(text)
+    window.setTimeout(() => setMessage(''), 2600)
+  }
+
+  const updateProfile = (field) => (event) => setProfile((current) => ({ ...current, [field]: event.target.value }))
+  const updatePassword = (field) => (event) => setPassword((current) => ({ ...current, [field]: event.target.value }))
+
+  const saveProfile = () => notify('Profile changes saved.')
+  const updatePasswordHandler = () => {
+    if (!password.current || !password.next || !password.confirm) return notify('Enter all password fields.')
+    if (password.next !== password.confirm) return notify('New passwords do not match.')
+    setPassword({ current: '', next: '', confirm: '' })
+    notify('Password updated successfully.')
+  }
+  const downloadBackup = () => notify('Backup download is ready.')
+
+  return (
+    <div className={`settings-shell${theme ? ' settings-dark' : ''}`}>
+      <aside className='settings-sidebar'>
+        <div>
+          <NavLink className='settings-brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
+          <nav className='settings-nav' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
+        </div>
+        <div className='settings-sidebar-footer'>
+          <NavLink to='/Support'><img src={help} alt='' />Support</NavLink>
+          <NavLink to='/Settings'><img src={settings} alt='' />Settings</NavLink>
+          <button type='button' onClick={() => navigate('/Login')}><img src={exit} alt='' />Logout</button>
+        </div>
+      </aside>
+
+      <header className='settings-header'>
+        <label className='settings-search'><img src={search} alt='' /><input type='search' placeholder='Search reports, alerts, users, locations...' /></label>
+        <div className='settings-header-actions'>
+          <button type='button' className='settings-emergency'><img src={warning} alt='' /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button>
+          <Notification><button type='button' className='settings-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
+          <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='Admin User' className='settings-avatar' /><span className='settings-admin'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
+        </div>
+      </header>
+
+      <main className='settings-main'>
+        <section className='settings-page-heading'><h1>Settings</h1><p>Manage your system preferences and configurations</p></section>
+        {message && <div className='settings-feedback' role='status'>{message}</div>}
+
+        <section className='settings-layout'>
+          <div className='settings-primary-column'>
+            <section className='settings-card settings-profile-card'>
+              <header className='settings-card-heading'><SettingIcon name='profile' /><h2>Profile Settings</h2></header>
+              <div className='settings-form-grid'>
+                <label>Full Name<input value={profile.name} onChange={updateProfile('name')} /></label>
+                <label>Role<input value={profile.role} onChange={updateProfile('role')} /></label>
+                <label className='settings-wide'>Email Address<input type='email' value={profile.email} onChange={updateProfile('email')} /></label>
+                <label className='settings-wide'>Phone Number<input type='tel' value={profile.phone} onChange={updateProfile('phone')} /></label>
+              </div>
+              <div className='settings-card-action'><button type='button' className='settings-primary-button' onClick={saveProfile}>Save Changes</button></div>
+            </section>
+
+            <section className='settings-card settings-security-card'>
+              <header className='settings-card-heading'><SettingIcon name='lock' /><h2>Security Settings</h2></header>
+              <div className='settings-form-grid'>
+                <label className='settings-wide'>Current Password<input type='password' value={password.current} onChange={updatePassword('current')} placeholder='Enter current password' /></label>
+                <label>New Password<input type='password' value={password.next} onChange={updatePassword('next')} placeholder='Enter new password' /></label>
+                <label>Confirm Password<input type='password' value={password.confirm} onChange={updatePassword('confirm')} placeholder='Confirm new password' /></label>
+              </div>
+              <div className='settings-password-note'><SettingIcon name='info' /><span><b>Password Requirements</b><small>Minimum 8 characters, include uppercase, lowercase, number, and special character</small></span></div>
+              <div className='settings-card-action'><button type='button' className='settings-primary-button' onClick={updatePasswordHandler}>Update Password</button></div>
+            </section>
+
+            <section className='settings-card settings-notifications-card'>
+              <header className='settings-card-heading'><SettingIcon name='bell' /><h2>Notification Preferences</h2></header>
+              <div className='settings-preference-list'>
+                <div><span><b>Email Notifications</b><small>Receive updates via email</small></span><Toggle checked={notifications.email} onChange={() => setNotifications((current) => ({ ...current, email: !current.email }))} label='Toggle email notifications' /></div>
+                <div><span><b>Push Notifications</b><small>Receive browser notifications</small></span><Toggle checked={notifications.push} onChange={() => setNotifications((current) => ({ ...current, push: !current.push }))} label='Toggle push notifications' /></div>
+                <div><span><b>Critical Alerts</b><small>Emergency flood warnings</small></span><Toggle checked={notifications.critical} onChange={() => setNotifications((current) => ({ ...current, critical: !current.critical }))} label='Toggle critical alerts' /></div>
+                <div><span><b>Report Updates</b><small>New and updated flood reports</small></span><Toggle checked={notifications.reports} onChange={() => setNotifications((current) => ({ ...current, reports: !current.reports }))} label='Toggle report updates' /></div>
+              </div>
+            </section>
+          </div>
+
+          <aside className='settings-secondary-column'>
+            <section className='settings-card settings-appearance-card'>
+              <header className='settings-card-heading'><SettingIcon name='globe' /><h2>Appearance</h2></header>
+              <div className='settings-option-row'><span><b>Dark Mode</b><small>Toggle dark theme</small></span><Toggle checked={theme} onChange={() => setTheme((current) => !current)} label='Toggle dark mode' /></div>
+              <label className='settings-select-label'>Language<select defaultValue='English'><option>English</option><option>Filipino</option></select></label>
+              <label className='settings-select-label'>Timezone<select defaultValue='Asia/Manila (GMT+8)'><option>Asia/Manila (GMT+8)</option><option>UTC (GMT+0)</option></select></label>
+            </section>
+
+            <section className='settings-card settings-backup-card'>
+              <header className='settings-card-heading'><SettingIcon name='database' /><h2>Data &amp; Backup</h2></header>
+              <div className='settings-option-row'><span><b>Auto Backup</b><small>Daily automatic backup</small></span><Toggle checked={autoBackup} onChange={() => setAutoBackup((current) => !current)} label='Toggle automatic backup' /></div>
+              <div className='settings-backup-date'><span>Last Backup</span><b>June 2, 2026 - 02:00 AM</b></div>
+              <button type='button' className='settings-outline-button' onClick={downloadBackup}>Download Backup Now</button>
+            </section>
+
+            <section className='settings-card settings-system-card'>
+              <header className='settings-card-heading'><SettingIcon name='shield' /><h2>System Info</h2></header>
+              <div className='settings-system-list'><span>Version<b>LigTAS v2.4.1</b></span><span>Last Updated<b>May 28, 2026</b></span></div>
+              <p><b>System Status: </b>Active</p>
+            </section>
+          </aside>
+        </section>
+      </main>
+    </div>
+  )
+}
 
 export default Settings
