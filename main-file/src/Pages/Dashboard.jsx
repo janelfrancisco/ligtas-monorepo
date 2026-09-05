@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
@@ -23,6 +23,7 @@ import car from '../Components/Assets/car.png'
 import home from '../Components/Assets/home.png'
 import marker from '../Components/Assets/marker.png'
 import rain from '../Components/Assets/raindrops.png'
+import mapReference from '../Components/Assets/map_monitoring_reference.png'
 
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const statCards = [
@@ -39,6 +40,20 @@ const recentAlerts = [
 ]
 const barangays = [['San Juan', 'critical', 100, '45 fam.'], ['Wawa', 'high', 84, '38 fam.'], ['Longos', 'high', 71, '32 fam.'], ['Panginay', 'medium', 57, '26 fam.'], ['Pulong Gubat', 'medium', 46, '21 fam.'], ['Borol 1st', 'low', 31, '14 fam.'], ['Santol', 'low', 25, '11 fam.'], ['Dalig', 'low', 18, '8 fam.'], ['Borol 2nd', 'low', 14, '5 fam.']]
 const centers = [['Balagtas Elementary School', '214 / 300 persons', 71, 'Open', 'warning'], ['Municipal Covered Court', '387 / 500 persons', 77, 'Open', 'warning'], ['San Juan Barangay Hall', '142 / 150 persons', 95, 'Near Full', 'critical'], ["St. Joseph's Parish Hall", '68 / 200 persons', 34, 'Open', 'open']]
+const roadGuidelines = [
+  ['0 - 0.3 m', 'Passable', 'All vehicles with extreme caution', 'passable'],
+  ['0.3 - 0.6 m', 'SUV/Truck Only', 'No sedans or motorcycles', 'limited'],
+  ['0.6 - 1.0 m', 'Emergency Only', 'Heavy trucks and emergency vehicles', 'emergency-only'],
+  ['1.0 m+', 'ROAD CLOSED', 'NO VEHICLES — road traffic prohibited', 'closed'],
+]
+
+const mapPoints = [
+  { id: 'san-juan', label: 'Brgy. San Juan', detail: 'Critical flooding: 1.4 m depth', tone: 'critical', left: '52%', top: '78%' },
+  { id: 'wawa', label: 'Brgy. Wawa', detail: 'High flood alert: 1.2 m depth', tone: 'high', left: '49%', top: '74%' },
+  { id: 'longos', label: 'Brgy. Longos', detail: 'High flood alert: 1.1 m depth', tone: 'high', left: '46%', top: '71%' },
+  { id: 'panginay', label: 'Brgy. Panginay', detail: 'Medium flood alert: 0.7 m depth', tone: 'medium', left: '42%', top: '64%' },
+  { id: 'evacuation-center', label: 'Evacuation Center', detail: 'Open and accepting evacuees', tone: 'low', left: '55%', top: '58%' },
+]
 
 const WaterChart = () => (
   <svg className="water-chart" viewBox="0 0 920 235" preserveAspectRatio="none" aria-label="Water level chart">
@@ -54,6 +69,27 @@ const WaterChart = () => (
 
 const Dashboard = () => {
   const navigate = useNavigate()
+  const [mapView, setMapView] = useState({ zoom: 1, x: 0, y: 0 })
+  const [mapDrag, setMapDrag] = useState(null)
+  const [selectedMapPoint, setSelectedMapPoint] = useState(null)
+
+  const setMapZoom = (change) => setMapView((current) => ({ ...current, zoom: Math.min(2.2, Math.max(1, Number((current.zoom + change).toFixed(2)))) }))
+  const startMapDrag = (event) => {
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setMapDrag({ pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, originX: mapView.x, originY: mapView.y })
+  }
+  const dragMap = (event) => {
+    if (!mapDrag || mapDrag.pointerId !== event.pointerId) return
+    const limit = Math.max(36, 110 * (mapView.zoom - 0.6))
+    setMapView((current) => ({ ...current, x: Math.max(-limit, Math.min(limit, mapDrag.originX + event.clientX - mapDrag.startX)), y: Math.max(-limit, Math.min(limit, mapDrag.originY + event.clientY - mapDrag.startY)) }))
+  }
+  const stopMapDrag = (event) => {
+    if (mapDrag?.pointerId === event.pointerId) setMapDrag(null)
+  }
+  const zoomMapWithWheel = (event) => {
+    event.preventDefault()
+    setMapZoom(event.deltaY < 0 ? 0.15 : -0.15)
+  }
 
   return (
   <div className="dashboard">
@@ -77,7 +113,7 @@ const Dashboard = () => {
 
       <section className="overview-grid">
         <article className="panel trend-panel"><div className="panel-head"><div><h2>Water Level — 24-Hour Trend</h2><p>Paguiruan River monitoring station</p></div><div className="legend"><span>━ Level (m)</span><span>┅ Warning (3.5m)</span></div></div><div className="trend-summary"><span><small>Current</small><b>4.2 m</b><em>↑ Above warning</em></span><span><small>Peak Today</small><b>4.2 m</b><em>at 12:00</em></span><span><small>Trend</small><b>↓ Falling</b><em>−0.3m since peak</em></span></div><WaterChart /><p className="threshold-note">Warning threshold: 3.5 m &nbsp;|&nbsp; Critical threshold: 5.0 m</p></article>
-        <article className="panel alerts-panel"><div className="panel-head"><h2>Recent Alerts</h2><button type="button">View all ›</button></div><div className="recent-list">{recentAlerts.map(([title, location, message, time, tone]) => <article key={title}><i className={tone} /><div><h3>{title}</h3><a href="#alerts">{location}</a><p>{message}</p></div><time>◷ {time}</time></article>)}</div><button type="button" className="send-alert">♧ &nbsp; Send New Alert</button></article>
+        <article className="panel alerts-panel"><div className="panel-head"><h2>Recent Alerts</h2><button type="button">View all ›</button></div><div className="recent-list">{recentAlerts.map(([title, location, message, time, tone]) => <article key={title}><i className={tone} /><div><h3>{title}</h3><a href="#alerts">{location}</a><p>{message}</p></div><time>◷ {time}</time></article>)}</div><button type="button" className="send-alert"><svg className="send-alert-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5h3.5L17 7v10l-9.5-4.5H4zM7.5 15.5l1.7 4h2.3l-1.5-4M19 9.5c1 .7 1.6 1.5 1.6 2.5s-.6 1.8-1.6 2.5" /></svg><span>Send New Alert</span></button></article>
       </section>
 
       <section className="lower-grid">
@@ -88,11 +124,18 @@ const Dashboard = () => {
       <section className="bottom-grid">
         <article className="panel weather">
           <h2><span>☁</span>Weather Conditions</h2>
-          <div className="weather-card">
+          <div className="weather-current">
             <img src={rain} alt="Heavy rain" />
             <div className="weather-temperature"><small>Balagtas, Bulacan</small><strong>28°C</strong><b>Heavy Rain</b></div>
             <div className="weather-detail"><span><b>112 mm</b>Rainfall (24h)</span><span><b>28 km/h</b>Wind speed</span><span><b>92%</b>Humidity</span></div>
           </div>
+          <div className="weather-metrics">
+            <span><i className="humidity-icon" aria-hidden="true" /><small>Humidity</small><b>85%</b></span>
+            <span><i className="wind-icon" aria-hidden="true" /><small>Wind</small><b>12 km/h</b></span>
+            <span><i className="rainfall-icon" aria-hidden="true" /><small>Rainfall</small><b>45 mm</b></span>
+            <span><i className="visibility-icon" aria-hidden="true" /><small>Visibility</small><b>3 km</b></span>
+          </div>
+          <p className="weather-advisory"><b aria-hidden="true">!</b> Heavy rainfall expected for the next 6 hours. Water levels may continue to rise. Keep residents on standby for evacuation.</p>
         </article>
         <article className="panel road-guide">
           <h2><img src={car} alt="" />Road &amp; Vehicle Safety Guide</h2>
@@ -101,10 +144,25 @@ const Dashboard = () => {
             <div className="road-row limited"><img src={car} alt="" /><div><b>0.3 – 0.6 m</b><span>SUV/Truck Only</span><p>Light vehicles should avoid the area</p></div></div>
             <div className="road-row closed"><img src={warning} alt="" /><div><b>Above 0.6 m</b><span>Road Closed</span><p>No vehicle passage is permitted</p></div></div>
           </div>
+          <div className="recorded-road-rows">
+            {roadGuidelines.map(([depth, status, description, tone]) => <div className={`road-row ${tone}`} key={depth}><img src={tone === 'closed' ? warning : car} alt="" /><div><b>{depth}</b><span>{status}</span><p>{description}</p></div></div>)}
+          </div>
+          <p className="road-note"><b aria-hidden="true">i</b> Never drive through flowing water. Just 0.6 m of moving water can sweep away most vehicles.</p>
         </article>
       </section>
 
       <section className="panel bottom-map">
+        <div className="recorded-map-heading"><div><h2>Municipality of Balagtas Map</h2><p>Flood monitoring locations across Balagtas, Bulacan</p></div><div className="recorded-map-key" aria-label="Flood severity legend"><span><i className="key-critical" />Critical</span><span><i className="key-high" />High</span><span><i className="key-medium" />Medium</span><span><i className="key-low" />Low</span></div></div>
+        <div className={`recorded-map ${mapDrag ? 'is-dragging' : ''}`} role="application" aria-label="Interactive map of the Municipality of Balagtas. Drag to pan, use the controls or mouse wheel to zoom." tabIndex="0" onPointerDown={startMapDrag} onPointerMove={dragMap} onPointerUp={stopMapDrag} onPointerCancel={stopMapDrag} onWheel={zoomMapWithWheel}>
+          <div className="recorded-map-stage" style={{ transform: `translate(${mapView.x}px, ${mapView.y}px) scale(${mapView.zoom})` }}>
+            <div className="dashboard-balagtas-map" style={{ backgroundImage: `url(${mapReference})` }} role="img" aria-label="Map of the Municipality of Balagtas with active flood monitoring locations">
+            {mapPoints.map((point) => <button type="button" key={point.id} className={`map-marker ${point.tone}`} style={{ left: point.left, top: point.top }} onPointerDown={(event) => event.stopPropagation()} onClick={(event) => { event.stopPropagation(); setSelectedMapPoint(point) }} aria-label={`${point.label}: ${point.detail}`}><span /></button>)}
+            {selectedMapPoint && <div className="map-popup" style={{ left: selectedMapPoint.left, top: selectedMapPoint.top }} onPointerDown={(event) => event.stopPropagation()}><button type="button" className="map-popup-close" aria-label="Close map location details" onClick={() => setSelectedMapPoint(null)}>&times;</button><strong>{selectedMapPoint.label}</strong><span>{selectedMapPoint.detail}</span></div>}
+            </div>
+          </div>
+          <div className="map-controls" aria-label="Map controls" onPointerDown={(event) => event.stopPropagation()}><button type="button" onClick={() => setMapZoom(0.15)} aria-label="Zoom in">+</button><button type="button" onClick={() => setMapZoom(-0.15)} aria-label="Zoom out">-</button></div>
+          <p className="map-help">Drag to pan &middot; scroll to zoom &middot; select a marker for details</p>
+        </div>
         <div className="panel-head"><div><h2>Flood Monitoring Map</h2><p>Active water level and evacuation monitoring points</p></div><button type="button">Open full map ›</button></div>
         <div className="map-container">
           <span className="district district-one">San Juan</span><span className="district district-two">Wawa</span><span className="district district-three">Longos</span><span className="district district-four">Panginay</span>
