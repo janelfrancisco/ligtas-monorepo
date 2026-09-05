@@ -1,5 +1,6 @@
 import { cloneElement, useEffect, useRef, useState } from 'react'
 import '../Components/Notification.css'
+import Notification_Window from './Notification_Window.jsx'
 
 const notifications = [
   ['New Flood Report', 'Juan Dela Cruz submitted a critical flood report', '5 minutes ago', true],
@@ -9,8 +10,9 @@ const notifications = [
 ]
 
 export default function Notification({ children }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const rootRef = useRef(null)
+ const [isOpen, setIsOpen] = useState(false)
+  const [isWindowOpen, setIsWindowOpen] = useState(false)
+ const rootRef = useRef(null)
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -49,7 +51,8 @@ export default function Notification({ children }) {
           <div><b>{title}</b><p>{description}</p><small>{time}</small></div>
         </article>)}
       </div>
-      <button type="button" className="notification-overlay__all" onClick={() => setIsOpen(false)}>View all notifications</button>
+      <button type="button" className="notification-overlay__all" onClick={() => { setIsOpen(false); setIsWindowOpen(true) }}>View all notifications</button>
     </section>}
+    {isWindowOpen && <Notification_Window onClose={() => setIsWindowOpen(false)} />}
   </div>
 }

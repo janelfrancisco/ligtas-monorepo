@@ -2,6 +2,7 @@
   position: relative;
   display: flex;
   align-items: center;
+  font-family: 'Lexend', sans-serif;
 }
 
 .notification-overlay > button:focus-visible {
