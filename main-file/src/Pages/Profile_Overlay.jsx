@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import '../Components/Profile_Overlay.css'
 import user from '../Components/Assets/user.png'
 import Profile_Window from './Profile_Window.jsx'
@@ -17,6 +18,7 @@ const ProfileIcon = ({ name }) => {
 }
 
 export default function Profile_Overlay({ children, onLogout }) {
+ const navigate = useNavigate()
  const [isOpen, setIsOpen] = useState(false)
   const [isWindowOpen, setIsWindowOpen] = useState(false)
  const rootRef = useRef(null)
@@ -74,7 +76,7 @@ export default function Profile_Overlay({ children, onLogout }) {
       </div>
       <div className="profile-overlay__actions">
         <button type="button" onClick={openProfileWindow}><ProfileIcon name="person" />View Full Profile</button>
-        <button type="button" onClick={() => runAction()}><ProfileIcon name="settings" />Settings</button>
+        <button type="button" onClick={() => runAction(() => navigate('/Settings'))}><ProfileIcon name="settings" />Settings</button>
         <button type="button" className="profile-overlay__logout" onClick={() => runAction(onLogout)}><ProfileIcon name="logout" />Logout</button>
       </div>
     </section>}
