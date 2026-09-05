@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-.alerts-page { min-height: 100vh; color: #15243a; background: #eaf4ff; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.alerts-page { min-height: 100vh; color: #15243a; background: var(--app-page, #edf7ff); font-family: var(--app-font, Lexend, Arial, sans-serif); }
 .alerts-page button, .alerts-page input, .alerts-page select, .alerts-page textarea { font: inherit; }
 .alerts-page button { cursor: pointer; }
 

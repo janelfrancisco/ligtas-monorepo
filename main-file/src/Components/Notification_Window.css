@@ -13,6 +13,7 @@
   width: 382px;
   max-width: calc(100vw - 18px);
   height: 100vh;
+  height: 100dvh;
   overscroll-behavior: contain;
   color: #465261;
   background: #fff;

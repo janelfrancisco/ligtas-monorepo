@@ -5,6 +5,8 @@
   display: grid;
   place-items: center;
   padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: rgba(13, 27, 42, 0.48);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
@@ -12,7 +14,8 @@
 
 .register-centers-modal {
   width: min(466px, 100%);
-  overflow: hidden;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
   color: #17283a;
   background: #ffffff;
   border-radius: 13px;

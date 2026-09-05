@@ -1,25 +1,44 @@
-@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap');
 
-*{
-  font-family: 'Lexend', sans-serif;
+:root {
+  --app-font: 'Lexend', Arial, sans-serif;
+  --app-page: #edf7ff;
+  --app-surface: #ffffff;
+  --app-border: #d6e4ef;
+  --app-sidebar: #233d95;
+  --app-primary: #164beb;
+  --app-text: #172233;
 }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
 body,
-body * {
-  font-family: 'Lexend', sans-serif !important;
-}
-
-button {
-  font-size: 13px !important;
+#root {
+  min-width: 320px;
+  min-height: 100%;
 }
 
 body {
   margin: 0;
-  font-family: 'Lexend', sans-serif;
+  overflow-x: hidden;
+  font-family: var(--app-font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #DBEAFE;
+  background-color: var(--app-page);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
 }
 
 code {
-  font-family: 'Lexend', monospace;
+  font-family: 'SFMono-Regular', Consolas, monospace;
 }
