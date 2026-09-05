@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import '../Components/Profile_Overlay.css'
 import user from '../Components/Assets/user.png'
+import Profile_Window from './Profile_Window.jsx'
 
 const ProfileIcon = ({ name }) => {
   const paths = {
@@ -16,8 +17,9 @@ const ProfileIcon = ({ name }) => {
 }
 
 export default function Profile_Overlay({ children, onLogout }) {
-  const [isOpen, setIsOpen] = useState(false)
-  const rootRef = useRef(null)
+ const [isOpen, setIsOpen] = useState(false)
+  const [isWindowOpen, setIsWindowOpen] = useState(false)
+ const rootRef = useRef(null)
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -37,9 +39,14 @@ export default function Profile_Overlay({ children, onLogout }) {
     }
   }, [isOpen])
 
-  const runAction = action => {
+ const runAction = action => {
+   setIsOpen(false)
+   action?.()
+ }
+
+  const openProfileWindow = () => {
     setIsOpen(false)
-    action?.()
+    setIsWindowOpen(true)
   }
 
   return <div className="profile-overlay" ref={rootRef}>
@@ -66,10 +73,11 @@ export default function Profile_Overlay({ children, onLogout }) {
         </div>
       </div>
       <div className="profile-overlay__actions">
-        <button type="button" onClick={() => runAction()}><ProfileIcon name="person" />View Full Profile</button>
+        <button type="button" onClick={openProfileWindow}><ProfileIcon name="person" />View Full Profile</button>
         <button type="button" onClick={() => runAction()}><ProfileIcon name="settings" />Settings</button>
         <button type="button" className="profile-overlay__logout" onClick={() => runAction(onLogout)}><ProfileIcon name="logout" />Logout</button>
       </div>
     </section>}
+    {isWindowOpen && <Profile_Window onClose={() => setIsWindowOpen(false)} />}
   </div>
 }
