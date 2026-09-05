@@ -1,6 +1,7 @@
 import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
+import Profile_Overlay from './Profile_Overlay.jsx'
 
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
@@ -65,7 +66,7 @@ const Dashboard = () => {
 
     <header className="header">
       <label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
-      <div className="header-right"><button type="button" className="emergency"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button type="button" className="notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button><img src={user} alt="Admin User" className="avatar" /><div className="admin"><b>Admin User</b><small>System Administrator</small></div></div>
+      <div className="header-right"><button type="button" className="emergency"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button type="button" className="notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="avatar" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
     </header>
 
     <main className="dashboard-main">

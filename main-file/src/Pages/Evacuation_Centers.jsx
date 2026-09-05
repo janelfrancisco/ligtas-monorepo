@@ -3,6 +3,7 @@ import React, { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
 import '../Components/Evacuation_Centers.css'
+import Profile_Overlay from './Profile_Overlay.jsx'
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
@@ -48,7 +49,7 @@ const Evacuation_Centers = () => {
     </aside>
     <header className="header">
       <label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
-      <div className="header-right"><button className="emergency" type="button"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button className="notification" type="button" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button><img className="avatar" src={user} alt="Admin User" /><div className="admin"><b>Admin User</b><small>System Administrator</small></div></div>
+      <div className="header-right"><button className="emergency" type="button"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button className="notification" type="button" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button><Profile_Overlay onLogout={() => navigate('/Login')}><img className="avatar" src={user} alt="Admin User" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
     </header>
     <main className="ec-main">
       <section className="ec-title"><div><h1>Evacuation Center Management</h1><p>Monitor and manage evacuation centers across Balagtas</p></div><button className="ec-register-button" type="button" onClick={() => setIsRegisterOpen(true)}><span>+</span> Register New Center</button></section>

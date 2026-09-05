@@ -1,6 +1,7 @@
 import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Reports_Analytics.css'
+import Profile_Overlay from './Profile_Overlay.jsx'
 
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
@@ -97,7 +98,7 @@ const Reports_Analytics = () => {
       <div className='ra-header-actions'>
         <button type='button' className='ra-emergency'><img src={warning} alt='' /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button>
         <button type='button' className='ra-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button>
-        <img src={user} alt='Admin User' className='ra-avatar' /><div className='ra-user'><b>Admin User</b><small>System Administrator</small></div>
+        <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='Admin User' className='ra-avatar' /><span className='ra-user'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
       </div>
     </header>
     <main className='ra-main'>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Reports_Management.css'
+import Profile_Overlay from './Profile_Overlay.jsx'
 
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
@@ -139,7 +140,7 @@ const Reports_Management = () => {
 
       <header className="rm-header">
         <label className="rm-global-search"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
-        <div className="rm-header-actions"><button type="button" className="rm-emergency"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button type="button" className="rm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button><img src={user} alt="Admin User" className="rm-avatar" /><div className="rm-user"><b>Admin User</b><small>System Administrator</small></div></div>
+        <div className="rm-header-actions"><button type="button" className="rm-emergency"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button type="button" className="rm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="rm-avatar" /><span className="rm-user"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
       </header>
 
       <main className="rm-main">

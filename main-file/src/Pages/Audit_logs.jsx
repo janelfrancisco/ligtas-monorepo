@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
 import '../Components/Audit_Logs.css'
+import Profile_Overlay from './Profile_Overlay.jsx'
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
@@ -97,8 +98,7 @@ export default function Audit_Logs() {
       <div className='header-right'>
         <button className='emergency' type='button'><img src={warning} alt='' /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button>
         <button className='notification' type='button'><img src={bell} alt='' /><i>2</i></button>
-        <img className='avatar' src={user} alt='Admin User' />
-        <div className='admin'><b>Admin User</b><small>System Administrator</small></div>
+        <Profile_Overlay onLogout={() => navigate('/Login')}><img className='avatar' src={user} alt='Admin User' /><span className='admin'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
       </div>
     </header>
     <main className='al-main'>

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
 import '../Components/User_Management.css'
+import Profile_Overlay from './Profile_Overlay.jsx'
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
@@ -54,7 +55,7 @@ export default function User_Management() {
 
   return <div className="user-management-page">
     <aside className="sidebar"><div><NavLink className="brand" to="/Dashboard"><span><img src={shield} alt="" /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink><nav className="nav-menu"><ul>{menu.map(([icon, label, path]) => <li key={label}><NavLink to={path}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav></div><div className="sidebar-footer"><NavLink to="/Support"><img src={help} alt="" />Support</NavLink><NavLink to="/Settings"><img src={settings} alt="" />Settings</NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" />Logout</button></div></aside>
-    <header className="header"><label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label><div className="header-right"><button className="emergency" type="button"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button className="notification" type="button" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button><img className="avatar" src={user} alt="Admin User" /><div className="admin"><b>Admin User</b><small>System Administrator</small></div></div></header>
+    <header className="header"><label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label><div className="header-right"><button className="emergency" type="button"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><button className="notification" type="button" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button><Profile_Overlay onLogout={() => navigate('/Login')}><img className="avatar" src={user} alt="Admin User" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div></header>
     <main className="um-main">
       <section className="um-heading"><div><h1>User Management</h1><p>Manage system administrators and responders. Residents are read-only.</p></div><button type="button" className="um-add" onClick={() => setIsAddUserOpen(true)}><span>+</span> Add New User</button></section>
       <section className="um-summary"><article className="blue"><i><PeopleIcon /></i><p>Total Users</p><b>7</b></article><article className="purple"><i><ShieldIcon /></i><p>Administrators</p><b>1</b></article><article className="green"><i><PeopleIcon /></i><p>Residents</p><b>4</b></article><article className="teal"><i><PeopleIcon /></i><p>Responders</p><b>2</b></article></section>
