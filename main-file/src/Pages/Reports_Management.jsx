@@ -109,8 +109,6 @@ const ReportCard = ({ report, onView }) => (
       <p className="rm-summary">{report.summary}</p>
       <footer className="rm-report-actions">
         <button type="button" onClick={() => onView(report)}><Icon name="eye" />View</button>
-        {report.status === 'pending' && <button type="button" className="rm-approve"><Icon name="check" />Approve</button>}
-        {report.status === 'pending' && <button type="button" className="rm-reject" aria-label={`Reject ${report.id}`}><Icon name="close" /></button>}
       </footer>
     </div>
   </article>

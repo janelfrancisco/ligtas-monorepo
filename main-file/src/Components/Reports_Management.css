@@ -27,3 +27,19 @@
 @media (max-width:1100px) { .rm-report-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.rm-tabs button { font-size:11px; }.rm-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }.rm-tabs button:nth-child(3)::before { display:none; }.rm-tabs button:nth-child(n+3) { border-top:1px solid #ebf0f4; }.rm-tabs button:nth-child(3)::after,.rm-tabs button:nth-child(4)::after { bottom:-1px; } }
 @media (max-width:820px) { .rm-sidebar { width:72px; padding:20px 9px; }.rm-brand { justify-content:center; padding:0 0 28px; }.rm-brand div,.rm-nav a span,.rm-sidebar-footer a span,.rm-sidebar-footer button span { display:none; }.rm-nav a,.rm-sidebar-footer a,.rm-sidebar-footer button { justify-content:center; padding:0; }.rm-nav img,.rm-sidebar-footer img { width:20px; height:20px; }.rm-header { left:72px; padding:0 16px; }.rm-main { margin-left:72px; padding:98px 16px 28px; }.rm-emergency { width:auto; padding:9px; }.rm-emergency span,.rm-user { display:none; }.rm-global-search { width:min(420px,56vw); }.rm-page-heading { margin-bottom:20px; } }
 @media (max-width:620px) { .rm-header { height:63px; padding:0 11px; }.rm-main { padding:82px 11px 22px; }.rm-global-search { flex:1; max-width:none; }.rm-global-search input { font-size:11px; }.rm-header-actions { margin-left:8px; }.rm-notification,.rm-avatar { display:none; }.rm-page-heading { display:grid; gap:14px; margin:0 1px 17px; }.rm-page-heading h1 { font-size:23px; }.rm-page-heading p { font-size:12px; }.rm-export-actions { padding:0; }.rm-export-actions button { min-height:38px; padding:0 13px; font-size:11px; }.rm-tabs { grid-template-columns:1fr; }.rm-tabs button { justify-content:flex-start; min-height:44px; padding:0 16px; }.rm-tabs button + button::before { display:none; }.rm-tabs button + button { border-top:1px solid #ebf0f4; }.rm-tabs button.active::after { right:auto; width:3px; height:100%; }.rm-report-area { padding:13px; border-radius:10px; }.rm-filter-row { display:grid; gap:10px; margin-bottom:14px; }.rm-status-select { width:100%; }.rm-report-grid { grid-template-columns:1fr; gap:13px; }.rm-report-photo,.rm-report-placeholder { height:159px; } }
+
+/* Fixed desktop card rhythm from the Reports Management reference. */
+@media (min-width:1281px) {
+  .rm-report-card {
+    min-height:416px;
+    font-family:var(--app-font, Lexend, Arial, sans-serif);
+  }
+
+  .rm-report-body {
+    display:flex;
+    flex-direction:column;
+    min-height:241px;
+  }
+
+  .rm-report-actions { margin-top:auto; }
+}
