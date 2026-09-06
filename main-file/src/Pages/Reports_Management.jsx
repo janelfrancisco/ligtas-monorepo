@@ -120,6 +120,7 @@ const Reports_Management = () => {
   const [status, setStatus] = useState('all')
   const [selectedReport, setSelectedReport] = useState(null)
   const navigate = useNavigate()
+  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
   const activeGroup = getActiveReportGroup(reportTabs, activeTab)
 
   const visibleReports = useMemo(() => {
@@ -142,7 +143,7 @@ const Reports_Management = () => {
 
       <header className="rm-header">
         <label className="rm-global-search"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
-        <div className="rm-header-actions"><button type="button" className="rm-emergency"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><Notification><button type="button" className="rm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="rm-avatar" /><span className="rm-user"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
+        <div className="rm-header-actions"><button type="button" className={`rm-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button><Notification><button type="button" className="rm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="rm-avatar" /><span className="rm-user"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
       </header>
 
       <main className="rm-main">

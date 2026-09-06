@@ -59,6 +59,7 @@ const Glyph = ({ type = 'Report' }) => {
 
 export default function Audit_Logs() {
   const navigate = useNavigate()
+  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All Categories')
   const [role, setRole] = useState('All Roles')
@@ -90,7 +91,7 @@ export default function Audit_Logs() {
     <header className='header'>
       <label className='search-bar'><img src={search} alt='' /><input type='search' placeholder='Search reports, alerts, users, locations...' /></label>
       <div className='header-right'>
-        <button className='emergency' type='button'><img src={warning} alt='' /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button>
+        <button className={`emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} type='button' onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
         <Notification><button className='notification' type='button'><img src={bell} alt='' /><i>2</i></button></Notification>
         <Profile_Overlay onLogout={() => navigate('/Login')}><img className='avatar' src={user} alt='Admin User' /><span className='admin'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
       </div>

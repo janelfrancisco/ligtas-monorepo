@@ -36,6 +36,7 @@ const mapMarkerPositions = { 'Barangay Borol 1st': { top: '28%', left: '56%' }, 
 
 const Alerts_Management = () => {
   const navigate = useNavigate()
+  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
   const [form, setForm] = useState(createBlankAlert)
   const [history, setHistory] = useState(initialHistory)
   const [formNotice, setFormNotice] = useState('')
@@ -65,7 +66,7 @@ const Alerts_Management = () => {
 
     <header className="header">
       <label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
-      <div className="header-right"><button type="button" className="emergency"><img src={warning} alt="" /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button><Notification><button type="button" className="notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="avatar" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
+      <div className="header-right"><button type="button" className={`emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button><Notification><button type="button" className="notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="avatar" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
     </header>
 
     <main className="alerts-main">

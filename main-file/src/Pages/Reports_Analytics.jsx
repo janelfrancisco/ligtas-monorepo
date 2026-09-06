@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Reports_Analytics.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
@@ -83,6 +83,7 @@ const ProgressRow = ({ row }) => <div className='ra-progress-row'><span>{row[0]}
 
 const Reports_Analytics = () => {
   const navigate = useNavigate()
+  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
   return <div className='ra-page' style={{ backgroundColor: '#DBEAFE' }}>
     <aside className='ra-sidebar'>
       <div>
@@ -98,7 +99,7 @@ const Reports_Analytics = () => {
     <header className='ra-header'>
       <label className='ra-global-search'><img src={search} alt='' /><input type='search' placeholder='Search reports, alerts, users, locations...' /></label>
       <div className='ra-header-actions'>
-        <button type='button' className='ra-emergency'><img src={warning} alt='' /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button>
+        <button type='button' className={`ra-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
         <Notification><button type='button' className='ra-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
         <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='Admin User' className='ra-avatar' /><span className='ra-user'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
       </div>

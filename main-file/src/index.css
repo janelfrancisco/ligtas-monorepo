@@ -42,3 +42,28 @@ textarea {
 code {
   font-family: 'SFMono-Regular', Consolas, monospace;
 }
+
+.emergency-toggle {
+  font-family: var(--app-font, 'Lexend', Arial, sans-serif);
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease, color .2s ease;
+}
+
+.emergency-toggle:focus-visible {
+  outline: 3px solid rgba(42, 113, 235, .32);
+  outline-offset: 3px;
+}
+
+.emergency-toggle.is-active {
+  border-color: #e30625;
+  color: #fff;
+  background: #e30625;
+  box-shadow: 0 4px 9px rgba(185, 18, 43, .28);
+}
+
+.emergency-toggle.is-active > img {
+  filter: brightness(0) invert(1);
+  opacity: 1;
+}
+
+.emergency-toggle.is-active small { color: #fff; }

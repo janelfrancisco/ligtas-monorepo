@@ -54,6 +54,7 @@ const Toggle = ({ checked, onChange, label }) => (
 
 const Settings = () => {
   const navigate = useNavigate()
+  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
   const [profile, setProfile] = useState({ name: 'Admin User', role: 'System Administrator', email: 'admin@ligtas.gov.ph', phone: '+63 917 123 4567' })
   const [password, setPassword] = useState({ current: '', next: '', confirm: '' })
   const [theme, setTheme] = useState(false)
@@ -94,7 +95,7 @@ const Settings = () => {
       <header className='settings-header'>
         <label className='settings-search'><img src={search} alt='' /><input type='search' placeholder='Search reports, alerts, users, locations...' /></label>
         <div className='settings-header-actions'>
-          <button type='button' className='settings-emergency'><img src={warning} alt='' /><span><b>Activate Emergency</b><small>Mobile App Mode</small></span></button>
+          <button type='button' className={`settings-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
           <Notification><button type='button' className='settings-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
           <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='Admin User' className='settings-avatar' /><span className='settings-admin'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
         </div>
