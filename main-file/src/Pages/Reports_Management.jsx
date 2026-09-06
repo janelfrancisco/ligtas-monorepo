@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Reports_Management.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
+import Reports_Window from './Reports_Window.jsx'
 
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
@@ -94,7 +95,7 @@ const displayStatus = (status) => status === 'sent' ? 'Sent' : status[0].toUpper
 
 const ReportVisual = ({ report }) => <div className="rm-report-placeholder"><span className={`rm-level ${report.level}`}>{report.level}</span><Icon name="image" /><span className={`rm-review-tag ${report.status}`}>{displayStatus(report.status)}</span></div>
 
-const ReportCard = ({ report }) => (
+const ReportCard = ({ report, onView }) => (
   <article className={`rm-report-card ${report.status}`}>
     <ReportVisual report={report} />
     <div className="rm-report-body">
@@ -107,7 +108,7 @@ const ReportCard = ({ report }) => (
       </div>
       <p className="rm-summary">{report.summary}</p>
       <footer className="rm-report-actions">
-        <button type="button"><Icon name="eye" />View</button>
+        <button type="button" onClick={() => onView(report)}><Icon name="eye" />View</button>
         {report.status === 'pending' && <button type="button" className="rm-approve"><Icon name="check" />Approve</button>}
         {report.status === 'pending' && <button type="button" className="rm-reject" aria-label={`Reject ${report.id}`}><Icon name="close" /></button>}
       </footer>
@@ -119,6 +120,7 @@ const Reports_Management = () => {
   const [activeTab, setActiveTab] = useState('flood')
   const [searchTerm, setSearchTerm] = useState('')
   const [status, setStatus] = useState('all')
+  const [selectedReport, setSelectedReport] = useState(null)
   const navigate = useNavigate()
   const activeGroup = getActiveReportGroup(reportTabs, activeTab)
 
@@ -150,9 +152,10 @@ const Reports_Management = () => {
         <nav className="rm-tabs" aria-label="Report categories">{reportTabs.map((tab) => <button type="button" onClick={() => { setActiveTab(tab.id); setStatus('all') }} className={tab.id === activeTab ? 'active' : ''} key={tab.id}>{tab.label}<span>{tab.reports.length}</span></button>)}</nav>
         <section className="rm-report-area">
           <div className="rm-filter-row"><label className="rm-report-search"><img src={search} alt="" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} type="search" placeholder="Search by name, location, or report ID..." /></label><label className="rm-status-select"><span className="sr-only">Report status</span><select value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All Status</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="denied">Denied</option><option value="sent">Sent</option></select></label></div>
-          {visibleReports.length ? <div className="rm-report-grid">{visibleReports.map((report) => <ReportCard report={report} key={report.id} />)}</div> : <div className="rm-empty">No reports match the current search and status filter.</div>}
+          {visibleReports.length ? <div className="rm-report-grid">{visibleReports.map((report) => <ReportCard report={report} onView={setSelectedReport} key={report.id} />)}</div> : <div className="rm-empty">No reports match the current search and status filter.</div>}
         </section>
       </main>
+      {selectedReport && <Reports_Window report={selectedReport} onClose={() => setSelectedReport(null)} />}
     </div>
   )
 }

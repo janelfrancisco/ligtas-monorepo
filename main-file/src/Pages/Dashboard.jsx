@@ -171,7 +171,8 @@ const Dashboard = () => {
           <span className="map-pin pin-critical"><img src={warning} alt="Flood warning" /></span><span className="map-pin pin-center"><img src={apartment} alt="Evacuation center" /></span><span className="map-pin pin-team"><img src={car} alt="Response vehicle" /></span>
           <div className="map-key"><span><i className="key-critical" />Critical alert</span><span><i className="key-center" />Evacuation center</span><span><i className="key-team" />Response team</span></div>
         </div>
-      </section>
+      </
+      section>
     </main>
   </div>
 )
