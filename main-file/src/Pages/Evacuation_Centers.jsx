@@ -23,6 +23,7 @@ import user from '../Components/Assets/user.png'
 import marker from '../Components/Assets/marker.png'
 import eyePrivate from '../Components/Assets/eye_private.png'
 import Register_Centers from './Register_Centers.jsx'
+import Evacuation_Window from './Evacuation_Window.jsx'
 import { getOccupancyPercentage } from '../Functions/Evacuation_Centers.js'
 
 const menu = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
@@ -39,6 +40,7 @@ const centers = [
 const Evacuation_Centers = () => {
   const navigate = useNavigate()
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
+  const [selectedCenter, setSelectedCenter] = useState(null)
 
   return (
   <div className="evacuation-page">
@@ -66,7 +68,7 @@ const Evacuation_Centers = () => {
                 <div className="ec-center-head"><div><h2>{name}</h2><p><img src={marker} alt="" />{location}</p></div><b className={tone}>{status}</b></div>
                 <div className="ec-metrics"><span><small>Capacity</small><b>{capacity}</b></span><span><small>Current Occupancy</small><b>{occupancy}</b></span><span><small>Available Space</small><b>{capacity - occupancy}</b></span></div>
                 <div className="ec-bar"><p><small>Occupancy</small><small>{percent}%</small></p><i><i className={tone} style={{ width: percent + '%' }} /></i></div>
-                <footer><div>{services.map((service) => <span key={service}>{service}</span>)}</div><button type="button"><img src={eyePrivate} alt="" />View Details</button></footer>
+                <footer><div>{services.map((service) => <span key={service}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter([name, location, capacity, occupancy, status, tone, services])}><img src={eyePrivate} alt="" />View Details</button></footer>
               </article>
             )
           })}</div>
@@ -78,6 +80,7 @@ const Evacuation_Centers = () => {
       </section>
     </main>
     {isRegisterOpen && <Register_Centers onClose={() => setIsRegisterOpen(false)} />}
+    {selectedCenter && <Evacuation_Window center={selectedCenter} onClose={() => setSelectedCenter(null)} />}
   </div>
   )
 }

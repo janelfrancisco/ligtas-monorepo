@@ -1,0 +1,342 @@
+.evacuation-window-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(13, 25, 43, 0.57);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  font-family: 'Lexend', Arial, sans-serif;
+}
+
+.evacuation-window {
+  width: min(460px, calc(100vw - 48px));
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  color: #20304c;
+  background: #f1f8ff;
+  border: 1px solid #c9d9ed;
+  border-radius: 15px;
+  box-shadow: 0 22px 48px rgba(1, 14, 35, 0.38);
+  font-family: 'Lexend', Arial, sans-serif;
+  scrollbar-width: thin;
+}
+
+.evacuation-window__header {
+  position: relative;
+  min-height: 152px;
+  padding: 20px 58px 20px 22px;
+  color: #ffffff;
+  background: #2942ae;
+  border-radius: 14px 14px 0 0;
+}
+
+.evacuation-window__heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.evacuation-window__eyebrow,
+.evacuation-window__location {
+  display: flex;
+  align-items: center;
+  margin: 0;
+}
+
+.evacuation-window__eyebrow {
+  gap: 6px;
+  color: #dbe5ff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.evacuation-window__eyebrow .evacuation-window__icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.7;
+}
+
+.evacuation-window__header h2 {
+  margin: 13px 0 5px;
+  color: #ffffff;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.32;
+}
+
+.evacuation-window__location {
+  gap: 5px;
+  color: #d9e5ff;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.evacuation-window__location .evacuation-window__icon {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+  stroke-width: 1.3;
+}
+
+.evacuation-window__status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  margin-top: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.evacuation-window__status--available {
+  color: #178348;
+  background: #cef6df;
+}
+
+.evacuation-window__status--nearly-full {
+  color: #a26305;
+  background: #fff0c8;
+}
+
+.evacuation-window__status--full {
+  color: #bb3544;
+  background: #ffe0e4;
+}
+
+.evacuation-window__close {
+  position: absolute;
+  top: 17px;
+  right: 18px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: #dce5ff;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+}
+
+.evacuation-window__close:hover,
+.evacuation-window__close:focus-visible {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+}
+
+.evacuation-window__close .evacuation-window__icon {
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  stroke-width: 2.1;
+}
+
+.evacuation-window__body {
+  padding: 17px 21px 22px;
+}
+
+.evacuation-window__section + .evacuation-window__section {
+  margin-top: 16px;
+}
+
+.evacuation-window__section h3 {
+  margin: 0 0 8px;
+  color: #718198;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.evacuation-window__occupancy-card,
+.evacuation-window__contact-card {
+  background: #ffffff;
+  border: 1px solid #d7e4ef;
+  border-radius: 12px;
+  box-shadow: 0 3px 8px rgba(26, 63, 105, 0.05);
+}
+
+.evacuation-window__occupancy-card {
+  padding: 15px 15px 13px;
+}
+
+.evacuation-window__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.evacuation-window__metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0 6px;
+  border-left: 1px solid #e7edf3;
+}
+
+.evacuation-window__metric:first-child {
+  border-left: 0;
+}
+
+.evacuation-window__metric strong {
+  color: #263854;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.evacuation-window__metric--capacity {
+  color: #2d62d5 !important;
+}
+
+.evacuation-window__metric--available {
+  color: #20a45c !important;
+}
+
+.evacuation-window__metric span {
+  margin-top: 6px;
+  color: #8794a6;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.evacuation-window__rate {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+  color: #708096;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.evacuation-window__rate strong {
+  color: #1b9955;
+  font-weight: 700;
+}
+
+.evacuation-window__progress {
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  background: #dcebf4;
+  border-radius: 999px;
+}
+
+.evacuation-window__progress span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  background: #25ad63;
+  border-radius: inherit;
+}
+
+.evacuation-window__facilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.evacuation-window__facility {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 27px;
+  padding: 5px 8px;
+  color: #43627e;
+  background: #ffffff;
+  border: 1px solid #d5e2ed;
+  border-radius: 7px;
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.evacuation-window__facility .evacuation-window__icon {
+  width: 13px;
+  height: 13px;
+  color: #4b74ba;
+  stroke-width: 1.8;
+}
+
+.evacuation-window__contact-card {
+  overflow: hidden;
+}
+
+.evacuation-window__contact-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 10px 13px;
+}
+
+.evacuation-window__contact-row + .evacuation-window__contact-row {
+  border-top: 1px solid #e5edf4;
+}
+
+.evacuation-window__contact-icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+}
+
+.evacuation-window__contact-icon .evacuation-window__icon {
+  width: 16px;
+  height: 16px;
+  margin: auto;
+  stroke-width: 1.8;
+}
+
+.evacuation-window__contact-icon--person {
+  color: #6b62bd;
+  background: #ece9ff;
+}
+
+.evacuation-window__contact-icon--phone {
+  color: #299a62;
+  background: #e0f8e9;
+}
+
+.evacuation-window__contact-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.evacuation-window__contact-label {
+  color: #91a0b1;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.evacuation-window__contact-row strong {
+  color: #304461;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
