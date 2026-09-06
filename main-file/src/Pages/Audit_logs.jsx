@@ -20,10 +20,12 @@ import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { filterAuditLogs, paginateItems } from '../Functions/Audit_logs.js'
+import { useDatabaseResource } from '../data/useDatabaseResource.js'
+import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
 const nav = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const PAGE_SIZE = 10
-const logs = [
+const placeholderLogs = [
   ['Jun 2, 2026 - 12:00 PM', 'Admin User', 'Admin', 'Alert', 'Sent Critical Alert', 'Sent flood warning to Barangay San Juan - 1,240 recipients', '192.168.1.1'],
   ['Jun 2, 2026 - 11:30 AM', 'Admin User', 'Admin', 'Report', 'Approved Report', 'Approved flood report RPT-2026-002 submitted by Maria Santos', '192.168.1.1'],
   ['Jun 2, 2026 - 11:00 AM', 'Pedro Reyes', 'Responder', 'Evacuation', 'Updated Evacuation Center', 'Updated occupancy for Balagtas Municipal Gymnasium to 214/500', '192.168.1.45'],
@@ -33,7 +35,7 @@ const logs = [
   ['Jun 2, 2026 - 08:45 AM', 'Lita Reyes', 'Responder', 'Map', 'Updated Map Pin', 'Marked Panginay-Wawa Road as flooded on the monitoring map', '192.168.1.78'],
   ['Jun 2, 2026 - 08:30 AM', 'Maria Santos', 'Resident', 'Report', 'Submitted Road Report', 'Submitted road condition report RD-2026-002 for Barangay Wawa Highway', '192.168.1.55']
 ]
-logs.push(
+placeholderLogs.push(
   ['Jun 2, 2026 - 08:00 AM', 'Admin User', 'Admin', 'User', 'Added New User', 'Added Lita Reyes as a Responder for Barangay Borol 1st', '192.168.1.1'],
   ['Jun 1, 2026 - 05:15 PM', 'Pedro Reyes', 'Responder', 'Report', 'Denied Report', 'Denied report RPT-2026-004 - flagged as false alarm', '192.168.1.45'],
   ['Jun 1, 2026 - 04:00 PM', 'Admin User', 'Admin', 'Alert', 'Sent Weather Advisory', 'Sent weather advisory to all barangays - heavy rainfall forecast', '192.168.1.1'],
@@ -59,11 +61,12 @@ const Glyph = ({ type = 'Report' }) => {
 
 export default function Audit_Logs() {
   const navigate = useNavigate()
-  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
+  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All Categories')
   const [role, setRole] = useState('All Roles')
   const [page, setPage] = useState(1)
+  const { data: logs } = useDatabaseResource('audit-logs', placeholderLogs)
   const rows = filterAuditLogs(logs, query, category, role)
   const { totalPages, currentPage, firstItem, pageItems: pageLogs, showPagination } = paginateItems(rows, page, PAGE_SIZE)
   const exportCsv = () => {

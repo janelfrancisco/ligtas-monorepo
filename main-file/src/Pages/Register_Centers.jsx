@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import '../Components/Register_Centers.css';
-import { isBackdropClick, toggleFacility, validateCenter } from '../Functions/Register_Centers.js';
+import { isBackdropClick, toggleFacility as toggleFacilityValue, validateCenter } from '../Functions/Register_Centers.js';
 
 const FieldIcon = ({ type }) => {
   const iconProps = {
@@ -27,7 +27,7 @@ const FieldIcon = ({ type }) => {
 
 const facilityOptions = ['Medical Aid', 'Food Services', 'Restrooms', 'Generator', 'Wi-Fi', 'Sleeping Area'];
 
-const Register_Centers = ({ onClose }) => {
+const Register_Centers = ({ onClose, onSubmit }) => {
   const [values, setValues] = useState({
     centerName: '',
     location: '',
@@ -64,14 +64,14 @@ const Register_Centers = ({ onClose }) => {
     });
   };
 
-  const toggleFacility = (facility) => {
+  const toggleSelectedFacility = (facility) => {
     setValues((current) => ({
       ...current,
-      facilities: toggleFacility(current.facilities, facility),
+      facilities: toggleFacilityValue(current.facilities, facility),
     }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const nextErrors = validateCenter(values);
 
@@ -80,6 +80,7 @@ const Register_Centers = ({ onClose }) => {
       return;
     }
 
+    await onSubmit?.(values);
     onClose();
   };
 
@@ -141,7 +142,7 @@ const Register_Centers = ({ onClose }) => {
                   <input
                     type="checkbox"
                     checked={values.facilities.includes(facility)}
-                    onChange={() => toggleFacility(facility)}
+                    onChange={() => toggleSelectedFacility(facility)}
                   />
                   <span aria-hidden="true" />
                   {facility}

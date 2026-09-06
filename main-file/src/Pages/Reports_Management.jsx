@@ -21,6 +21,8 @@ import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { getActiveReportGroup } from '../Functions/Reports_Management.js'
+import { useDatabaseResource } from '../data/useDatabaseResource.js'
+import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
 const navItems = [
   [layout, 'Dashboard', '/Dashboard'],
@@ -120,8 +122,22 @@ const Reports_Management = () => {
   const [status, setStatus] = useState('all')
   const [selectedReport, setSelectedReport] = useState(null)
   const navigate = useNavigate()
-  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
-  const activeGroup = getActiveReportGroup(reportTabs, activeTab)
+  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const { data: reportGroups, setData: setReportGroups, request: saveReport } = useDatabaseResource('reports', reportTabs)
+  const activeGroup = getActiveReportGroup(reportGroups, activeTab)
+
+  const updateReportStatus = async (report, nextStatus) => {
+    try {
+      await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: nextStatus } })
+      setReportGroups((groups) => groups.map((group) => ({
+        ...group,
+        reports: group.reports.map((item) => item.id === report.id ? { ...item, status: nextStatus } : item),
+      })))
+    } catch (error) {
+      // Keep the detail window open so a failed API update can be retried.
+      throw error
+    }
+  }
 
   const visibleReports = useMemo(() => {
     const query = searchTerm.trim().toLowerCase()
@@ -148,13 +164,13 @@ const Reports_Management = () => {
 
       <main className="rm-main">
         <section className="rm-page-heading"><div><h1>Reports Management</h1><p>{activeGroup.description}</p></div><div className="rm-export-actions"><button type="button" className="rm-csv"><Icon name="download" />Export CSV</button><button type="button" className="rm-pdf"><Icon name="download" />Export PDF</button></div></section>
-        <nav className="rm-tabs" aria-label="Report categories">{reportTabs.map((tab) => <button type="button" onClick={() => { setActiveTab(tab.id); setStatus('all') }} className={tab.id === activeTab ? 'active' : ''} key={tab.id}>{tab.label}<span>{tab.reports.length}</span></button>)}</nav>
+        <nav className="rm-tabs" aria-label="Report categories">{reportGroups.map((tab) => <button type="button" onClick={() => { setActiveTab(tab.id); setStatus('all') }} className={tab.id === activeTab ? 'active' : ''} key={tab.id}>{tab.label}<span>{tab.reports.length}</span></button>)}</nav>
         <section className="rm-report-area">
           <div className="rm-filter-row"><label className="rm-report-search"><img src={search} alt="" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} type="search" placeholder="Search by name, location, or report ID..." /></label><label className="rm-status-select"><span className="sr-only">Report status</span><select value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All Status</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="denied">Denied</option><option value="sent">Sent</option></select></label></div>
           {visibleReports.length ? <div className="rm-report-grid">{visibleReports.map((report) => <ReportCard report={report} onView={setSelectedReport} key={report.id} />)}</div> : <div className="rm-empty">No reports match the current search and status filter.</div>}
         </section>
       </main>
-      {selectedReport && <Reports_Window report={selectedReport} onClose={() => setSelectedReport(null)} />}
+      {selectedReport && <Reports_Window report={selectedReport} onClose={() => setSelectedReport(null)} onApprove={(report) => updateReportStatus(report, 'approved')} onDeny={(report) => updateReportStatus(report, 'denied')} />}
     </div>
   )
 }

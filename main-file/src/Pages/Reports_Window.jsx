@@ -24,6 +24,7 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny }) {
   const closeButtonRef = useRef(null)
   const metric = splitReportMetric(report.metric)
   const vehicleSafety = getVehicleSafety(report.metric)
+  const attachments = report.attachments || attachmentSlots
 
   useEffect(() => {
     const closeOnEscape = (event) => {
@@ -43,13 +44,13 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny }) {
     }
   }, [onClose])
 
-  const approve = () => {
-    onApprove?.(report)
+  const approve = async () => {
+    await onApprove?.(report)
     onClose()
   }
 
-  const deny = () => {
-    onDeny?.(report)
+  const deny = async () => {
+    await onDeny?.(report)
     onClose()
   }
 
@@ -63,8 +64,8 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny }) {
 
         <main className="reports-window__body">
           <section className="reports-window__attachments" aria-label="Attached photos">
-            <h3>ATTACHED PHOTOS <span>(3)</span></h3>
-            <div>{attachmentSlots.map((slot) => <div className="reports-window__attachment" key={slot} aria-label={`Photo attachment ${slot}`}><WindowIcon name="image" /></div>)}</div>
+            <h3>ATTACHED PHOTOS <span>({attachments.length})</span></h3>
+            <div>{attachments.map((attachment, index) => <div className="reports-window__attachment" key={attachment.id || attachment.url || index} aria-label={`Photo attachment ${index + 1}`}>{attachment.url ? <img src={attachment.url} alt={`Report attachment ${index + 1}`} /> : <WindowIcon name="image" />}</div>)}</div>
           </section>
 
           <section className="reports-window__details" aria-label="Report information">

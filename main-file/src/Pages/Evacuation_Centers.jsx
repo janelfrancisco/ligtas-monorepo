@@ -25,6 +25,8 @@ import eyePrivate from '../Components/Assets/eye_private.png'
 import Register_Centers from './Register_Centers.jsx'
 import Evacuation_Window from './Evacuation_Window.jsx'
 import { getOccupancyPercentage } from '../Functions/Evacuation_Centers.js'
+import { useDatabaseResource } from '../data/useDatabaseResource.js'
+import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
 const menu = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const summary = [['Total Centers', '6', 'blue'], ['Available', '4', 'green'], ['Nearly Full', '1', 'yellow'], ['Full', '1', 'red']]
@@ -39,9 +41,21 @@ const centers = [
 
 const Evacuation_Centers = () => {
   const navigate = useNavigate()
-  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
+  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [selectedCenter, setSelectedCenter] = useState(null)
+  const { data: centerDirectory, setData: setCenterDirectory, request: saveCenter } = useDatabaseResource('evacuation-centers', centers)
+
+  const registerCenter = async (values) => {
+    const capacity = Number(values.capacity)
+    const occupancy = Number(values.occupancy || 0)
+    const percent = capacity ? Math.round((occupancy / capacity) * 100) : 0
+    const status = percent >= 100 ? 'FULL' : percent >= 80 ? 'NEARLY FULL' : 'AVAILABLE'
+    const tone = percent >= 100 ? 'full' : percent >= 80 ? 'nearly-full' : 'available'
+    const center = [values.centerName, values.location, capacity, occupancy, status, tone, values.facilities]
+    await saveCenter('', { method: 'POST', body: { ...values, capacity, occupancy, status } })
+    setCenterDirectory((current) => [...current, center])
+  }
 
   return (
   <div className="evacuation-page">
@@ -62,7 +76,7 @@ const Evacuation_Centers = () => {
       <section className="ec-layout">
         <section className="ec-directory">
           <header>Shelter Directory</header>
-          <div>{centers.map(([name, location, capacity, occupancy, status, tone, services]) => {
+          <div>{centerDirectory.map(([name, location, capacity, occupancy, status, tone, services]) => {
             const percent = getOccupancyPercentage(occupancy, capacity)
             return (
               <article key={name}>
@@ -80,7 +94,7 @@ const Evacuation_Centers = () => {
         </aside>
       </section>
     </main>
-    {isRegisterOpen && <Register_Centers onClose={() => setIsRegisterOpen(false)} />}
+    {isRegisterOpen && <Register_Centers onClose={() => setIsRegisterOpen(false)} onSubmit={registerCenter} />}
     {selectedCenter && <Evacuation_Window center={selectedCenter} onClose={() => setSelectedCenter(null)} />}
   </div>
   )

@@ -2,8 +2,9 @@ import { cloneElement, useEffect, useRef, useState } from 'react'
 import '../Components/Notification.css'
 import Notification_Window from './Notification_Window.jsx'
 import { isEscapeKey, isOutsideElement } from '../Functions/Notification.js'
+import { useDatabaseResource } from '../data/useDatabaseResource.js'
 
-const notifications = [
+const notificationPreview = [
   ['New Flood Report', 'Juan Dela Cruz submitted a critical flood report', '5 minutes ago', true],
   ['Alert Sent Successfully', 'Critical flood warning sent to 1,240 residents', '30 minutes ago', true],
   ['Evacuation Center Full', 'Longos Barangay Hall has reached maximum capacity', '1 hour ago', false],
@@ -14,6 +15,8 @@ export default function Notification({ children }) {
  const [isOpen, setIsOpen] = useState(false)
   const [isWindowOpen, setIsWindowOpen] = useState(false)
  const rootRef = useRef(null)
+ const { data: notifications } = useDatabaseResource('notifications/preview', notificationPreview)
+ const unreadCount = notifications.filter(([, , , isUnread]) => isUnread).length
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -45,7 +48,7 @@ export default function Notification({ children }) {
   return <div className="notification-overlay" ref={rootRef}>
     {trigger}
     {isOpen && <section className="notification-overlay__panel" aria-label="Notifications">
-      <header className="notification-overlay__heading"><b>Notifications</b><span>2 unread</span></header>
+      <header className="notification-overlay__heading"><b>Notifications</b><span>{unreadCount} unread</span></header>
       <div className="notification-overlay__list">
         {notifications.map(([title, description, time, isUnread]) => <article className={isUnread ? 'unread' : ''} key={title}>
           <i aria-hidden="true" />

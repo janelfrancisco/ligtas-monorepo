@@ -4,6 +4,12 @@ import '../Components/Profile_Overlay.css'
 import user from '../Components/Assets/user.png'
 import Profile_Window from './Profile_Window.jsx'
 import { isEscapeKey, isOutsideElement } from '../Functions/Profile_Overlay.js'
+import { useDatabaseResource } from '../data/useDatabaseResource.js'
+
+const profilePlaceholder = {
+  name: 'Admin User', role: 'System Administrator', email: 'admin@ligtas.gov.ph', phone: '+63 917 123 4567',
+  department: 'Disaster Risk Reduction and Management', location: 'Municipal Hall, Balagtas, Bulacan', status: 'Active',
+}
 
 const ProfileIcon = ({ name }) => {
   const paths = {
@@ -23,6 +29,7 @@ export default function Profile_Overlay({ children, onLogout }) {
  const [isOpen, setIsOpen] = useState(false)
   const [isWindowOpen, setIsWindowOpen] = useState(false)
  const rootRef = useRef(null)
+ const { data: profile } = useDatabaseResource('profile', profilePlaceholder)
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -67,12 +74,12 @@ export default function Profile_Overlay({ children, onLogout }) {
       <div className="profile-overlay__details">
         <div className="profile-overlay__identity">
           <img src={user} alt="" />
-          <span><b>Admin User</b><small>System Administrator</small></span>
+          <span><b>{profile.name}</b><small>{profile.role}</small></span>
         </div>
         <div className="profile-overlay__contact-list">
-          <p><ProfileIcon name="mail" /><span>admin@ligtas.gov.ph</span></p>
-          <p><ProfileIcon name="phone" /><span>+63 917 123 4567</span></p>
-          <p><ProfileIcon name="shield" /><span>Disaster Risk Reduction and<br />Management</span></p>
+          <p><ProfileIcon name="mail" /><span>{profile.email}</span></p>
+          <p><ProfileIcon name="phone" /><span>{profile.phone}</span></p>
+          <p><ProfileIcon name="shield" /><span>{profile.department}</span></p>
         </div>
       </div>
       <div className="profile-overlay__actions">
@@ -81,6 +88,6 @@ export default function Profile_Overlay({ children, onLogout }) {
         <button type="button" className="profile-overlay__logout" onClick={() => runAction(onLogout)}><ProfileIcon name="logout" />Logout</button>
       </div>
     </section>}
-    {isWindowOpen && <Profile_Window onClose={() => setIsWindowOpen(false)} />}
+    {isWindowOpen && <Profile_Window onClose={() => setIsWindowOpen(false)} profile={profile} />}
   </div>
 }

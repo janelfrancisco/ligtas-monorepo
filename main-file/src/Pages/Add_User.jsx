@@ -14,7 +14,7 @@ const FieldIcon = ({ type }) => {
   return <svg className="add-user-icon" {...iconProps}>{icons[type]}</svg>;
 };
 
-const Add_User = ({ onClose }) => {
+const Add_User = ({ onClose, onSubmit }) => {
   const photoInput = useRef(null);
   const [photoPreview, setPhotoPreview] = useState(null);
 
@@ -56,7 +56,7 @@ const Add_User = ({ onClose }) => {
           <button type="button" className="add-user-close" onClick={onClose} aria-label="Close add user form">×</button>
         </header>
 
-        <form className="add-user-form" onSubmit={(event) => { event.preventDefault(); onClose(); }}>
+        <form className="add-user-form" onSubmit={async (event) => { event.preventDefault(); await onSubmit?.(Object.fromEntries(new FormData(event.currentTarget))); onClose(); }}>
           <div className="add-user-photo-area">
             <div className="add-user-photo" aria-label="New user profile photo">
               {photoPreview ? <img src={photoPreview} alt="Selected profile" /> : <FieldIcon type="user" />}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
 import '../Components/Support.css'
@@ -21,17 +21,19 @@ import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { getQuickLinkHref, stripNonAscii } from '../Functions/Support.js'
+import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import { useDatabaseResource } from '../data/useDatabaseResource.js'
 
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 
-const contactOptions = [
+const placeholderContactOptions = [
   ['phone', 'hotline', 'Emergency Hotline', '(044) 791-1234', '24/7 Emergency Support', 'tel:+63447911234'],
   ['mail', 'email', 'Email Support', 'support@ligtas.gov.ph', 'Response within 24 hours', 'mailto:support@ligtas.gov.ph'],
   ['message', 'chat', 'Live Chat', 'Available 8AM - 6PM', 'Instant messaging support', '#live-chat'],
   ['video', 'video', 'Video Support', 'Schedule a Session', 'Remote assistance available', '#video-support'],
 ]
 
-const faqs = [
+const placeholderFaqs = [
   ['How do I send an emergency alert?', 'Navigate to Alerts Management, select an alert type, fill in the required information including target areas, and click “Send Alert”. Make sure to follow the protocol requirements before sending.'],
   ['How do I approve or deny flood reports?', 'Go to Reports Management, view the report details, and use the approve or deny buttons. You can also add comments or request additional information from residents.'],
   ['What do the water level severity colors mean?', 'Blue (Low): 0-0.3m, Yellow (Medium): 0.3-0.6m, Orange (High): 0.6-1.0m, Red (Critical): 1.0m+. These indicate flood severity and vehicle safety restrictions.'],
@@ -40,7 +42,8 @@ const faqs = [
   ['What vehicles can cross flooded roads?', 'It depends on water depth: 0-0.3m (all vehicles with caution), 0.3-0.6m (SUVs and trucks only), 0.6-1.0m (heavy trucks only), 1.0m+ (road closed to all vehicles).'],
 ]
 
-const quickLinks = [['manual', 'User Manual', 'Complete system documentation'], ['video', 'Video Tutorials', 'Step-by-step video guides'], ['status', 'System Status', 'Check system health and updates'], ['help', 'Report a Bug', 'Help us improve the system']]
+const placeholderQuickLinks = [['manual', 'User Manual', 'Complete system documentation'], ['video', 'Video Tutorials', 'Step-by-step video guides'], ['status', 'System Status', 'Check system health and updates'], ['help', 'Report a Bug', 'Help us improve the system']]
+const supportPlaceholders = { contactOptions: placeholderContactOptions, faqs: placeholderFaqs, quickLinks: placeholderQuickLinks }
 
 const SupportIcon = ({ name }) => {
   const icons = {
@@ -58,7 +61,9 @@ const SupportIcon = ({ name }) => {
 
 const Support = () => {
   const navigate = useNavigate()
-  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
+  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const { data: supportData } = useDatabaseResource('support', supportPlaceholders)
+  const { contactOptions, faqs, quickLinks } = supportData
 
   return (
     <div className='support-shell'>

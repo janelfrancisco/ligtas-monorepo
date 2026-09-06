@@ -25,6 +25,8 @@ import Resident_window from './Resident_window.jsx'
 import { filterUsers, paginateUsers } from '../Functions/User_Management.js'
 import { formatUserDetail, toUserRow } from '../Functions/UserDetail_Window.js'
 import { residentWindowDetails } from '../Functions/Resident_window.js'
+import { useDatabaseResource } from '../data/useDatabaseResource.js'
+import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
 const menu = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const PAGE_SIZE = 10
@@ -47,12 +49,12 @@ const TrashIcon = () => <svg viewBox="0 0 24 24"><path d="M5.5 7.5h13M9 7.5V5.7h
 
 export default function User_Management() {
   const navigate = useNavigate()
-  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
+  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
   const [query, setQuery] = useState('')
   const [role, setRole] = useState('All Roles')
   const [status, setStatus] = useState('All Status')
   const [isAddUserOpen, setIsAddUserOpen] = useState(false)
-  const [userDirectory, setUserDirectory] = useState(people)
+  const { data: userDirectory, setData: setUserDirectory, request: saveUser } = useDatabaseResource('users', people)
   const [detailWindow, setDetailWindow] = useState(null)
   const [residentWindow, setResidentWindow] = useState(null)
   const [page, setPage] = useState(1)
@@ -60,8 +62,22 @@ export default function User_Management() {
   const { totalPages, currentPage, firstItem, pageUsers, showPagination } = paginateUsers(results, page, PAGE_SIZE)
   const openDetailWindow = (mode, row) => setDetailWindow({ mode, person: formatUserDetail(row) })
   const closeDetailWindow = () => setDetailWindow(null)
-  const saveUserDetail = updatedUser => { setUserDirectory(current => current.map(row => row[1] === detailWindow.person.email ? toUserRow(updatedUser) : row)); closeDetailWindow() }
-  const deleteUserDetail = () => { setUserDirectory(current => current.filter(row => row[1] !== detailWindow.person.email)); closeDetailWindow() }
+  const addUser = async (values) => {
+    const userRole = values.role === 'Emergency Responder' || values.role === 'DRRM Officer' ? 'Responder' : 'Admin'
+    const newUser = [values.name, values.email, userRole, values.location, values.status, 'Just now', 'new-user']
+    await saveUser('', { method: 'POST', body: values })
+    setUserDirectory(current => [...current, newUser])
+  }
+  const saveUserDetail = async updatedUser => {
+    await saveUser('/' + encodeURIComponent(detailWindow.person.email), { method: 'PATCH', body: updatedUser })
+    setUserDirectory(current => current.map(row => row[1] === detailWindow.person.email ? toUserRow(updatedUser) : row))
+    closeDetailWindow()
+  }
+  const deleteUserDetail = async () => {
+    await saveUser('/' + encodeURIComponent(detailWindow.person.email), { method: 'DELETE' })
+    setUserDirectory(current => current.filter(row => row[1] !== detailWindow.person.email))
+    closeDetailWindow()
+  }
   const openResidentWindow = row => setResidentWindow(residentWindowDetails(row))
 
   return <div className="user-management-page">
@@ -73,7 +89,7 @@ export default function User_Management() {
       <div className="um-notice"><ShieldIcon /><span><b>Resident accounts</b> are managed by the mobile app. They can only be viewed here &mdash; not edited or deleted.</span></div>
       <section className="um-directory"><div className="um-controls"><label><SearchIcon /><input value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} placeholder="Search by name, email, or location..." /></label><select value={role} onChange={event => { setRole(event.target.value); setPage(1) }}><option>All Roles</option><option>Admin</option><option>Resident</option><option>Responder</option></select><select value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}><option>All Status</option><option>Active</option><option>Inactive</option></select></div><div className="um-scroll"><table><colgroup><col className="um-col-name" /><col className="um-col-email" /><col className="um-col-role" /><col className="um-col-location" /><col className="um-col-status" /><col className="um-col-active" /><col className="um-col-actions" /></colgroup><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Location</th><th>Status</th><th>Last Active</th><th>Actions</th></tr></thead><tbody>{pageUsers.map(([name, email, userRole, location, userStatus, lastActive, avatar]) => <tr key={email}><td><div className="um-person"><i className={avatar}>{name.split(' ').map(part => part[0]).join('').slice(0, 2)}</i><span><b>{name}</b>{userRole === 'Resident' && <small>View only</small>}</span></div></td><td>{email}</td><td><em className={'role ' + (userRole === 'Admin' ? 'administrator' : userRole.toLowerCase())}>{userRole}</em></td><td>{location}</td><td><em className={'status ' + userStatus.toLowerCase()}>{userStatus}</em></td><td>{lastActive}</td><td><div className="um-actions"><button type="button" aria-label={'View ' + name} onClick={() => userRole === 'Resident' ? openResidentWindow([name, email, userRole, location, userStatus, lastActive, avatar]) : openDetailWindow('view', [name, email, userRole, location, userStatus, lastActive, avatar])}><EyeIcon /></button>{userRole !== 'Resident' && <><button type="button" className="edit" aria-label={'Edit ' + name} onClick={() => openDetailWindow('edit', [name, email, userRole, location, userStatus, lastActive, avatar])}><EditIcon /></button><button type="button" className="delete" aria-label={'Delete ' + name} onClick={() => openDetailWindow('delete', [name, email, userRole, location, userStatus, lastActive, avatar])}><TrashIcon /></button></>}</div></td></tr>)}</tbody></table>{!results.length && <p className="um-empty">No users match your search and filters.</p>}</div><footer><span>Showing {results.length ? firstItem + 1 : 0}-{Math.min(firstItem + PAGE_SIZE, results.length)} of {results.length} users</span>{showPagination && <nav className="um-pagination" aria-label="User pages"><button type="button" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1}>Previous</button>{Array.from({ length: totalPages }, (_, index) => <button type="button" key={index + 1} className={currentPage === index + 1 ? "active" : ""} onClick={() => setPage(index + 1)}>{index + 1}</button>)}<button type="button" onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages}>Next</button></nav>}</footer></section>
     </main>
-    {isAddUserOpen && <Add_User onClose={() => setIsAddUserOpen(false)} />}
+    {isAddUserOpen && <Add_User onClose={() => setIsAddUserOpen(false)} onSubmit={addUser} />}
     {detailWindow && <UserDetail_Window mode={detailWindow.mode} person={detailWindow.person} onClose={closeDetailWindow} onModeChange={mode => setDetailWindow(current => ({ ...current, mode }))} onSave={saveUserDetail} onDelete={deleteUserDetail} />}
     {residentWindow && <Resident_window person={residentWindow} onClose={() => setResidentWindow(null)} />}
   </div>

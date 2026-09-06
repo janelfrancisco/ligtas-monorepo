@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Settings.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
@@ -20,6 +20,9 @@ import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { getPasswordUpdateMessage, isPasswordUpdateValid, updateField } from '../Functions/Settings.js'
+import { databasePaths, optionalDatabaseRequest } from '../api/client.js'
+import { useDatabaseResource } from '../data/useDatabaseResource.js'
+import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
 const navItems = [
   [layout, 'Dashboard', '/Dashboard'],
@@ -31,6 +34,11 @@ const navItems = [
   [users, 'User Management', '/User_Management'],
   [clipboard, 'Audit Logs', '/Audit_Logs'],
 ]
+
+const settingsPlaceholders = {
+  profile: { name: 'Admin User', role: 'System Administrator', email: 'admin@ligtas.gov.ph', phone: '+63 917 123 4567' },
+  theme: false, autoBackup: true, language: 'English', timezone: 'Asia/Manila (GMT+8)', notifications: { email: true, push: true, critical: true, reports: true },
+}
 
 const SettingIcon = ({ name }) => {
   const shapes = {
@@ -54,13 +62,25 @@ const Toggle = ({ checked, onChange, label }) => (
 
 const Settings = () => {
   const navigate = useNavigate()
-  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
-  const [profile, setProfile] = useState({ name: 'Admin User', role: 'System Administrator', email: 'admin@ligtas.gov.ph', phone: '+63 917 123 4567' })
+  const { data: storedSettings } = useDatabaseResource('settings', settingsPlaceholders)
+  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const [profile, setProfile] = useState(settingsPlaceholders.profile)
   const [password, setPassword] = useState({ current: '', next: '', confirm: '' })
-  const [theme, setTheme] = useState(false)
-  const [autoBackup, setAutoBackup] = useState(true)
-  const [notifications, setNotifications] = useState({ email: true, push: true, critical: true, reports: true })
+  const [theme, setTheme] = useState(settingsPlaceholders.theme)
+  const [autoBackup, setAutoBackup] = useState(settingsPlaceholders.autoBackup)
+  const [language, setLanguage] = useState(settingsPlaceholders.language)
+  const [timezone, setTimezone] = useState(settingsPlaceholders.timezone)
+  const [notifications, setNotifications] = useState(settingsPlaceholders.notifications)
   const [message, setMessage] = useState('')
+
+  useEffect(() => {
+    setProfile(storedSettings.profile || settingsPlaceholders.profile)
+    setTheme(Boolean(storedSettings.theme))
+    setAutoBackup(storedSettings.autoBackup !== false)
+    setLanguage(storedSettings.language || settingsPlaceholders.language)
+    setTimezone(storedSettings.timezone || settingsPlaceholders.timezone)
+    setNotifications(storedSettings.notifications || settingsPlaceholders.notifications)
+  }, [storedSettings])
 
   const notify = (text) => {
     setMessage(text)
@@ -69,14 +89,27 @@ const Settings = () => {
 
   const updateProfile = (field) => (event) => setProfile((current) => updateField(current, field, event.target.value))
   const updatePassword = (field) => (event) => setPassword((current) => updateField(current, field, event.target.value))
+  const persistPreference = (changes) => optionalDatabaseRequest(databasePaths.settings, { method: 'PATCH', body: changes }).catch(() => {})
+  const toggleTheme = () => setTheme((current) => { const next = !current; persistPreference({ theme: next }); return next })
+  const toggleAutoBackup = () => setAutoBackup((current) => { const next = !current; persistPreference({ autoBackup: next }); return next })
+  const toggleNotification = (name) => setNotifications((current) => { const next = { ...current, [name]: !current[name] }; persistPreference({ notifications: next }); return next })
+  const updateLanguage = (event) => { const next = event.target.value; setLanguage(next); persistPreference({ language: next }) }
+  const updateTimezone = (event) => { const next = event.target.value; setTimezone(next); persistPreference({ timezone: next }) }
 
-  const saveProfile = () => notify('Profile changes saved.')
-  const updatePasswordHandler = () => {
+  const saveProfile = async () => {
+    await optionalDatabaseRequest(databasePaths.profile, { method: 'PATCH', body: profile })
+    notify('Profile changes saved.')
+  }
+  const updatePasswordHandler = async () => {
     if (!isPasswordUpdateValid(password)) return notify(getPasswordUpdateMessage(password))
+    await optionalDatabaseRequest(databasePaths.profile + '/password', { method: 'PATCH', body: password })
     setPassword({ current: '', next: '', confirm: '' })
     notify('Password updated successfully.')
   }
-  const downloadBackup = () => notify('Backup download is ready.')
+  const downloadBackup = async () => {
+    await optionalDatabaseRequest(databasePaths.settings + '/backup', { method: 'POST' })
+    notify('Backup download is ready.')
+  }
 
   return (
     <div className={`settings-shell${theme ? ' settings-dark' : ''}`}>
@@ -132,10 +165,10 @@ const Settings = () => {
             <section className='settings-card settings-notifications-card'>
               <header className='settings-card-heading'><SettingIcon name='bell' /><h2>Notification Preferences</h2></header>
               <div className='settings-preference-list'>
-                <div><span><b>Email Notifications</b><small>Receive updates via email</small></span><Toggle checked={notifications.email} onChange={() => setNotifications((current) => ({ ...current, email: !current.email }))} label='Toggle email notifications' /></div>
-                <div><span><b>Push Notifications</b><small>Receive browser notifications</small></span><Toggle checked={notifications.push} onChange={() => setNotifications((current) => ({ ...current, push: !current.push }))} label='Toggle push notifications' /></div>
-                <div><span><b>Critical Alerts</b><small>Emergency flood warnings</small></span><Toggle checked={notifications.critical} onChange={() => setNotifications((current) => ({ ...current, critical: !current.critical }))} label='Toggle critical alerts' /></div>
-                <div><span><b>Report Updates</b><small>New and updated flood reports</small></span><Toggle checked={notifications.reports} onChange={() => setNotifications((current) => ({ ...current, reports: !current.reports }))} label='Toggle report updates' /></div>
+                <div><span><b>Email Notifications</b><small>Receive updates via email</small></span><Toggle checked={notifications.email} onChange={() => toggleNotification('email')} label='Toggle email notifications' /></div>
+                <div><span><b>Push Notifications</b><small>Receive browser notifications</small></span><Toggle checked={notifications.push} onChange={() => toggleNotification('push')} label='Toggle push notifications' /></div>
+                <div><span><b>Critical Alerts</b><small>Emergency flood warnings</small></span><Toggle checked={notifications.critical} onChange={() => toggleNotification('critical')} label='Toggle critical alerts' /></div>
+                <div><span><b>Report Updates</b><small>New and updated flood reports</small></span><Toggle checked={notifications.reports} onChange={() => toggleNotification('reports')} label='Toggle report updates' /></div>
               </div>
             </section>
           </div>
@@ -143,14 +176,14 @@ const Settings = () => {
           <aside className='settings-secondary-column'>
             <section className='settings-card settings-appearance-card'>
               <header className='settings-card-heading'><SettingIcon name='globe' /><h2>Appearance</h2></header>
-              <div className='settings-option-row'><span><b>Dark Mode</b><small>Toggle dark theme</small></span><Toggle checked={theme} onChange={() => setTheme((current) => !current)} label='Toggle dark mode' /></div>
-              <label className='settings-select-label'>Language<select defaultValue='English'><option>English</option><option>Filipino</option></select></label>
-              <label className='settings-select-label'>Timezone<select defaultValue='Asia/Manila (GMT+8)'><option>Asia/Manila (GMT+8)</option><option>UTC (GMT+0)</option></select></label>
+              <div className='settings-option-row'><span><b>Dark Mode</b><small>Toggle dark theme</small></span><Toggle checked={theme} onChange={toggleTheme} label='Toggle dark mode' /></div>
+              <label className='settings-select-label'>Language<select value={language} onChange={updateLanguage}><option>English</option><option>Filipino</option></select></label>
+              <label className='settings-select-label'>Timezone<select value={timezone} onChange={updateTimezone}><option>Asia/Manila (GMT+8)</option><option>UTC (GMT+0)</option></select></label>
             </section>
 
             <section className='settings-card settings-backup-card'>
               <header className='settings-card-heading'><SettingIcon name='database' /><h2>Data &amp; Backup</h2></header>
-              <div className='settings-option-row'><span><b>Auto Backup</b><small>Daily automatic backup</small></span><Toggle checked={autoBackup} onChange={() => setAutoBackup((current) => !current)} label='Toggle automatic backup' /></div>
+              <div className='settings-option-row'><span><b>Auto Backup</b><small>Daily automatic backup</small></span><Toggle checked={autoBackup} onChange={toggleAutoBackup} label='Toggle automatic backup' /></div>
               <div className='settings-backup-date'><span>Last Backup</span><b>June 2, 2026 - 02:00 AM</b></div>
               <button type='button' className='settings-outline-button' onClick={downloadBackup}>Download Backup Now</button>
             </section>

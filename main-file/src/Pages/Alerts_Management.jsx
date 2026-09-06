@@ -21,6 +21,8 @@ import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import marker from '../Components/Assets/marker.png'
 import { createBlankAlert, toggleAlertTarget, updateAlertField } from '../Functions/Alerts_Management.js'
+import { useDatabaseResource } from '../data/useDatabaseResource.js'
+import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const alertTypes = ['Flood Warning', 'Evacuation Order', 'Road Closure', 'Weather Update', 'All Clear', 'Shelter Availability', 'Emergency Services', 'Custom Alert']
@@ -36,9 +38,9 @@ const mapMarkerPositions = { 'Barangay Borol 1st': { top: '28%', left: '56%' }, 
 
 const Alerts_Management = () => {
   const navigate = useNavigate()
-  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
+  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
   const [form, setForm] = useState(createBlankAlert)
-  const [history, setHistory] = useState(initialHistory)
+  const { data: history, setData: setHistory, request: saveAlert } = useDatabaseResource('alerts', initialHistory)
   const [formNotice, setFormNotice] = useState('')
   const [mapZoom, setMapZoom] = useState(155)
   const updateField = (field, value) => { setForm((current) => updateAlertField(current, field, value)); setFormNotice('') }
@@ -46,11 +48,12 @@ const Alerts_Management = () => {
     updateField('targets', toggleAlertTarget(form.targets, target, barangays))
   }
   const clearForm = () => { setForm(blankForm); setFormNotice('') }
-  const sendAlert = (event) => {
+  const sendAlert = async (event) => {
     event.preventDefault()
     if (!form.alertType || !form.title || !form.message || !form.targets.length) { setFormNotice('Complete all required fields and select at least one target area.'); return }
     const recipients = form.targets.length === barangays.length ? 'All Barangays' : form.targets.join(', ')
     const timestamp = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date())
+    await saveAlert('', { method: 'POST', body: { ...form, recipients } })
     setHistory((current) => [{ title: form.title, type: form.alertType, severity: form.severity, message: form.message, meta: timestamp + ' • ' + (form.targets.length === barangays.length ? 'All' : form.targets.length) + ' target area' + (form.targets.length === 1 ? '' : 's') + ' • ' + recipients }, ...current])
     setForm(blankForm); setFormNotice('Alert sent successfully and added to outgoing alert history.')
   }

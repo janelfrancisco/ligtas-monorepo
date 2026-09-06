@@ -25,7 +25,7 @@ const FieldIcon = ({ type }) => {
   return <svg className="request-access-field-icon" {...iconProps}>{icons[type]}</svg>;
 };
 
-const Request_Access = ({ onClose }) => {
+const Request_Access = ({ onClose, onSubmit }) => {
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const closeOnEscape = (event) => {
@@ -55,7 +55,7 @@ const Request_Access = ({ onClose }) => {
           <p>Fill in your details to request system access.</p>
         </header>
 
-        <form className="request-access-form" onSubmit={(event) => event.preventDefault()}>
+        <form className="request-access-form" onSubmit={async (event) => { event.preventDefault(); await onSubmit?.(Object.fromEntries(new FormData(event.currentTarget))); onClose(); }}>
           <label htmlFor="request-full-name">FULL NAME</label>
           <div className="request-access-input-wrap">
             <FieldIcon type="user" />

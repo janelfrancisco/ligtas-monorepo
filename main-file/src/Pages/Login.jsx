@@ -14,12 +14,27 @@ import arrow_right from '../Components/Assets/arrow_right.png'
 import login from '../Components/Assets/login.jpg'
 import Request_Access from './Request_Access.jsx'
 import { getPasswordInputType, toggleBoolean } from '../Functions/Login.js'
+import { databasePaths, optionalDatabaseRequest, setAccessToken } from '../api/client.js'
 
 const Login = () => {
     //Password visibility state.
     const [passwordVisible, setPasswordVisible] = React.useState(false);
     const [requestAccessOpen, setRequestAccessOpen] = React.useState(false);
+    const [formError, setFormError] = React.useState('');
     const navigate = useNavigate();
+    const signIn = async (event) => {
+        event.preventDefault();
+        setFormError('');
+        try {
+            const credentials = Object.fromEntries(new FormData(event.currentTarget));
+            const session = await optionalDatabaseRequest(databasePaths.auth.login, { method: 'POST', body: credentials });
+            setAccessToken(session?.accessToken || session?.token);
+            navigate('/Dashboard');
+        } catch (error) {
+            setFormError(error.message || 'Unable to sign in. Please try again.');
+        }
+    };
+    const requestAccess = (request) => optionalDatabaseRequest(databasePaths.auth.accessRequests, { method: 'POST', body: request });
   return (
     //Login page structure.
     <div className="Login-page">
@@ -44,7 +59,7 @@ const Login = () => {
                 <div className="login-right">
                     <h2>LigTAS LGU Control</h2>
                     <p className="subtext">BALAGTAS, BULACAN</p>
-                    <form onSubmit={(event) => { event.preventDefault(); navigate('/Dashboard'); }}>
+                    <form onSubmit={signIn}>
                        <label htmlFor="identifier">OFFICIAL IDENTIFIER</label>
                        <div className="input-group">
                             <img src={id_badge} alt="ID Badge Icon" className="input-icon" />
@@ -66,6 +81,7 @@ const Login = () => {
                         <button type="submit" className="login-button">
                             LOGIN <img src={arrow_right} alt="Arrow Right Icon" className="arrow-icon" />
                         </button>
+                        {formError && <p role="alert">{formError}</p>}
                     </form>
                     <p className="request-access">
                         New Official? <button type="button" className="request-access-trigger" onClick={() => setRequestAccessOpen(true)}>Request Control Access</button>
@@ -73,7 +89,7 @@ const Login = () => {
                 </div>
             </div>
         </main>
-        {requestAccessOpen && <Request_Access onClose={() => setRequestAccessOpen(false)} />}
+        {requestAccessOpen && <Request_Access onClose={() => setRequestAccessOpen(false)} onSubmit={requestAccess} />}
     </div>
   );
 };

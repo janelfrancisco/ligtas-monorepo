@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Reports_Analytics.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
@@ -20,6 +20,8 @@ import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { getPercentage } from '../Functions/Reports_Analytics.js'
+import { useDatabaseResource } from '../data/useDatabaseResource.js'
+import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
 const navItems = [
   [layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'],
@@ -34,25 +36,27 @@ const Pin = () => <Icon><path d='M12 21s6-5 6-11a6 6 0 1 0-12 0c0 6 6 11 6 11Z' 
 const Clock = () => <Icon><circle cx='12' cy='12' r='8' /><path d='M12 7v5l3 2' /></Icon>
 const Alert = () => <Icon><path d='m12 4 8 15H4L12 4Z' /><path d='M12 9v4m0 3h.01' /></Icon>
 
-const metrics = [
+const placeholderMetrics = [
   ['bars', 'TOTAL REPORTS', '247', '+28% vs last month', 'blue'],
   ['stopwatch', 'AVG VERIFICATION TIME', '1h 24m', 'From submission to review', 'purple'],
   ['clock', 'AVG RESOLUTION TIME', '3h 51m', 'From review to resolved', 'teal'],
   ['trend', 'PEAK REPORTING HOUR', '9:00 AM', '42 reports at peak', 'orange'],
   ['check', 'APPROVAL RATE', '58.7%', '145 of 247 approved', 'green'],
 ]
-const barangays = [
+const placeholderBarangays = [
   ['San Juan', 58], ['Wawa', 42], ['Longos', 39], ['Panginay', 31], ['Pulong Gubat', 28],
   ['Borol 1st', 22], ['Santol', 18], ['Dalig', 15], ['Borol 2nd', 11],
 ]
-const roads = [
+const placeholderRoads = [
   ['Balagtas-Guiguinto Rd', 'Brgy. San Juan', 34], ['San Juan Bridge', 'Brgy. San Juan', 27],
   ['Wawa Main Road', 'Brgy. Wawa', 22], ['Panginay-Wawa Road', 'Brgy. Panginay', 18],
   ['Longos Main Road', 'Brgy. Longos', 15], ['Pulong Gubat St.', 'Brgy. Pulong Gubat', 11],
   ['Santol-Borol Road', 'Brgy. Santol', 8],
 ]
-const verification = [['Critical', '0h 22m', 16, 'critical'], ['High', '0h 51m', 38, 'high'], ['Medium', '1h 38m', 73, 'medium'], ['Low', '2h 45m', 100, 'low']]
-const resolution = [['Flood Report', '4h 12m', 100, 'flood'], ['Road Condition', '3h 30m', 83, 'road'], ['Evacuation', '2h 48m', 67, 'evac'], ['Alert History', '0h 15m', 6, 'history']]
+const placeholderVerification = [['Critical', '0h 22m', 16, 'critical'], ['High', '0h 51m', 38, 'high'], ['Medium', '1h 38m', 73, 'medium'], ['Low', '2h 45m', 100, 'low']]
+const placeholderResolution = [['Flood Report', '4h 12m', 100, 'flood'], ['Road Condition', '3h 30m', 83, 'road'], ['Evacuation', '2h 48m', 67, 'evac'], ['Alert History', '0h 15m', 6, 'history']]
+
+const analyticsPlaceholders = { metrics: placeholderMetrics, barangays: placeholderBarangays, roads: placeholderRoads, verification: placeholderVerification, resolution: placeholderResolution }
 
 const MetricIcon = ({ name }) => {
   if (name === 'bars') return <Icon><path d='M6 19v-5m6 5V5m6 14v-9' /></Icon>
@@ -83,7 +87,9 @@ const ProgressRow = ({ row }) => <div className='ra-progress-row'><span>{row[0]}
 
 const Reports_Analytics = () => {
   const navigate = useNavigate()
-  const [isEmergencyActive, setIsEmergencyActive] = useState(false)
+  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const { data: analyticsData } = useDatabaseResource('analytics/reports', analyticsPlaceholders)
+  const { metrics, barangays, roads, verification, resolution } = analyticsData
   return <div className='ra-page' style={{ backgroundColor: '#DBEAFE' }}>
     <aside className='ra-sidebar'>
       <div>

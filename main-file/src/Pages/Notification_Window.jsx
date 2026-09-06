@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import '../Components/Notification_Window.css'
 import { countUnreadNotifications, filterNotifications, markAllNotificationsRead, markNotificationRead } from '../Functions/Notification_Window.js'
+import { useDatabaseResource } from '../data/useDatabaseResource.js'
 
 const initialNotifications = [
   { id: 1, type: 'reports', title: 'New Flood Report', description: 'Juan Dela Cruz submitted a critical flood report for Barangay San Juan, 1.5m water depth.', time: '5 minutes ago', unread: true },
@@ -33,7 +34,7 @@ const CloseIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 
 
 export default function Notification_Window({ onClose }) {
   const [activeTab, setActiveTab] = useState('all')
-  const [notifications, setNotifications] = useState(initialNotifications)
+  const { data: notifications, setData: setNotifications, request: saveNotification } = useDatabaseResource('notifications', initialNotifications)
   const unreadCount = countUnreadNotifications(notifications)
   const displayedNotifications = useMemo(() => filterNotifications(notifications, activeTab), [activeTab, notifications])
 
@@ -54,8 +55,14 @@ export default function Notification_Window({ onClose }) {
     }
   }, [onClose])
 
-  const markAllRead = () => setNotifications(markAllNotificationsRead)
-  const markRead = id => setNotifications((items) => markNotificationRead(items, id))
+  const markAllRead = async () => {
+    await saveNotification('/read-all', { method: 'PATCH' })
+    setNotifications(markAllNotificationsRead)
+  }
+  const markRead = async id => {
+    await saveNotification('/' + encodeURIComponent(id), { method: 'PATCH', body: { unread: false } })
+    setNotifications((items) => markNotificationRead(items, id))
+  }
 
   return <div className="notification-window-backdrop" onMouseDown={onClose}>
     <aside className="notification-window" role="dialog" aria-modal="true" aria-label="All notifications" onMouseDown={event => event.stopPropagation()}>

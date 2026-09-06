@@ -3,7 +3,7 @@ import '../Components/Profile_Window.css'
 import user from '../Components/Assets/user.png'
 import { isEscapeKey } from '../Functions/Profile_Window.js'
 
-const activities = [
+const placeholderActivities = [
   ['alert', 'Sent Critical Alert', 'Flood warning to Barangay San Juan', '2h ago'],
   ['approved', 'Approved 12 Reports', 'Processed flood reports from residents', '4h ago'],
   ['center', 'Updated Evacuation Center', 'Capacity updated — Municipal Gymnasium', '6h ago'],
@@ -30,7 +30,13 @@ const Icon = ({ type }) => {
   return <svg viewBox="0 0 24 24" aria-hidden="true">{shapes[type]}</svg>
 }
 
-export default function Profile_Window({ onClose }) {
+export default function Profile_Window({ onClose, profile = {} }) {
+  const profileDetails = {
+    name: 'Admin User', role: 'System Administrator', status: 'Active', email: 'admin@ligtas.gov.ph', phone: '+63 917 123 4567',
+    location: 'Municipal Hall, Balagtas, Bulacan', department: 'Disaster Risk Reduction and Management', joined: 'January 15, 2024',
+    ...profile,
+  }
+  const activities = profile.activities || placeholderActivities
   useEffect(() => {
     const closeOnEscape = event => {
       if (isEscapeKey(event)) onClose()
@@ -49,17 +55,17 @@ export default function Profile_Window({ onClose }) {
   }, [onClose])
 
   return <div className="profile-window-backdrop" onMouseDown={onClose}>
-    <aside className="profile-window" role="dialog" aria-modal="true" aria-label="Admin User profile" onMouseDown={event => event.stopPropagation()}>
+    <aside className="profile-window" role="dialog" aria-modal="true" aria-label={profileDetails.name + ' profile'} onMouseDown={event => event.stopPropagation()}>
       <header className="profile-window__hero">
         <div className="profile-window__eyebrow"><Icon type="shield" />ADMIN PROFILE</div>
         <button type="button" className="profile-window__close" onClick={onClose} aria-label="Close profile"><Icon type="close" /></button>
-        <div className="profile-window__person"><span className="profile-window__avatar"><img src={user} alt="Admin User" /><i /></span><div><h2>Admin User</h2><p>System Administrator</p><span><em>System Administrator</em><em className="active"><i />Active</em></span></div></div>
+        <div className="profile-window__person"><span className="profile-window__avatar"><img src={user} alt={profileDetails.name} /><i /></span><div><h2>{profileDetails.name}</h2><p>{profileDetails.role}</p><span><em>{profileDetails.role}</em><em className="active"><i />{profileDetails.status}</em></span></div></div>
         <div className="profile-window__stats"><span><b>142</b><small>REPORTS</small></span><span><b>38</b><small>ALERTS</small></span><span><b>1.5y</b><small>TENURE</small></span></div>
         <div className="profile-window__actions"><button type="button">Edit Profile</button><button type="button">Change Password</button></div>
       </header>
       <main className="profile-window__body">
-        <section><h3>CONTACT INFORMATION</h3><div className="profile-window__details"><article><i className="sky"><Icon type="mail" /></i><span><small>EMAIL</small><b>admin@ligtas.gov.ph</b></span></article><article><i className="green"><Icon type="phone" /></i><span><small>PHONE</small><b>+63 917 123 4567</b></span></article><article><i className="rose"><Icon type="location" /></i><span><small>LOCATION</small><b>Municipal Hall, Balagtas, Bulacan</b></span></article></div></section>
-        <section><h3>WORK INFORMATION</h3><div className="profile-window__details"><article><i className="purple"><Icon type="department" /></i><span><small>DEPARTMENT</small><b>Disaster Risk Reduction and Management</b></span></article><article><i className="blue"><Icon type="role" /></i><span><small>ROLE</small><b>System Administrator</b></span></article><article><i className="amber"><Icon type="calendar" /></i><span><small>JOINED</small><b>January 15, 2024</b></span></article></div></section>
+        <section><h3>CONTACT INFORMATION</h3><div className="profile-window__details"><article><i className="sky"><Icon type="mail" /></i><span><small>EMAIL</small><b>{profileDetails.email}</b></span></article><article><i className="green"><Icon type="phone" /></i><span><small>PHONE</small><b>{profileDetails.phone}</b></span></article><article><i className="rose"><Icon type="location" /></i><span><small>LOCATION</small><b>{profileDetails.location}</b></span></article></div></section>
+        <section><h3>WORK INFORMATION</h3><div className="profile-window__details"><article><i className="purple"><Icon type="department" /></i><span><small>DEPARTMENT</small><b>{profileDetails.department}</b></span></article><article><i className="blue"><Icon type="role" /></i><span><small>ROLE</small><b>{profileDetails.role}</b></span></article><article><i className="amber"><Icon type="calendar" /></i><span><small>JOINED</small><b>{profileDetails.joined}</b></span></article></div></section>
         <section className="profile-window__activity"><h3>RECENT ACTIVITY</h3><div>{activities.map(([type, title, description, time]) => <article key={title}><i className={type}><Icon type={type} /></i><span><b>{title}</b><p>{description}</p></span><time>{time}</time></article>)}</div></section>
       </main>
     </aside>

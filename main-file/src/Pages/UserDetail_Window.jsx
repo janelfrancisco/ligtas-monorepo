@@ -20,7 +20,7 @@ export default function UserDetail_Window({ mode, person, onClose, onModeChange,
     return () => { document.body.style.overflow = originalOverflow }
   }, [])
   const setField = (field, value) => setForm(current => ({ ...current, [field]: value }))
-  const submit = event => { event.preventDefault(); onSave({ ...form, lastActive: person.lastActive, avatar: person.avatar, joined: person.joined }) }
+  const submit = async event => { event.preventDefault(); await onSave({ ...form, lastActive: person.lastActive, avatar: person.avatar, joined: person.joined }) }
 
   return <div className="udw-backdrop" role="presentation" onMouseDown={onClose}>
     <section className={'udw-window udw-' + mode} role="dialog" aria-modal="true" aria-labelledby="udw-title" onMouseDown={event => event.stopPropagation()}>
