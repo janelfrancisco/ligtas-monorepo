@@ -44,18 +44,38 @@ const Evacuation_Centers = () => {
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [selectedCenter, setSelectedCenter] = useState(null)
-  const { data: centerDirectory, setData: setCenterDirectory, request: saveCenter } = useDatabaseResource('evacuation-centers', centers)
+  const { data: centerBackendData, request: saveCenter, refresh: refreshCenters } = useDatabaseResource('evacuation-centers', centers)
 
-  const registerCenter = async (values) => {
-    const capacity = Number(values.capacity)
-    const occupancy = Number(values.occupancy || 0)
-    const percent = capacity ? Math.round((occupancy / capacity) * 100) : 0
-    const status = percent >= 100 ? 'FULL' : percent >= 80 ? 'NEARLY FULL' : 'AVAILABLE'
-    const tone = percent >= 100 ? 'full' : percent >= 80 ? 'nearly-full' : 'available'
-    const center = [values.centerName, values.location, capacity, occupancy, status, tone, values.facilities]
-    await saveCenter('', { method: 'POST', body: { ...values, capacity, occupancy, status } })
-    setCenterDirectory((current) => [...current, center])
+const transformCenter = (item) => {
+  if (Array.isArray(item)) return item
+  const capacity = Number(item.capacity ?? item.maxCapacity ?? 0)
+  const occupancy = Number(item.currentOccupancy ?? item.occupied ?? 0)
+  const percent = capacity ? Math.round((occupancy / capacity) * 100) : 0
+  const status = percent >= 100 ? 'FULL' : percent >= 80 ? 'NEARLY FULL' : 'AVAILABLE'
+  const tone = percent >= 100 ? 'full' : percent >= 80 ? 'nearly-full' : 'available'
+  return [item.name || 'Unnamed center', item.locationText || item.address || 'Not specified', capacity, occupancy, status, tone, Array.isArray(item.facilities) ? item.facilities : []]
+}
+const centerDirectory = (Array.isArray(centerBackendData) ? centerBackendData : centers).map(transformCenter)
+
+const barangayIdFromLocation = (location) => {
+  const map = {
+    'borol 1st': 'barangay_borol_1st', 'borol 2nd': 'barangay_borol_2nd', 'dalig': 'barangay_dalig',
+    'longos': 'barangay_longos', 'panginay': 'barangay_panginay', 'pulong gubat': 'barangay_pulong_gubat',
+    'san juan': 'barangay_san_juan', 'santol': 'barangay_santol', 'wawa': 'barangay_wawa',
   }
+  const lower = String(location || '').toLowerCase()
+  const match = Object.keys(map).find((key) => lower.includes(key))
+  return match ? map[match] : 'barangay_borol_1st'
+}
+
+const registerCenter = async (values) => {
+  const capacity = Number(values.capacity)
+  await saveCenter('', {
+    method: 'POST',
+    body: { name: values.centerName, barangayId: barangayIdFromLocation(values.location), address: values.location, capacity },
+  })
+  await refreshCenters()
+}
 
   return (
   <div className="evacuation-page">

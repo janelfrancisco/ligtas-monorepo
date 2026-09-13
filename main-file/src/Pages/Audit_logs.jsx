@@ -7,7 +7,7 @@ import Notification from './Notification.jsx'
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
-import document from '../Components/Assets/document.png'
+import documentIcon from '../Components/Assets/document.png'
 import stats from '../Components/Assets/stats.png'
 import bell from '../Components/Assets/bell.png'
 import apartment from '../Components/Assets/apartment.png'
@@ -23,7 +23,7 @@ import { filterAuditLogs, paginateItems } from '../Functions/Audit_logs.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
-const nav = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
+const nav = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [documentIcon, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const PAGE_SIZE = 10
 const placeholderLogs = [
   ['Jun 2, 2026 - 12:00 PM', 'Admin User', 'Admin', 'Alert', 'Sent Critical Alert', 'Sent flood warning to Barangay San Juan - 1,240 recipients', '192.168.1.1'],
@@ -66,7 +66,28 @@ export default function Audit_Logs() {
   const [category, setCategory] = useState('All Categories')
   const [role, setRole] = useState('All Roles')
   const [page, setPage] = useState(1)
-  const { data: logs } = useDatabaseResource('audit-logs', placeholderLogs)
+  const categoryFromTargetType = { report: 'Report', alert: 'Alert', user: 'User', accessRequest: 'User', evacuationCenter: 'Evacuation' }
+const formatLogTime = (value) => {
+  const seconds = value?._seconds ?? value?.seconds
+  if (seconds) return new Date(seconds * 1000).toLocaleString()
+  return 'Recently'
+}
+const formatActionLabel = (action) => String(action || '').split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
+const roleFromBackendLog = { LGU_ADMIN: 'Admin', BARANGAY_OFFICIAL: 'Responder', RESIDENT: 'Resident' }
+const transformLog = (item) => {
+  if (Array.isArray(item)) return item
+  return [
+    formatLogTime(item.timestamp),
+    item.actorName || 'Unknown',
+    roleFromBackendLog[item.actorRole] || 'Admin',
+    categoryFromTargetType[item.targetType] || 'System',
+    formatActionLabel(item.action),
+    item.details ? JSON.stringify(item.details) : '',
+    'N/A',
+  ]
+}
+const { data: logsBackendData } = useDatabaseResource('audit-logs', placeholderLogs)
+const logs = (Array.isArray(logsBackendData) ? logsBackendData : placeholderLogs).map(transformLog)
   const rows = filterAuditLogs(logs, query, category, role)
   const { totalPages, currentPage, firstItem, pageItems: pageLogs, showPagination } = paginateItems(rows, page, PAGE_SIZE)
   const exportCsv = () => {

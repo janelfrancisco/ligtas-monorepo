@@ -78,7 +78,8 @@ const Dashboard = () => {
   const [mapView, setMapView] = useState({ zoom: 1, x: 0, y: 0 })
   const [mapDrag, setMapDrag] = useState(null)
   const [selectedMapPoint, setSelectedMapPoint] = useState(null)
-  const { data: dashboardData } = useDatabaseResource('dashboard', dashboardPlaceholders)
+  const { data: dashboardStats } = useDatabaseResource('dashboard', dashboardPlaceholders)
+const dashboardData = { ...dashboardPlaceholders, ...dashboardStats }
 
   const setMapZoom = (change) => setMapView((current) => ({ ...current, zoom: clampMapZoom(current.zoom, change) }))
   const startMapDrag = (event) => {

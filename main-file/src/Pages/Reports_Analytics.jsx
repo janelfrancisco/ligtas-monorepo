@@ -88,8 +88,9 @@ const ProgressRow = ({ row }) => <div className='ra-progress-row'><span>{row[0]}
 const Reports_Analytics = () => {
   const navigate = useNavigate()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
-  const { data: analyticsData } = useDatabaseResource('analytics/reports', analyticsPlaceholders)
-  const { metrics, barangays, roads, verification, resolution } = analyticsData
+  const { data: analyticsBackend } = useDatabaseResource('analytics/reports', analyticsPlaceholders)
+const analyticsData = { ...analyticsPlaceholders, ...analyticsBackend }
+const { metrics, barangays, roads, verification, resolution } = analyticsData
   return <div className='ra-page' style={{ backgroundColor: '#DBEAFE' }}>
     <aside className='ra-sidebar'>
       <div>

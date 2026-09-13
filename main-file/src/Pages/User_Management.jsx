@@ -54,7 +54,14 @@ export default function User_Management() {
   const [role, setRole] = useState('All Roles')
   const [status, setStatus] = useState('All Status')
   const [isAddUserOpen, setIsAddUserOpen] = useState(false)
-  const { data: userDirectory, setData: setUserDirectory, request: saveUser } = useDatabaseResource('users', people)
+  const roleFromBackend = { LGU_ADMIN: 'Admin', BARANGAY_OFFICIAL: 'Responder', RESIDENT: 'Resident' }
+const transformUser = (item) => {
+  if (Array.isArray(item)) return item
+  const role = roleFromBackend[item.role] || 'Resident'
+  return [item.name || item.displayName || 'Unnamed', item.email || '', role, item.barangayId || 'Not assigned', 'Active', 'Recently', item.email || 'user']
+}
+const { data: userBackendData, request: saveUser, refresh: refreshUsers } = useDatabaseResource('users', people)
+const userDirectory = (Array.isArray(userBackendData) ? userBackendData : people).map(transformUser)
   const [detailWindow, setDetailWindow] = useState(null)
   const [residentWindow, setResidentWindow] = useState(null)
   const [page, setPage] = useState(1)
@@ -63,21 +70,20 @@ export default function User_Management() {
   const openDetailWindow = (mode, row) => setDetailWindow({ mode, person: formatUserDetail(row) })
   const closeDetailWindow = () => setDetailWindow(null)
   const addUser = async (values) => {
-    const userRole = values.role === 'Emergency Responder' || values.role === 'DRRM Officer' ? 'Responder' : 'Admin'
-    const newUser = [values.name, values.email, userRole, values.location, values.status, 'Just now', 'new-user']
-    await saveUser('', { method: 'POST', body: values })
-    setUserDirectory(current => [...current, newUser])
-  }
+  const backendRole = values.role === 'Emergency Responder' || values.role === 'DRRM Officer' ? 'BARANGAY_OFFICIAL' : 'LGU_ADMIN'
+  await saveUser('', { method: 'POST', body: { email: values.email, name: values.name, role: backendRole, barangayId: values.location || null, password: values.password || 'TempPassword123!' } })
+  await refreshUsers()
+}
   const saveUserDetail = async updatedUser => {
-    await saveUser('/' + encodeURIComponent(detailWindow.person.email), { method: 'PATCH', body: updatedUser })
-    setUserDirectory(current => current.map(row => row[1] === detailWindow.person.email ? toUserRow(updatedUser) : row))
-    closeDetailWindow()
-  }
-  const deleteUserDetail = async () => {
-    await saveUser('/' + encodeURIComponent(detailWindow.person.email), { method: 'DELETE' })
-    setUserDirectory(current => current.filter(row => row[1] !== detailWindow.person.email))
-    closeDetailWindow()
-  }
+  await saveUser('/' + encodeURIComponent(detailWindow.person.email), { method: 'PATCH', body: { name: updatedUser.name || updatedUser[0] } })
+  await refreshUsers()
+  closeDetailWindow()
+}
+const deleteUserDetail = async () => {
+  await saveUser('/' + encodeURIComponent(detailWindow.person.email), { method: 'DELETE' })
+  await refreshUsers()
+  closeDetailWindow()
+}
   const openResidentWindow = row => setResidentWindow(residentWindowDetails(row))
 
   return <div className="user-management-page">

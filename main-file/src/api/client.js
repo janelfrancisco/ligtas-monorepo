@@ -49,7 +49,11 @@ export async function apiRequest(path, { method = 'GET', body, query, signal } =
   if (text) {
     try { payload = JSON.parse(text); } catch { payload = text; }
   }
-  if (!response.ok) {
+    if (!response.ok) {
+    if (response.status === 401) {
+      setAccessToken(null);
+      window.location.href = '/Login';
+    }
     const message = payload?.message || payload?.error || `Request failed with status ${response.status}.`;
     throw new DatabaseConnectionError(message, response.status);
   }

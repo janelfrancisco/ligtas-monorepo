@@ -98,8 +98,9 @@ const Map_Monitoring = () => {
   const [selectedMarker, setSelectedMarker] = useState(null)
   const navigate = useNavigate()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
-  const { data: mapData } = useDatabaseResource('map/monitoring', mapPlaceholders)
-  const { floodAlerts, roadClosures, vehicleGuidelines } = mapData
+  const { data: mapBackendData } = useDatabaseResource('map/monitoring', mapPlaceholders)
+const mapData = { ...mapPlaceholders, ...mapBackendData }
+const { floodAlerts, roadClosures, vehicleGuidelines } = mapData
 
   return (
     <div className="mm-shell">

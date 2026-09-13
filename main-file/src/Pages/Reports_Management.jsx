@@ -116,6 +116,30 @@ const ReportCard = ({ report, onView }) => (
   </article>
 )
 
+const statusFromBackend = { Pending: 'pending', Verified: 'approved', Rejected: 'denied', Resolved: 'approved' }
+const statusToBackend = { approved: 'Verified', denied: 'Rejected', pending: 'Pending' }
+const levelFromPriority = (priority) => {
+  if (priority === 'Critical') return 'critical'
+  if (priority === 'High') return 'high'
+  if (priority === 'Normal') return 'low'
+  return 'medium'
+}
+const formatReportTime = (value) => {
+  const seconds = value?._seconds ?? value?.seconds
+  if (seconds) return new Date(seconds * 1000).toLocaleString()
+  return 'Recently'
+}
+const transformReport = (report) => ({
+  id: report.id,
+  name: report.reporter || 'Unknown',
+  location: report.location || 'Not specified',
+  time: formatReportTime(report.createdAt),
+  metric: report.condition || '',
+  summary: report.description || '',
+  level: levelFromPriority(report.priority),
+  status: statusFromBackend[report.status] || 'pending',
+})
+
 const Reports_Management = () => {
   const [activeTab, setActiveTab] = useState('flood')
   const [searchTerm, setSearchTerm] = useState('')
@@ -123,18 +147,26 @@ const Reports_Management = () => {
   const [selectedReport, setSelectedReport] = useState(null)
   const navigate = useNavigate()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
-  const { data: reportGroups, setData: setReportGroups, request: saveReport } = useDatabaseResource('reports', reportTabs)
+  const { data: rawReportsData, request: saveReport, refresh: refreshReports } = useDatabaseResource('reports', [])
+  const rawReports = Array.isArray(rawReportsData) ? rawReportsData : []
+
+  const reportGroups = useMemo(() => {
+    const floodReports = rawReports.filter((item) => item.type === 'Flooding').map(transformReport)
+    const roadReports = rawReports.filter((item) => item.type === 'Road Obstruction').map(transformReport)
+    return reportTabs.map((tab) => {
+      if (tab.id === 'flood' && floodReports.length) return { ...tab, reports: floodReports }
+      if (tab.id === 'road' && roadReports.length) return { ...tab, reports: roadReports }
+      return tab
+    })
+  }, [rawReports])
+
   const activeGroup = getActiveReportGroup(reportGroups, activeTab)
 
   const updateReportStatus = async (report, nextStatus) => {
     try {
-      await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: nextStatus } })
-      setReportGroups((groups) => groups.map((group) => ({
-        ...group,
-        reports: group.reports.map((item) => item.id === report.id ? { ...item, status: nextStatus } : item),
-      })))
+      await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: statusToBackend[nextStatus] || 'Pending' } })
+      await refreshReports()
     } catch (error) {
-      // Keep the detail window open so a failed API update can be retried.
       throw error
     }
   }
@@ -159,14 +191,14 @@ const Reports_Management = () => {
 
       <header className="rm-header">
         <label className="rm-global-search"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
-        <div className="rm-header-actions"><button type="button" className={`rm-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button><Notification><button type="button" className="rm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="rm-avatar" /><span className="rm-user"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
+        <div className="rm-header-actions"><button type="button" className={`rm-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`}onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button><Notification><button type="button" className="rm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="rm-avatar" /><span className="rm-user"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
       </header>
 
       <main className="rm-main">
         <section className="rm-page-heading"><div><h1>Reports Management</h1><p>{activeGroup.description}</p></div><div className="rm-export-actions"><button type="button" className="rm-csv"><Icon name="download" />Export CSV</button><button type="button" className="rm-pdf"><Icon name="download" />Export PDF</button></div></section>
         <nav className="rm-tabs" aria-label="Report categories">{reportGroups.map((tab) => <button type="button" onClick={() => { setActiveTab(tab.id); setStatus('all') }} className={tab.id === activeTab ? 'active' : ''} key={tab.id}>{tab.label}<span>{tab.reports.length}</span></button>)}</nav>
         <section className="rm-report-area">
-          <div className="rm-filter-row"><label className="rm-report-search"><img src={search} alt="" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} type="search" placeholder="Search by name, location, or report ID..." /></label><label className="rm-status-select"><span className="sr-only">Report status</span><select value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All Status</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="denied">Denied</option><option value="sent">Sent</option></select></label></div>
+          <div className="rm-filter-row"><label className="rm-report-search"><img src={search} alt="" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} type="search" placeholder="Search by name, location, or report ID..." /></label><label className="rm-status-select"><span className="sr-only">Report status</span><select value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">AllStatus</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="denied">Denied</option><option value="sent">Sent</option></select></label></div>
           {visibleReports.length ? <div className="rm-report-grid">{visibleReports.map((report) => <ReportCard report={report} onView={setSelectedReport} key={report.id} />)}</div> : <div className="rm-empty">No reports match the current search and status filter.</div>}
         </section>
       </main>

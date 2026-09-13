@@ -40,7 +40,24 @@ const Alerts_Management = () => {
   const navigate = useNavigate()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
   const [form, setForm] = useState(createBlankAlert)
-  const { data: history, setData: setHistory, request: saveAlert } = useDatabaseResource('alerts', initialHistory)
+  const severityFromPriority = { Critical: 'Critical', High: 'Warning', Normal: 'Information' }
+const formatAlertMeta = (value) => {
+  const seconds = value?._seconds ?? value?.seconds
+  if (seconds) return new Date(seconds * 1000).toLocaleString()
+  return 'Recently'
+}
+const transformAlert = (item) => {
+  if (item.severity) return item
+  return {
+    title: item.title || 'Untitled Alert',
+    type: item.category || item.alertType || 'Custom Alert',
+    severity: severityFromPriority[item.priority] || 'Information',
+    message: item.message || item.description || '',
+    meta: formatAlertMeta(item.publishedAt || item.createdAt) + ' \u2022 ' + (Array.isArray(item.affectedAreas) && item.affectedAreas.length ? item.affectedAreas.join(', ') : 'All Barangays'),
+  }
+}
+const { data: historyBackendData, request: saveAlert, refresh: refreshAlerts } = useDatabaseResource('alerts', initialHistory)
+const history = (Array.isArray(historyBackendData) ? historyBackendData : initialHistory).map(transformAlert)
   const [formNotice, setFormNotice] = useState('')
   const [mapZoom, setMapZoom] = useState(155)
   const updateField = (field, value) => { setForm((current) => updateAlertField(current, field, value)); setFormNotice('') }
@@ -48,13 +65,21 @@ const Alerts_Management = () => {
     updateField('targets', toggleAlertTarget(form.targets, target, barangays))
   }
   const clearForm = () => { setForm(blankForm); setFormNotice('') }
-  const sendAlert = async (event) => {
+   const sendAlert = async (event) => {
     event.preventDefault()
     if (!form.alertType || !form.title || !form.message || !form.targets.length) { setFormNotice('Complete all required fields and select at least one target area.'); return }
-    const recipients = form.targets.length === barangays.length ? 'All Barangays' : form.targets.join(', ')
-    const timestamp = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date())
-    await saveAlert('', { method: 'POST', body: { ...form, recipients } })
-    setHistory((current) => [{ title: form.title, type: form.alertType, severity: form.severity, message: form.message, meta: timestamp + ' • ' + (form.targets.length === barangays.length ? 'All' : form.targets.length) + ' target area' + (form.targets.length === 1 ? '' : 's') + ' • ' + recipients }, ...current])
+    const priorityFromSeverity = { Critical: 'Critical', Warning: 'High', Information: 'Normal' }
+    const barangayIdMap = {
+      'Barangay Borol 1st': 'barangay_borol_1st', 'Barangay Borol 2nd': 'barangay_borol_2nd', 'Barangay Dalig': 'barangay_dalig',
+      'Barangay Longos': 'barangay_longos', 'Barangay Panginay': 'barangay_panginay', 'Barangay Pulong Gubat': 'barangay_pulong_gubat',
+      'Barangay San Juan': 'barangay_san_juan', 'Barangay Santol': 'barangay_santol', 'Barangay Wawa': 'barangay_wawa',
+    }
+    const barangayIds = form.targets.length === barangays.length ? [] : form.targets.map((name) => barangayIdMap[name]).filter(Boolean)
+    await saveAlert('', {
+      method: 'POST',
+      body: { category: form.alertType, priority: priorityFromSeverity[form.severity] || 'Normal', title: form.title, message: form.message, barangayIds, publish: true },
+    })
+    await refreshAlerts()
     setForm(blankForm); setFormNotice('Alert sent successfully and added to outgoing alert history.')
   }
 
