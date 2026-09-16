@@ -46,36 +46,36 @@ const Evacuation_Centers = () => {
   const [selectedCenter, setSelectedCenter] = useState(null)
   const { data: centerBackendData, request: saveCenter, refresh: refreshCenters } = useDatabaseResource('evacuation-centers', centers)
 
-const transformCenter = (item) => {
-  if (Array.isArray(item)) return item
-  const capacity = Number(item.capacity ?? item.maxCapacity ?? 0)
-  const occupancy = Number(item.currentOccupancy ?? item.occupied ?? 0)
-  const percent = capacity ? Math.round((occupancy / capacity) * 100) : 0
-  const status = percent >= 100 ? 'FULL' : percent >= 80 ? 'NEARLY FULL' : 'AVAILABLE'
-  const tone = percent >= 100 ? 'full' : percent >= 80 ? 'nearly-full' : 'available'
-  return [item.name || 'Unnamed center', item.locationText || item.address || 'Not specified', capacity, occupancy, status, tone, Array.isArray(item.facilities) ? item.facilities : []]
-}
-const centerDirectory = (Array.isArray(centerBackendData) ? centerBackendData : centers).map(transformCenter)
-
-const barangayIdFromLocation = (location) => {
-  const map = {
-    'borol 1st': 'barangay_borol_1st', 'borol 2nd': 'barangay_borol_2nd', 'dalig': 'barangay_dalig',
-    'longos': 'barangay_longos', 'panginay': 'barangay_panginay', 'pulong gubat': 'barangay_pulong_gubat',
-    'san juan': 'barangay_san_juan', 'santol': 'barangay_santol', 'wawa': 'barangay_wawa',
+  const transformCenter = (item) => {
+    if (Array.isArray(item)) return item
+    const capacity = Number(item.capacity ?? item.maxCapacity ?? 0)
+    const occupancy = Number(item.currentOccupancy ?? item.occupied ?? 0)
+    const percent = capacity ? Math.round((occupancy / capacity) * 100) : 0
+    const status = percent >= 100 ? 'FULL' : percent >= 80 ? 'NEARLY FULL' : 'AVAILABLE'
+    const tone = percent >= 100 ? 'full' : percent >= 80 ? 'nearly-full' : 'available'
+    return [item.name || 'Unnamed center', item.locationText || item.address || 'Not specified', capacity, occupancy, status, tone, Array.isArray(item.facilities) ? item.facilities : []]
   }
-  const lower = String(location || '').toLowerCase()
-  const match = Object.keys(map).find((key) => lower.includes(key))
-  return match ? map[match] : 'barangay_borol_1st'
-}
+  const centerDirectory = (Array.isArray(centerBackendData) ? centerBackendData : centers).map(transformCenter)
 
-const registerCenter = async (values) => {
-  const capacity = Number(values.capacity)
-  await saveCenter('', {
-    method: 'POST',
-    body: { name: values.centerName, barangayId: barangayIdFromLocation(values.location), address: values.location, capacity },
-  })
-  await refreshCenters()
-}
+  const barangayIdFromLocation = (location) => {
+    const map = {
+      'borol 1st': 'barangay_borol_1st', 'borol 2nd': 'barangay_borol_2nd', 'dalig': 'barangay_dalig',
+      'longos': 'barangay_longos', 'panginay': 'barangay_panginay', 'pulong gubat': 'barangay_pulong_gubat',
+      'san juan': 'barangay_san_juan', 'santol': 'barangay_santol', 'wawa': 'barangay_wawa',
+    }
+    const lower = String(location || '').toLowerCase()
+    const match = Object.keys(map).find((key) => lower.includes(key))
+    return match ? map[match] : 'barangay_borol_1st'
+  }
+
+  const registerCenter = async (values) => {
+    const capacity = Number(values.capacity)
+    await saveCenter('', {
+      method: 'POST',
+      body: { name: values.centerName, barangayId: barangayIdFromLocation(values.location), address: values.location, capacity },
+    })
+    await refreshCenters()
+  }
 
   return (
   <div className="evacuation-page">
@@ -96,14 +96,14 @@ const registerCenter = async (values) => {
       <section className="ec-layout">
         <section className="ec-directory">
           <header>Shelter Directory</header>
-          <div>{centerDirectory.map(([name, location, capacity, occupancy, status, tone, services]) => {
+          <div>{centerDirectory.map(([name, location, capacity, occupancy, status, tone, services], index) => {
             const percent = getOccupancyPercentage(occupancy, capacity)
             return (
-              <article key={name}>
+              <article key={name + '-' + index}>
                 <div className="ec-center-head"><div><h2>{name}</h2><p><img src={marker} alt="" />{location}</p></div><b className={tone}>{status}</b></div>
                 <div className="ec-metrics"><span><small>Capacity</small><b>{capacity}</b></span><span><small>Current Occupancy</small><b>{occupancy}</b></span><span><small>Available Space</small><b>{capacity - occupancy}</b></span></div>
                 <div className="ec-bar"><p><small>Occupancy</small><small>{percent}%</small></p><i><i className={tone} style={{ width: percent + '%' }} /></i></div>
-                <footer><div>{services.map((service) => <span key={service}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter([name, location, capacity, occupancy, status, tone, services])}><img src={eyePrivate} alt="" />View Details</button></footer>
+                <footer><div>{services.map((service, serviceIndex) => <span key={service + serviceIndex}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter([name, location, capacity, occupancy, status, tone, services])}><img src={eyePrivate} alt="" />View Details</button></footer>
               </article>
             )
           })}</div>

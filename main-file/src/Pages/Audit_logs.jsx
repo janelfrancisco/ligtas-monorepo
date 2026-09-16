@@ -144,7 +144,7 @@ const logs = (Array.isArray(logsBackendData) ? logsBackendData : placeholderLogs
       </div>
       <div className='al-scroll'><table>
         <thead><tr><th>Timestamp</th><th>User</th><th>Category</th><th>Action</th><th>Details</th><th>IP Address</th></tr></thead>
-        <tbody>{pageLogs.map(([time, name, userRole, type, action, details, ip]) => <tr key={time + action}>
+        <tbody>{pageLogs.map(([time, name, userRole, type, action, details, ip], index) => <tr key={time + action + index}>
           <td>{time}</td>
           <td><div className='al-person'><b>{name}</b><em className={userRole.toLowerCase()}><Glyph type='person' />{userRole}</em></div></td>
           <td><span className={'al-category-chip ' + type.toLowerCase()}><Glyph type={type} />{type}</span></td>

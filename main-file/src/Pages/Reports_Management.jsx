@@ -36,49 +36,14 @@ const navItems = [
 ]
 
 const reportTabs = [
-  {
-    id: 'flood',
-    label: 'Flood Reports',
-    description: 'Manage and review flood reports from residents',
-    reports: [
-      { id: 'RPT-2026-001', name: 'Juan Dela Cruz', location: 'Barangay San Juan, Street 5', time: 'June 2, 2026 - 10:30 AM', metric: 'Water Level: 1.5m', summary: 'Severe flooding affecting residential area, water entering homes', level: 'critical', status: 'pending' },
-      { id: 'RPT-2026-002', name: 'Maria Santos', location: 'Barangay Wawa, Main Road', time: 'June 2, 2026 - 09:15 AM', metric: 'Water Level: 1.2m', summary: 'Road impassable due to flooding', level: 'high', status: 'approved' },
-      { id: 'RPT-2026-003', name: 'Pedro Reyes', location: 'Barangay Longos, Street 12', time: 'June 2, 2026 - 08:45 AM', metric: 'Water Level: 0.3m', summary: 'Minor flooding in low-lying areas', level: 'low', status: 'approved' },
-      { id: 'RPT-2026-004', name: 'Ana Garcia', location: 'Barangay Dalig, Street 1', time: 'June 2, 2026 - 07:30 AM', metric: 'Water Level: 0.7m', summary: 'Water beginning to rise near the riverbank', level: 'low', status: 'denied' },
-      { id: 'RPT-2026-005', name: 'Roberto Cruz', location: 'Barangay Pulong Gubat, Street 3', time: 'June 2, 2026 - 06:00 AM', metric: 'Water Level: 0.8m', summary: 'Flooding reported; evacuation recommended', level: 'medium', status: 'pending' },
-    ],
-  },
-  {
-    id: 'road',
-    label: 'Roads Conditions Reports',
-    description: 'Monitor road condition reports',
-    reports: [
-      { id: 'RD-2026-001', name: 'Carlos Hernandez', location: 'Barangay Maligaya Road', time: 'June 2, 2026 - 11:45 AM', metric: 'Condition: Impassable', summary: 'Road completely blocked by fallen tree and debris', level: 'critical', status: 'pending' },
-      { id: 'RD-2026-002', name: 'Liza Gomez', location: 'Barangay Wawa, Highway', time: 'June 2, 2026 - 09:00 AM', metric: 'Condition: Damaged', summary: 'Large pothole causing traffic delays', level: 'medium', status: 'approved' },
-      { id: 'RD-2026-003', name: 'Ramon Santos', location: 'Barangay San Juan, Main Road', time: 'June 2, 2026 - 08:00 AM', metric: 'Condition: Passable with Caution', summary: 'Minor cracks on road surface', level: 'low', status: 'approved' },
-    ],
-  },
-  {
-    id: 'evacuation',
-    label: 'Evacuation Reports',
-    description: 'Manage evacuation reports',
-    reports: [
-      { id: 'EV-2026-001', name: 'Emergency Response Team', location: 'Barangay Maligaya Gymnasium', time: 'June 2, 2026 - 10:00 AM', metric: 'Evacuees: 124 people', summary: 'Successfully evacuated 124 residents from Barangay San Juan', level: 'info', status: 'approved' },
-      { id: 'EV-2026-002', name: 'Barangay Officials', location: 'Barangay Bonanza Hall', time: 'June 2, 2026 - 09:30 AM', metric: 'Evacuees: 87 people', summary: 'Evacuation center at full capacity, need additional facilities', level: 'high', status: 'pending' },
-      { id: 'EV-2026-003', name: 'Maria Lopez', location: 'Barangay Central School', time: 'June 2, 2026 - 11:00 AM', metric: 'Evacuees: 45 people', summary: 'Families with elderly members require medical assistance', level: 'medium', status: 'approved' },
-    ],
-  },
-  {
-    id: 'alerts',
-    label: 'Announcement/Alert History',
-    description: 'View history of sent alerts and announcements',
-    reports: [
-      { id: 'ALT-2026-001', name: 'Critical Flood Warning', location: 'All Barangays', time: 'June 2, 2026 - 12:00 PM', metric: 'Recipients: 1,240', summary: 'Severe flooding reported in next 2 hours. Evacuate immediately.', level: 'critical', status: 'sent' },
-      { id: 'ALT-2026-002', name: 'Road Closure Alert', location: 'Barangay Pulong Gubat', time: 'June 2, 2026 - 10:30 AM', metric: 'Recipients: 800', summary: 'Balagtas–Guiguinto Road is now closed due to flooding.', level: 'warning', status: 'sent' },
-      { id: 'ALT-2026-003', name: 'Weather Advisory', location: 'All Barangays', time: 'June 2, 2026 - 08:00 AM', metric: 'Recipients: 1,500', summary: 'Heavy rainfall expected in the next 6 hours.', level: 'info', status: 'sent' },
-    ],
-  },
+  { id: 'flood', label: 'Flood Reports', description: 'Manage and review flood reports from residents', reports: [] },
+  { id: 'road', label: 'Roads Conditions Reports', description: 'Monitor road condition reports', reports: [] },
+  { id: 'evacuation', label: 'Evacuation Reports', description: 'Manage evacuation reports', reports: [] },
+  { id: 'alerts', label: 'Announcement/Alert History', description: 'View history of sent alerts and announcements', reports: [] },
 ]
+
+// Module-level constant — parehong reference sa bawat render, iniiwasan ang infinite loop
+const emptyReportsPlaceholder = []
 
 const iconPaths = {
   pin: <><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z" /><circle cx="12" cy="10" r="2" /></>,
@@ -131,10 +96,10 @@ const formatReportTime = (value) => {
 }
 const transformReport = (report) => ({
   id: report.id,
-  name: report.reporter || 'Unknown',
+  name: report.reporterName || report.reporter || 'Unknown',
   location: report.location || 'Not specified',
   time: formatReportTime(report.createdAt),
-  metric: report.condition || '',
+  metric: report.waterLevel ? `Water Level: ${report.waterLevel}` : report.roadStatus ? `Road Status: ${report.roadStatus}` : '',
   summary: report.description || '',
   level: levelFromPriority(report.priority),
   status: statusFromBackend[report.status] || 'pending',
@@ -147,15 +112,15 @@ const Reports_Management = () => {
   const [selectedReport, setSelectedReport] = useState(null)
   const navigate = useNavigate()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
-  const { data: rawReportsData, request: saveReport, refresh: refreshReports } = useDatabaseResource('reports', [])
+  const { data: rawReportsData, request: saveReport, refresh: refreshReports } = useDatabaseResource('reports', emptyReportsPlaceholder)
   const rawReports = Array.isArray(rawReportsData) ? rawReportsData : []
 
   const reportGroups = useMemo(() => {
-    const floodReports = rawReports.filter((item) => item.type === 'Flooding').map(transformReport)
-    const roadReports = rawReports.filter((item) => item.type === 'Road Obstruction').map(transformReport)
+    const floodReports = rawReports.filter((item) => item.type === 'flood' || item.reportType === 'flood').map(transformReport)
+    const roadReports = rawReports.filter((item) => item.type === 'road' || item.reportType === 'road').map(transformReport)
     return reportTabs.map((tab) => {
-      if (tab.id === 'flood' && floodReports.length) return { ...tab, reports: floodReports }
-      if (tab.id === 'road' && roadReports.length) return { ...tab, reports: roadReports }
+      if (tab.id === 'flood') return { ...tab, reports: floodReports }
+      if (tab.id === 'road') return { ...tab, reports: roadReports }
       return tab
     })
   }, [rawReports])

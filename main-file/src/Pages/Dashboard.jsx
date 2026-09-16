@@ -78,8 +78,24 @@ const Dashboard = () => {
   const [mapView, setMapView] = useState({ zoom: 1, x: 0, y: 0 })
   const [mapDrag, setMapDrag] = useState(null)
   const [selectedMapPoint, setSelectedMapPoint] = useState(null)
-  const { data: dashboardStats } = useDatabaseResource('dashboard', dashboardPlaceholders)
-const dashboardData = { ...dashboardPlaceholders, ...dashboardStats }
+    const { data: dashboardStats } = useDatabaseResource('dashboard', dashboardPlaceholders)
+  const realStats = {
+    pendingReports: dashboardStats?.pendingReports,
+    verifiedToday: dashboardStats?.verifiedToday,
+    activeAlerts: dashboardStats?.activeAlerts,
+    totalReports: dashboardStats?.totalReports,
+    occupiedCount: dashboardStats?.evacuationCenters?.totalOccupied,
+    capacityCount: dashboardStats?.evacuationCenters?.totalCapacity,
+  }
+  const dashboardData = { ...dashboardPlaceholders }
+  if (typeof realStats.pendingReports === 'number') {
+    dashboardData.statCards = [
+      [rain, 'Pending Reports', String(realStats.pendingReports), '', 'Awaiting review', 'Needs attention', 'Live', 'water'],
+      [marker, 'Total Reports', String(realStats.totalReports ?? 0), '', 'All flood/road reports', '', 'All time', 'families'],
+      [home, 'Evacuees', String(realStats.occupiedCount ?? 0), '', `of ${realStats.capacityCount ?? 0} total capacity`, '', 'Live', 'evacuees'],
+      [bell, 'Active Alerts', String(realStats.activeAlerts ?? 0), '', 'Currently published', '', 'Live', 'sent'],
+    ]
+  }
 
   const setMapZoom = (change) => setMapView((current) => ({ ...current, zoom: clampMapZoom(current.zoom, change) }))
   const startMapDrag = (event) => {
