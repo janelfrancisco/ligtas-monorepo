@@ -29,13 +29,20 @@ const toQueryString = (query) => {
   return values.length ? `?${new URLSearchParams(values).toString()}` : '';
 };
 
-export async function apiRequest(path, { method = 'GET', body, query, signal } = {}) {
+export async function apiRequest(path, { method = 'GET', body, query, signal, timeoutMs = 20000 } = {}) {
   if (!isDatabaseConfigured) throw new DatabaseConnectionError('No API URL has been configured.');
 
+  const controller = new AbortController();
+  let timedOut = false;
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  signal?.addEventListener('abort', abort, { once: true });
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+  try {
   const token = getAccessToken();
   const response = await fetch(`${configuredBaseUrl}/${path.replace(/^\//, '')}${toQueryString(query)}`, {
     method,
-    signal,
+    signal: controller.signal,
     headers: {
       Accept: 'application/json',
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -50,18 +57,27 @@ export async function apiRequest(path, { method = 'GET', body, query, signal } =
     try { payload = JSON.parse(text); } catch { payload = text; }
   }
     if (!response.ok) {
-    if (response.status === 401) {
+    if (response.status === 401 && path !== 'auth/login') {
       setAccessToken(null);
       window.location.href = '/Login';
     }
     const message = payload?.message || payload?.error || `Request failed with status ${response.status}.`;
     throw new DatabaseConnectionError(message, response.status);
   }
+  if (text && typeof payload === 'string') throw new DatabaseConnectionError('The server returned an unexpected response. Check the API address.', response.status);
   return payload?.data ?? payload;
+  } catch (error) {
+    if (timedOut) throw new DatabaseConnectionError('The request timed out. Check your connection. For saved changes, refresh before retrying.');
+    if (error.name === 'AbortError' || error instanceof DatabaseConnectionError) throw error;
+    throw new DatabaseConnectionError('Unable to reach the server. Check your connection and try again.');
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', abort);
+  }
 }
 
 export const optionalDatabaseRequest = (path, options = {}) => (
-  isDatabaseConfigured ? apiRequest(path, options) : Promise.resolve(options.body ?? null)
+  apiRequest(path, options)
 );
 
 export const databasePaths = {

@@ -1,6 +1,6 @@
 export const formatUserDetail = ([name, email, role, location, status, lastActive, avatar]) => ({
   name, email, role: role === 'Admin' ? 'Administrator' : role, location, status, lastActive, avatar,
-  joined: 'January 15, 2024',
+  joined: 'Not recorded in this view',
 });
 
 export const toUserRow = (user) => [

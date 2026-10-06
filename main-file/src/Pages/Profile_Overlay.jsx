@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Children, cloneElement, isValidElement, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../Components/Profile_Overlay.css'
 import user from '../Components/Assets/user.png'
@@ -6,10 +6,7 @@ import Profile_Window from './Profile_Window.jsx'
 import { isEscapeKey, isOutsideElement } from '../Functions/Profile_Overlay.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 
-const profilePlaceholder = {
-  name: 'Admin User', role: 'System Administrator', email: 'admin@ligtas.gov.ph', phone: '+63 917 123 4567',
-  department: 'Disaster Risk Reduction and Management', location: 'Municipal Hall, Balagtas, Bulacan', status: 'Active',
-}
+const profilePlaceholder = { name: 'Account', role: '', email: '', phone: '', department: '', location: '', status: '' }
 
 const ProfileIcon = ({ name }) => {
   const paths = {
@@ -29,7 +26,7 @@ export default function Profile_Overlay({ children, onLogout }) {
  const [isOpen, setIsOpen] = useState(false)
   const [isWindowOpen, setIsWindowOpen] = useState(false)
  const rootRef = useRef(null)
- const { data: profile } = useDatabaseResource('profile', profilePlaceholder)
+ const { data: profile, loading, error } = useDatabaseResource('profile', profilePlaceholder)
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -68,10 +65,11 @@ export default function Profile_Overlay({ children, onLogout }) {
       aria-haspopup="dialog"
       aria-expanded={isOpen}
     >
-      {children}
+      {Children.map(children, child => isValidElement(child) && child.type === 'span' ? cloneElement(child, {}, <><b>{loading ? 'Loading…' : profile.name || 'Account'}</b><small>{profile.role?.replaceAll('_', ' ') || 'Profile'}</small></>) : child)}
     </button>
     {isOpen && <section className="profile-overlay__panel" aria-label="Admin User profile menu">
       <div className="profile-overlay__details">
+        {error && <p role="alert">Unable to load profile. Please refresh.</p>}
         <div className="profile-overlay__identity">
           <img src={user} alt="" />
           <span><b>{profile.name}</b><small>{profile.role}</small></span>

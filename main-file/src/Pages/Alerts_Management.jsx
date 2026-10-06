@@ -1,3 +1,6 @@
+import { useMemo } from 'react'
+import LiveMap from '../Components/LiveMap.jsx'
+import { alertTargetRecords } from '../data/alertTargets.js'
 import React, { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Alerts_Management.css'
@@ -33,8 +36,9 @@ const initialHistory = [
   { title: 'Road Closure Alert', type: 'Road Closure', severity: 'Warning', message: 'Balagtas-Guiguinto Road is now closed due to flooding.', meta: 'June 2, 2026 • 10:30 AM • 550 recipients • All Barangays' },
   { title: 'Weather Advisory', type: 'Weather Update', severity: 'Information', message: 'Heavy rain expected in the next 6 hours.', meta: 'June 2, 2026 • 08:00 AM • 350 recipients • All Barangays' },
 ]
+const emptyHistory = []
 const blankForm = { alertType: '', title: '', severity: 'Information', message: '', targets: [] }
-const mapMarkerPositions = { 'Barangay Borol 1st': { top: '28%', left: '56%' }, 'Barangay Borol 2nd': { top: '34%', left: '51%' }, 'Barangay Dalig': { top: '44%', left: '58%' }, 'Barangay Longos': { top: '50%', left: '52%' }, 'Barangay Panginay': { top: '59%', left: '48%' }, 'Barangay Pulong Gubat': { top: '65%', left: '55%' }, 'Barangay San Juan': { top: '49%', left: '45%' }, 'Barangay Santol': { top: '32%', left: '62%' }, 'Barangay Wawa': { top: '42%', left: '48%' } }
+
 
 const Alerts_Management = () => {
   const navigate = useNavigate()
@@ -56,10 +60,11 @@ const transformAlert = (item) => {
     meta: formatAlertMeta(item.publishedAt || item.createdAt) + ' \u2022 ' + (Array.isArray(item.affectedAreas) && item.affectedAreas.length ? item.affectedAreas.join(', ') : 'All Barangays'),
   }
 }
-const { data: historyBackendData, request: saveAlert, refresh: refreshAlerts } = useDatabaseResource('alerts', initialHistory)
-const history = (Array.isArray(historyBackendData) ? historyBackendData : initialHistory).map(transformAlert)
+const { data: historyBackendData, request: saveAlert, refresh: refreshAlerts, loading, error } = useDatabaseResource('alerts', emptyHistory)
+const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyHistory).map(transformAlert)
   const [formNotice, setFormNotice] = useState('')
-  const [mapZoom, setMapZoom] = useState(155)
+  const [submitting, setSubmitting] = useState(false)
+  const targetRecords = useMemo(() => alertTargetRecords(form.targets), [form.targets])
   const updateField = (field, value) => { setForm((current) => updateAlertField(current, field, value)); setFormNotice('') }
   const toggleTarget = (target) => {
     updateField('targets', toggleAlertTarget(form.targets, target, barangays))
@@ -67,7 +72,8 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : initia
   const clearForm = () => { setForm(blankForm); setFormNotice('') }
    const sendAlert = async (event) => {
     event.preventDefault()
-    if (!form.alertType || !form.title || !form.message || !form.targets.length) { setFormNotice('Complete all required fields and select at least one target area.'); return }
+    if (submitting) return
+    if (!form.alertType || !form.title.trim() || !form.message.trim() || !form.targets.length) { setFormNotice('Complete all required fields and select at least one target area.'); return }
     const priorityFromSeverity = { Critical: 'Critical', Warning: 'High', Information: 'Normal' }
     const barangayIdMap = {
       'Barangay Borol 1st': 'barangay_borol_1st', 'Barangay Borol 2nd': 'barangay_borol_2nd', 'Barangay Dalig': 'barangay_dalig',
@@ -75,15 +81,21 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : initia
       'Barangay San Juan': 'barangay_san_juan', 'Barangay Santol': 'barangay_santol', 'Barangay Wawa': 'barangay_wawa',
     }
     const barangayIds = form.targets.length === barangays.length ? [] : form.targets.map((name) => barangayIdMap[name]).filter(Boolean)
+    setSubmitting(true)
+    try {
     await saveAlert('', {
       method: 'POST',
       body: { category: form.alertType, priority: priorityFromSeverity[form.severity] || 'Normal', title: form.title, message: form.message, barangayIds, publish: true },
     })
     await refreshAlerts()
     setForm(blankForm); setFormNotice('Alert sent successfully and added to outgoing alert history.')
+    } catch (error) { setFormNotice(error.message || 'Unable to send this alert. Please try again.') }
+    finally { setSubmitting(false) }
   }
 
   return <div className="alerts-page">
+    {error && <div role="alert" className="app-status-banner">{error.message} <button type="button" onClick={refreshAlerts}>Retry loading alerts</button></div>}
+    {loading && <div role="status" className="app-status-banner">Loading alert history…</div>}
     <aside className="sidebar">
       <div>
         <NavLink className="brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
@@ -108,12 +120,12 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : initia
             <label className="alert-field"><span>Severity Level <b>*</b></span><select value={form.severity} onChange={(event) => updateField('severity', event.target.value)}><option>Information</option><option>Warning</option><option>Critical</option></select></label>
             <label className="alert-field alert-message-field"><span>Alert Message <b>*</b></span><textarea value={form.message} onChange={(event) => updateField('message', event.target.value)} placeholder="Enter detailed alert message" /></label>
             <fieldset className="target-field"><legend>Target Areas <b>*</b></legend><div className="target-grid">{barangays.map((barangay) => <label className="target-option" key={barangay}><input type="checkbox" checked={form.targets.includes(barangay)} onChange={() => toggleTarget(barangay)} /><span>{barangay}</span></label>)}<label className="target-option target-all"><input type="checkbox" checked={form.targets.length === barangays.length} onChange={() => toggleTarget('all')} /><span>All Barangays</span></label></div></fieldset>
-            <div className="alert-form-actions"><button type="submit" className="send-alert-button"><span aria-hidden="true">➤</span>Send Alert</button><button type="button" className="clear-alert-button" onClick={clearForm}>Clear Form</button>{formNotice && <p className={formNotice.startsWith('Alert sent') ? 'form-notice success' : 'form-notice'} role="status">{formNotice}</p>}</div>
+            <div className="alert-form-actions"><button type="submit" className="send-alert-button" disabled={submitting} aria-busy={submitting}><span aria-hidden="true">➤</span>{submitting ? 'Sending…' : 'Send Alert'}</button><button type="button" className="clear-alert-button" disabled={submitting} onClick={clearForm}>Clear Form</button>{formNotice && <p className={formNotice.startsWith('Alert sent') ? 'form-notice success' : 'form-notice'} role="status">{formNotice}</p>}</div>
           </form>
           <section className="alert-history-card"><h2><span aria-hidden="true">↻</span>Outgoing Alert History</h2><div className="alert-history-list">{history.map((alert, index) => <article className={'history-alert ' + alert.severity.toLowerCase()} key={alert.title + index}><div className="history-heading"><h3>{alert.title}</h3><em>{alert.type}</em><strong>{alert.severity === 'Information' ? 'INFO' : alert.severity.toUpperCase()}</strong></div><p>{alert.message}</p><small>{alert.meta}</small></article>)}</div></section>
         </div>
         <aside className="alerts-right-column">
-          <section className="alerts-side-card map-card"><h2><img src={marker} alt="" />Balagtas Map</h2><div className="balagtas-map" style={{ backgroundSize: mapZoom + '% auto' }} role="img" aria-label="Map of Balagtas with selected target areas"><div className="map-controls"><button type="button" onClick={() => setMapZoom((zoom) => Math.min(zoom + 15, 220))} aria-label="Zoom in">+</button><button type="button" onClick={() => setMapZoom((zoom) => Math.max(zoom - 15, 120))} aria-label="Zoom out">−</button></div>{form.targets.map((target) => <i className="alerts-map-pin" key={target} style={mapMarkerPositions[target]} title={target} />)}<small>Leaflet | © OpenStreetMap contributors</small></div></section>
+          <section className="alerts-side-card map-card"><h2><img src={marker} alt="" />Balagtas Map</h2><div style={{height: 380}}><LiveMap records={targetRecords} onSelect={toggleTarget} /></div><p className="data-status">{form.targets.length} of {barangays.length} target areas selected. Click a marker or checkbox to select an area.</p><small>Markers show approximate barangay locations from the mobile app, not boundaries or flood conditions. Blue markers are selected.</small></section>
           <section className="alerts-side-card protocol-card"><h2><img src={warning} alt="" />Protocol Requirements</h2><ol>{protocol.map((item) => <li key={item}>{item}</li>)}</ol><div className="protocol-reminder"><span aria-hidden="true">ⓘ</span><div><b>Important Reminder</b><p>Always verify information before sending alerts. False alarms may reduce trust in the system.</p></div></div></section>
         </aside>
       </section>

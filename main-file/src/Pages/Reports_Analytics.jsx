@@ -111,7 +111,7 @@ const { metrics, barangays, roads, verification, resolution } = analyticsData
         <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='Admin User' className='ra-avatar' /><span className='ra-user'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
       </div>
     </header>
-    <main className='ra-main'>
+    <main className='ra-main'><p className='data-status'>This restored analytics layout contains sample charts and response times; they are not live measurements.</p>
       <section className='ra-titlebar'>
         <div><h1>Reports &amp; Analytics</h1><p>Balagtas, Bulacan — June 2026</p></div>
         <div className='ra-title-actions'><button type='button' className='ra-csv'><Download />Export CSV</button><button type='button' className='ra-pdf'><Download />Export PDF</button></div>

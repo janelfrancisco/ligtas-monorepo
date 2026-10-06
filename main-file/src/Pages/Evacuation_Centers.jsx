@@ -1,5 +1,7 @@
+import LiveMap from '../Components/LiveMap.jsx'
+import { monitoringRecords, centerStatus } from '../data/monitoring.js'
 // Evacuation Centers static desktop layout.
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
 import '../Components/Evacuation_Centers.css'
@@ -29,33 +31,31 @@ import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
 const menu = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
-const summary = [['Total Centers', '6', 'blue'], ['Available', '4', 'green'], ['Nearly Full', '1', 'yellow'], ['Full', '1', 'red']]
-const centers = [
-  ['Balagtas Municipal Gymnasium', 'Barangay San Juan, Balagtas', 500, 214, 'AVAILABLE', 'available', ['Medical Aid', 'Food Services', 'Restrooms', 'Generator']],
-  ['Balagtas Central School', 'Barangay Wawa, Balagtas', 300, 245, 'NEARLY FULL', 'nearly-full', ['Medical Aid', 'Food Services', 'Restrooms']],
-  ['Center Placeholder 03', 'Barangay Balagtas, Balagtas', 250, 0, 'AVAILABLE', 'available', ['Medical Aid', 'Restrooms']],
-  ['Center Placeholder 04', 'Barangay Balagtas, Balagtas', 180, 0, 'AVAILABLE', 'available', ['Food Services', 'Generator']],
-  ['Center Placeholder 05', 'Barangay Balagtas, Balagtas', 200, 0, 'AVAILABLE', 'available', ['Restrooms']],
-  ['Center Placeholder 06', 'Barangay Balagtas, Balagtas', 150, 150, 'FULL', 'full', ['Food Services', 'Restrooms']],
-]
+const centers = []
 
 const Evacuation_Centers = () => {
   const navigate = useNavigate()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [selectedCenter, setSelectedCenter] = useState(null)
-  const { data: centerBackendData, request: saveCenter, refresh: refreshCenters } = useDatabaseResource('evacuation-centers', centers)
+  const { data: centerBackendData, request: saveCenter, refresh: refreshCenters, loading, error } = useDatabaseResource('evacuation-centers', centers)
 
   const transformCenter = (item) => {
     if (Array.isArray(item)) return item
     const capacity = Number(item.capacity ?? item.maxCapacity ?? 0)
     const occupancy = Number(item.currentOccupancy ?? item.occupied ?? 0)
     const percent = capacity ? Math.round((occupancy / capacity) * 100) : 0
-    const status = percent >= 100 ? 'FULL' : percent >= 80 ? 'NEARLY FULL' : 'AVAILABLE'
-    const tone = percent >= 100 ? 'full' : percent >= 80 ? 'nearly-full' : 'available'
-    return [item.name || 'Unnamed center', item.locationText || item.address || 'Not specified', capacity, occupancy, status, tone, Array.isArray(item.facilities) ? item.facilities : []]
+    const status = centerStatus(item)
+    const tone = status === 'AVAILABLE' ? 'available' : status === 'NEARLY FULL' ? 'nearly-full' : 'full'
+    return [item.name || 'Unnamed center', item.locationText || item.address || 'Not specified', capacity, occupancy, status, tone, Array.isArray(item.facilities) ? item.facilities : [], {person: item.contactPerson || 'Not recorded', phone: item.contactNumber || 'Not recorded'}]
   }
-  const centerDirectory = (Array.isArray(centerBackendData) ? centerBackendData : centers).map(transformCenter)
+  const allCenters = (Array.isArray(centerBackendData) ? centerBackendData : centers).map(transformCenter)
+
+  const [query, setQuery] = useState('')
+  const [selectedMapId, setSelectedMapId] = useState(null)
+  const centerDirectory = allCenters.filter(row => (row[0] + ' ' + row[1]).toLowerCase().includes(query.trim().toLowerCase()))
+  const mapRecords = useMemo(() => monitoringRecords({evacuationCenters: centerBackendData}).filter(item => (item.title + ' ' + item.description).toLowerCase().includes(query.trim().toLowerCase())), [centerBackendData, query])
+  const summary = [['Total Centers', allCenters.length, 'blue'], ['Available', allCenters.filter(row => row[4] === 'AVAILABLE').length, 'green'], ['Nearly Full', allCenters.filter(row => row[4] === 'NEARLY FULL').length, 'yellow'], ['Full / Closed', allCenters.filter(row => ['FULL','CLOSED'].includes(row[4])).length, 'red']]
 
   const barangayIdFromLocation = (location) => {
     const map = {
@@ -65,14 +65,15 @@ const Evacuation_Centers = () => {
     }
     const lower = String(location || '').toLowerCase()
     const match = Object.keys(map).find((key) => lower.includes(key))
-    return match ? map[match] : 'barangay_borol_1st'
+    if (!match) throw new Error('Include a recognized Balagtas barangay in the location.');
+    return map[match]
   }
 
   const registerCenter = async (values) => {
     const capacity = Number(values.capacity)
     await saveCenter('', {
       method: 'POST',
-      body: { name: values.centerName, barangayId: barangayIdFromLocation(values.location), address: values.location, capacity },
+      body: { name: values.centerName, barangayId: barangayIdFromLocation(values.location), address: values.location, capacity, latitude: values.latitude === '' ? null : Number(values.latitude), longitude: values.longitude === '' ? null : Number(values.longitude), facilities: values.facilities, contactPerson: values.contactPerson, contactNumber: values.contactNumber, occupied: Number(values.occupancy) },
     })
     await refreshCenters()
   }
@@ -87,30 +88,31 @@ const Evacuation_Centers = () => {
       <div className="sidebar-footer"><NavLink to="/Support"><img src={help} alt="" />Support</NavLink><NavLink to="/Settings"><img src={settings} alt="" />Settings</NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" />Logout</button></div>
     </aside>
     <header className="header">
-      <label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
+      <label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search shelters..." value={query} onChange={e => setQuery(e.target.value)} /></label>
       <div className="header-right"><button className={`emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} type="button" onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button><Notification><button className="notification" type="button" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img className="avatar" src={user} alt="Admin User" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
     </header>
     <main className="ec-main">
       <section className="ec-title"><div><h1>Evacuation Center Management</h1><p>Monitor and manage evacuation centers across Balagtas</p></div><button className="ec-register-button" type="button" onClick={() => setIsRegisterOpen(true)}><span>+</span> Register New Center</button></section>
       <section className="ec-summary">{summary.map(([label, value, tone]) => <article className={tone} key={label}><span><img src={apartment} alt="" /></span><p>{label}</p><strong>{value}</strong></article>)}</section>
+      {error && <p role="alert" className="data-error">{error.message}</p>}<div className="data-toolbar"><input aria-label="Search shelters" placeholder="Search name or location" value={query} onChange={e => setQuery(e.target.value)} /><button onClick={refreshCenters} disabled={loading}>{loading ? 'Loading…' : 'Refresh centers'}</button></div>
       <section className="ec-layout">
         <section className="ec-directory">
           <header>Shelter Directory</header>
-          <div>{centerDirectory.map(([name, location, capacity, occupancy, status, tone, services], index) => {
+          <div>{!centerDirectory.length && <p className="data-status">No centers match your search.</p>}{centerDirectory.map(([name, location, capacity, occupancy, status, tone, services, contact], index) => {
             const percent = getOccupancyPercentage(occupancy, capacity)
             return (
               <article key={name + '-' + index}>
                 <div className="ec-center-head"><div><h2>{name}</h2><p><img src={marker} alt="" />{location}</p></div><b className={tone}>{status}</b></div>
-                <div className="ec-metrics"><span><small>Capacity</small><b>{capacity}</b></span><span><small>Current Occupancy</small><b>{occupancy}</b></span><span><small>Available Space</small><b>{capacity - occupancy}</b></span></div>
+                <div className="ec-metrics"><span><small>Capacity</small><b>{capacity}</b></span><span><small>Current Occupancy</small><b>{occupancy}</b></span><span><small>Available Space</small><b>{status === 'CLOSED' ? 0 : Math.max(0, capacity - occupancy)}</b></span></div>
                 <div className="ec-bar"><p><small>Occupancy</small><small>{percent}%</small></p><i><i className={tone} style={{ width: percent + '%' }} /></i></div>
-                <footer><div>{services.map((service, serviceIndex) => <span key={service + serviceIndex}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter([name, location, capacity, occupancy, status, tone, services])}><img src={eyePrivate} alt="" />View Details</button></footer>
+                <footer><div>{services.map((service, serviceIndex) => <span key={service + serviceIndex}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter([name, location, capacity, occupancy, status, tone, services, contact])}><img src={eyePrivate} alt="" />View Details</button></footer>
               </article>
             )
           })}</div>
         </section>
         <aside className="ec-right">
-          <section className="ec-locations"><h2><img src={marker} alt="" />Center Locations</h2><div className="ec-map"><b><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">-</button></b>{[[60,18], [68,33], [51,43], [39,67], [57,70], [62,74], [46,81], [75,60], [55,55]].map(([left, top], index) => <i className={index === 1 ? 'yellow' : index === 5 ? 'red' : ''} style={{ left: left + '%', top: top + '%' }} key={index} />)}<small>Leaflet | OpenStreetMap contributors</small></div></section>
-          <section className="ec-total"><h2><img src={users} alt="" />Total Evacuees</h2><strong>793</strong><p>out of 1580 total capacity</p></section>
+          <section className="ec-locations"><h2><img src={marker} alt="" />Center Locations</h2><div style={{height: 380}}><LiveMap records={mapRecords} selectedId={selectedMapId} onSelect={setSelectedMapId} /></div><p className="data-status">{mapRecords.filter(item => !item.position).length} centers have no recorded coordinates.</p></section>
+          <section className="ec-total"><h2><img src={users} alt="" />Total Evacuees</h2><strong>{allCenters.reduce((sum, row) => sum + row[3], 0)}</strong><p>out of {allCenters.reduce((sum, row) => sum + row[2], 0)} total capacity</p></section>
         </aside>
       </section>
     </main>

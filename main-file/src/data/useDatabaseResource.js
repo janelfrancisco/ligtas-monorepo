@@ -18,6 +18,7 @@ export function useDatabaseResource(path, placeholder) {
   const refresh = useCallback(async () => {
     if (!isDatabaseConfigured) {
       setLoading(false);
+      setError(new Error('Backend is not configured. Set REACT_APP_API_URL and restart the website.'));
       return initialValue;
     }
     controllerRef.current?.abort();
@@ -27,10 +28,10 @@ export function useDatabaseResource(path, placeholder) {
     try {
       const nextData = await apiRequest(path, { signal: controller.signal });
       if (!controller.signal.aborted && nextData !== null && nextData !== undefined) setData(nextData);
-      setError(null);
+      if (!controller.signal.aborted) setError(null);
       return nextData;
     } catch (requestError) {
-      if (requestError.name !== 'AbortError') setError(requestError);
+      if (!controller.signal.aborted && requestError.name !== 'AbortError') setError(requestError);
       return initialValue;
     } finally {
       if (!controller.signal.aborted) setLoading(false);
@@ -43,7 +44,7 @@ export function useDatabaseResource(path, placeholder) {
   }, [refresh]);
 
   const request = useCallback(async (suffix = '', options = {}) => {
-    if (!isDatabaseConfigured) return options.body ?? null;
+    if (!isDatabaseConfigured) throw new Error('Backend is not configured. Changes cannot be saved.');
     try {
       const result = await apiRequest(`${path}${suffix}`, options);
       setError(null);

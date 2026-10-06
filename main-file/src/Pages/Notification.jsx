@@ -1,62 +1,43 @@
-import { cloneElement, useEffect, useRef, useState } from 'react'
+import { Children, cloneElement, useEffect, useRef, useState } from 'react'
 import '../Components/Notification.css'
-import Notification_Window from './Notification_Window.jsx'
+import NotificationWindow from './Notification_Window.jsx'
 import { isEscapeKey, isOutsideElement } from '../Functions/Notification.js'
-import { useDatabaseResource } from '../data/useDatabaseResource.js'
-
-const notificationPreview = [
-  ['New Flood Report', 'Juan Dela Cruz submitted a critical flood report', '5 minutes ago', true],
-  ['Alert Sent Successfully', 'Critical flood warning sent to 1,240 residents', '30 minutes ago', true],
-  ['Evacuation Center Full', 'Longos Barangay Hall has reached maximum capacity', '1 hour ago', false],
-  ['Water Level Rising', 'Barangay San Juan water level at 4.2m', '2 hours ago', false],
-]
+import { useNotificationInbox } from '../data/useNotificationInbox.js'
 
 export default function Notification({ children }) {
- const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(false)
   const [isWindowOpen, setIsWindowOpen] = useState(false)
- const rootRef = useRef(null)
- const { data: notifications } = useDatabaseResource('notifications/preview', notificationPreview)
- const unreadCount = notifications.filter(([, , , isUnread]) => isUnread).length
-
+  const rootRef = useRef(null)
+  const inbox = useNotificationInbox()
+  const { notifications, unreadCount, loading, error, refresh } = inbox
   useEffect(() => {
-    if (!isOpen) return undefined
-
-    const closeOnOutsideInteraction = event => {
-      if (isOutsideElement(rootRef.current, event.target)) setIsOpen(false)
-    }
-    const closeOnEscape = event => {
-      if (isEscapeKey(event)) setIsOpen(false)
-    }
-
-    document.addEventListener('mousedown', closeOnOutsideInteraction)
-    document.addEventListener('keydown', closeOnEscape)
-    return () => {
-      document.removeEventListener('mousedown', closeOnOutsideInteraction)
-      document.removeEventListener('keydown', closeOnEscape)
-    }
-  }, [isOpen])
-
+    if (!isOpen) return
+    const outside = event => { if (isOutsideElement(rootRef.current,event.target)) setIsOpen(false) }
+    const escape = event => { if (isEscapeKey(event)) setIsOpen(false) }
+    document.addEventListener('mousedown',outside)
+    document.addEventListener('keydown',escape)
+    return () => { document.removeEventListener('mousedown',outside);document.removeEventListener('keydown',escape) }
+  },[isOpen])
+  const label = unreadCount === null ? (error ? 'Notifications unavailable' : 'Loading notifications') : `${unreadCount} unread notifications`
+  // Replace the legacy hard-coded badge in every page header while retaining its icon.
+  const icon = Children.toArray(children.props.children).filter(child => child.type !== 'i' && child.type !== 'b')
   const trigger = cloneElement(children, {
-    onClick: event => {
-      children.props.onClick?.(event)
-      if (!event.defaultPrevented) setIsOpen(open => !open)
-    },
-    'aria-haspopup': 'dialog',
-    'aria-expanded': isOpen,
-  })
-
+    onClick:event => { children.props.onClick?.(event); if (!event.defaultPrevented) {setIsOpen(open => !open); if (!isOpen) refresh()} },
+    'aria-label':label, 'aria-haspopup':'dialog', 'aria-expanded':isOpen,
+  }, ...icon, unreadCount > 0 ? <span key="badge" className="notification-unread-badge" aria-hidden="true">{unreadCount > 99 ? '99+' : unreadCount}</span> : null,
+    error ? <span key="error" className="notification-unavailable" aria-hidden="true">!</span> : null)
   return <div className="notification-overlay" ref={rootRef}>
     {trigger}
-    {isOpen && <section className="notification-overlay__panel" aria-label="Notifications">
-      <header className="notification-overlay__heading"><b>Notifications</b><span>{unreadCount} unread</span></header>
+    {isOpen && <section className="notification-overlay__panel" role="dialog" aria-label="Notifications">
+      <header className="notification-overlay__heading"><b>Notifications</b><span>{unreadCount === null ? 'Count unavailable' : `${unreadCount} unread`}</span></header>
+      {loading && <p role="status">Updating notifications…</p>}
+      {error && <p role="alert">Could not load notifications. <button onClick={refresh}>Retry</button></p>}
       <div className="notification-overlay__list">
-        {notifications.map(([title, description, time, isUnread]) => <article className={isUnread ? 'unread' : ''} key={title}>
-          <i aria-hidden="true" />
-          <div><b>{title}</b><p>{description}</p><small>{time}</small></div>
-        </article>)}
+        {!loading && !error && !notifications.length && <p className="notification-empty">No notifications for your account.</p>}
+        {notifications.slice(0,4).map(item => <article className={item.unread ? 'unread' : ''} key={item.id}><i aria-hidden="true"/><div><b>{item.title}</b><p>{item.description}</p><small>{item.time}</small></div></article>)}
       </div>
-      <button type="button" className="notification-overlay__all" onClick={() => { setIsOpen(false); setIsWindowOpen(true) }}>View all notifications</button>
+      <button type="button" className="notification-overlay__all" onClick={() => {setIsOpen(false);setIsWindowOpen(true);refresh()}}>View all notifications</button>
     </section>}
-    {isWindowOpen && <Notification_Window onClose={() => setIsWindowOpen(false)} />}
+    {isWindowOpen && <NotificationWindow inbox={inbox} onClose={() => setIsWindowOpen(false)} />}
   </div>
 }

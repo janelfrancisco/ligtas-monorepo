@@ -29,6 +29,7 @@ const facilityOptions = ['Medical Aid', 'Food Services', 'Restrooms', 'Generator
 
 const Register_Centers = ({ onClose, onSubmit }) => {
   const [values, setValues] = useState({
+    latitude: '', longitude: '',
     centerName: '',
     location: '',
     capacity: '',
@@ -38,6 +39,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
     facilities: [],
   });
   const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -80,8 +82,10 @@ const Register_Centers = ({ onClose, onSubmit }) => {
       return;
     }
 
-    await onSubmit?.(values);
-    onClose();
+    setSaving(true);
+    try { await onSubmit?.(values); onClose(); }
+    catch (error) { setErrors({submit: error.message}); }
+    finally { setSaving(false); }
   };
 
   const closeFromBackdrop = (event) => {
@@ -120,7 +124,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
           <button type="button" className="register-centers-close" onClick={onClose} aria-label="Close register new center form">×</button>
         </header>
 
-        <form className="register-centers-form" onSubmit={handleSubmit} noValidate>
+        {errors.submit && <p role="alert" className="data-error">{errors.submit}</p>}<form className="register-centers-form" onSubmit={handleSubmit} noValidate><fieldset><legend>Map coordinates (optional; enter both)</legend><label>Latitude<input type="number" step="any" min="-90" max="90" value={values.latitude} onChange={e => updateValue('latitude', e.target.value)} /></label><label>Longitude<input type="number" step="any" min="-180" max="180" value={values.longitude} onChange={e => updateValue('longitude', e.target.value)} /></label>{errors.coordinates && <p role="alert">{errors.coordinates}</p>}</fieldset>
           {renderField({ field: 'centerName', label: 'CENTER NAME', icon: 'building', placeholder: 'e.g. Balagtas Municipal Gymnasium' })}
           {renderField({ field: 'location', label: 'LOCATION', icon: 'pin', placeholder: 'e.g. Barangay San Juan, Balagtas' })}
 
@@ -151,7 +155,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
             </div>
           </fieldset>
 
-          <button className="register-centers-submit" type="submit">Register Center</button>
+          <button className="register-centers-submit" type="submit" disabled={saving}>Register Center</button>
         </form>
       </section>
     </div>

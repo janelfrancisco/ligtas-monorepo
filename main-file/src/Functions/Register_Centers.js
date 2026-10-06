@@ -22,6 +22,11 @@ export const validateCenter = (values) => {
   if (!values.capacity || Number(values.capacity) <= 0) errors.capacity = 'Enter a valid capacity.';
   if (!values.contactPerson.trim()) errors.contactPerson = 'Contact person is required.';
   if (!values.contactNumber.trim()) errors.contactNumber = 'Contact number is required.';
+  const hasLat = values.latitude !== undefined && values.latitude !== '';
+  const hasLng = values.longitude !== undefined && values.longitude !== '';
+  if (hasLat !== hasLng || (hasLat && (!Number.isFinite(Number(values.latitude)) || Math.abs(Number(values.latitude)) > 90 || !Number.isFinite(Number(values.longitude)) || Math.abs(Number(values.longitude)) > 180))) errors.coordinates = 'Enter a valid latitude and longitude together.';
+  if (!Number.isInteger(Number(values.capacity))) errors.capacity = 'Capacity must be a whole number.';
+  if (!Number.isInteger(Number(values.occupancy)) || Number(values.occupancy) < 0 || Number(values.occupancy) > Number(values.capacity)) errors.occupancy = 'Occupancy must be between zero and capacity.';
   return errors;
 };
 

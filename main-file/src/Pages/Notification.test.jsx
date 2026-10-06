@@ -1,0 +1,39 @@
+import React from 'react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import Notification from './Notification';
+import { apiRequest } from '../api/client';
+import { alertTargetRecords } from '../data/alertTargets';
+import { toggleAlertTarget } from '../Functions/Alerts_Management';
+jest.mock('../api/client',()=>({apiRequest:jest.fn()}));
+beforeEach(()=>apiRequest.mockReset());
+
+test('bell replaces the fixed badge with the total inbox count and read actions refresh it',async()=>{
+  apiRequest.mockResolvedValue({items:[{id:'n1',title:'Real report',body:'Message',kind:'report',read:false}],unreadCount:12});
+  render(<Notification><button><img alt=""/><i>2</i></button></Notification>);
+  const bell=await screen.findByRole('button',{name:'12 unread notifications'});
+  expect(screen.queryByText('2')).toBeNull();
+  fireEvent.click(bell);
+  expect(await screen.findByText('Message')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button',{name:'View all notifications'}));
+  await screen.findByRole('dialog',{name:'All notifications'});
+  apiRequest.mockImplementation(path=>Promise.resolve(path==='notifications/inbox' ? {items:[],unreadCount:0} : {updated:12}));
+  fireEvent.click(screen.getByRole('button',{name:/Mark all read/}));
+  await screen.findByRole('button',{name:'0 unread notifications'});
+  expect(apiRequest).toHaveBeenCalledWith('notifications/read-all',{method:'PATCH'});
+  expect(screen.queryByText('12')).toBeNull();
+});
+test('a failed inbox read is unavailable rather than a false zero or sample notification',async()=>{
+  apiRequest.mockRejectedValue(new Error('Offline'));
+  render(<Notification><button><i>2</i></button></Notification>);
+  const bell=await screen.findByRole('button',{name:'Notifications unavailable'});
+  fireEvent.click(bell);
+  await waitFor(()=>expect(screen.getByRole('alert').textContent).toContain('Could not load'));
+  expect(screen.queryByText('No notifications for your account.')).toBeNull();
+});
+test('map target points and checkboxes share the same selected names, including select all and clear',()=>{
+  const names=alertTargetRecords([]).map(item=>item.id);
+  const selected=toggleAlertTarget([],names[0],names);
+  expect(alertTargetRecords(selected).filter(item=>item.selected)).toHaveLength(1);
+  expect(alertTargetRecords(toggleAlertTarget(selected,'all',names)).every(item=>item.selected)).toBe(true);
+  expect(alertTargetRecords([]).some(item=>item.selected)).toBe(false);
+});

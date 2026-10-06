@@ -1,3 +1,6 @@
+import { timestamp } from '../data/monitoring.js'
+import { sortRows, downloadCsv } from '../data/table.js'
+import '../Components/FunctionalData.css'
 import React, { useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
@@ -25,25 +28,7 @@ import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
 const nav = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [documentIcon, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const PAGE_SIZE = 10
-const placeholderLogs = [
-  ['Jun 2, 2026 - 12:00 PM', 'Admin User', 'Admin', 'Alert', 'Sent Critical Alert', 'Sent flood warning to Barangay San Juan - 1,240 recipients', '192.168.1.1'],
-  ['Jun 2, 2026 - 11:30 AM', 'Admin User', 'Admin', 'Report', 'Approved Report', 'Approved flood report RPT-2026-002 submitted by Maria Santos', '192.168.1.1'],
-  ['Jun 2, 2026 - 11:00 AM', 'Pedro Reyes', 'Responder', 'Evacuation', 'Updated Evacuation Center', 'Updated occupancy for Balagtas Municipal Gymnasium to 214/500', '192.168.1.45'],
-  ['Jun 2, 2026 - 10:00 AM', 'Admin User', 'Admin', 'Evacuation', 'Registered Evacuation Center', 'Registered Borol 1st Covered Court as an evacuation center', '192.168.1.1'],
-  ['Jun 2, 2026 - 09:30 AM', 'Juan Dela Cruz', 'Resident', 'Report', 'Submitted Flood Report', 'Submitted flood report RPT-2026-001 for Barangay San Juan, 1.5m depth', '192.168.1.23'],
-  ['Jun 2, 2026 - 09:00 AM', 'Admin User', 'Admin', 'Alert', 'Sent Road Closure Alert', 'Sent road closure alert for Balagtas-Guiguinto Road to all barangays', '192.168.1.1'],
-  ['Jun 2, 2026 - 08:45 AM', 'Lita Reyes', 'Responder', 'Map', 'Updated Map Pin', 'Marked Panginay-Wawa Road as flooded on the monitoring map', '192.168.1.78'],
-  ['Jun 2, 2026 - 08:30 AM', 'Maria Santos', 'Resident', 'Report', 'Submitted Road Report', 'Submitted road condition report RD-2026-002 for Barangay Wawa Highway', '192.168.1.55']
-]
-placeholderLogs.push(
-  ['Jun 2, 2026 - 08:00 AM', 'Admin User', 'Admin', 'User', 'Added New User', 'Added Lita Reyes as a Responder for Barangay Borol 1st', '192.168.1.1'],
-  ['Jun 1, 2026 - 05:15 PM', 'Pedro Reyes', 'Responder', 'Report', 'Denied Report', 'Denied report RPT-2026-004 - flagged as false alarm', '192.168.1.45'],
-  ['Jun 1, 2026 - 04:00 PM', 'Admin User', 'Admin', 'Alert', 'Sent Weather Advisory', 'Sent weather advisory to all barangays - heavy rainfall forecast', '192.168.1.1'],
-  ['Jun 1, 2026 - 03:30 PM', 'Lita Reyes', 'Responder', 'Map', 'Updated Map Pin', 'Marked Wawa Bridge as closed on the monitoring map', '192.168.1.78'],
-  ['Jun 1, 2026 - 03:00 PM', 'Admin User', 'Admin', 'User', 'Updated User Role', 'Updated Pedro Reyes to Responder for Emergency Response Team', '192.168.1.1'],
-  ['Jun 1, 2026 - 02:30 PM', 'Admin User', 'Admin', 'Evacuation', 'Updated Evacuation Center', 'Updated Municipal Covered Court capacity to 500 persons', '192.168.1.1'],
-  ['Jun 1, 2026 - 01:45 PM', 'Admin User', 'Admin', 'System', 'Logged In', 'System administrator signed in from Municipal Hall', '192.168.1.1']
-)
+const placeholderLogs = []
 const Glyph = ({ type = 'Report' }) => {
   const shapes = {
     search: <><circle cx='10.5' cy='10.5' r='5.5' /><path d='m15 15 4 4' /></>,
@@ -59,6 +44,22 @@ const Glyph = ({ type = 'Report' }) => {
   return <svg viewBox='0 0 24 24' aria-hidden='true'>{shapes[type] || <><path d='M7 4.5h7l3 3V19H7Z' /><path d='M14 4.5v3h3M10 11h4m-4 3h4' /></>}</svg>
 }
 
+const detailLabel = key => String(key).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/^./, letter => letter.toUpperCase())
+const detailValue = value => {
+  if (value === null || value === undefined || value === '') return 'Not recorded'
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (Array.isArray(value)) return value.length ? value.map(detailValue).join(', ') : 'None'
+  if (typeof value === 'object') return Object.entries(value).map(([key, entry]) => detailLabel(key) + ': ' + detailValue(entry)).join(' · ')
+  return String(value).replace(/^(LGU_ADMIN|BARANGAY_OFFICIAL|RESIDENT)$/, role => ({ LGU_ADMIN: 'LGU admin', BARANGAY_OFFICIAL: 'Barangay official', RESIDENT: 'Resident' }[role]))
+}
+function AuditDetails({ value }) {
+  let parsed = value
+  try { parsed = JSON.parse(value) } catch { /* Older records may contain plain text. */ }
+  const entries = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? Object.entries(parsed) : []
+  if (!entries.length) return <span className='al-detail-preview'>{value ? detailValue(parsed) : 'No additional details'}</span>
+  return <details className='al-record-details'><summary><span className='al-detail-preview'>{entries.slice(0, 2).map(([key, entry]) => detailLabel(key) + ': ' + detailValue(entry)).join(' · ')}</span><span className='al-details-link'>View details</span></summary><dl>{entries.map(([key, entry]) => <div key={key}><dt>{detailLabel(key)}</dt><dd>{detailValue(entry)}</dd></div>)}</dl></details>
+}
+
 export default function Audit_Logs() {
   const navigate = useNavigate()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
@@ -67,11 +68,7 @@ export default function Audit_Logs() {
   const [role, setRole] = useState('All Roles')
   const [page, setPage] = useState(1)
   const categoryFromTargetType = { report: 'Report', alert: 'Alert', user: 'User', accessRequest: 'User', evacuationCenter: 'Evacuation' }
-const formatLogTime = (value) => {
-  const seconds = value?._seconds ?? value?.seconds
-  if (seconds) return new Date(seconds * 1000).toLocaleString()
-  return 'Recently'
-}
+const formatLogTime = timestamp
 const formatActionLabel = (action) => String(action || '').split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
 const roleFromBackendLog = { LGU_ADMIN: 'Admin', BARANGAY_OFFICIAL: 'Responder', RESIDENT: 'Resident' }
 const transformLog = (item) => {
@@ -79,27 +76,21 @@ const transformLog = (item) => {
   return [
     formatLogTime(item.timestamp),
     item.actorName || 'Unknown',
-    roleFromBackendLog[item.actorRole] || 'Admin',
+    roleFromBackendLog[item.actorRole] || 'Unknown',
     categoryFromTargetType[item.targetType] || 'System',
     formatActionLabel(item.action),
     item.details ? JSON.stringify(item.details) : '',
     'N/A',
   ]
 }
-const { data: logsBackendData } = useDatabaseResource('audit-logs', placeholderLogs)
+const { data: logsBackendData, loading, error, refresh } = useDatabaseResource('audit-logs', placeholderLogs)
 const logs = (Array.isArray(logsBackendData) ? logsBackendData : placeholderLogs).map(transformLog)
-  const rows = filterAuditLogs(logs, query, category, role)
+  const [sort, setSort] = useState({column: -1, direction: 'asc'})
+  const filtered = filterAuditLogs(logs, query, category, role)
+  const rows = sort.column < 0 ? filtered : sortRows(filtered, sort.column, sort.direction)
+  const sortBy = column => { setSort(current => ({column, direction: current.column === column && current.direction === 'asc' ? 'desc' : 'asc'})); setPage(1) }
   const { totalPages, currentPage, firstItem, pageItems: pageLogs, showPagination } = paginateItems(rows, page, PAGE_SIZE)
-  const exportCsv = () => {
-    const headings = ['Timestamp', 'User', 'Role', 'Category', 'Action', 'Details', 'IP Address']
-    const csv = [headings, ...rows].map(row => row.join(',')).join(String.fromCharCode(10))
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'audit-logs.csv'
-    link.click()
-    URL.revokeObjectURL(url)
-  }
+  const exportCsv = () => downloadCsv('audit-logs.csv', [['Timestamp', 'User', 'Role', 'Category', 'Action', 'Details', 'IP Address'], ...rows])
   return <div className='audit-logs-page'>
     <aside className='sidebar'>
       <div>
@@ -113,7 +104,7 @@ const logs = (Array.isArray(logsBackendData) ? logsBackendData : placeholderLogs
       </div>
     </aside>
     <header className='header'>
-      <label className='search-bar'><img src={search} alt='' /><input type='search' placeholder='Search reports, alerts, users, locations...' /></label>
+      <label className='search-bar'><img src={search} alt='' /><input type='search' placeholder='Search audit logs...' value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></label>
       <div className='header-right'>
         <button className={`emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} type='button' onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
         <Notification><button className='notification' type='button'><img src={bell} alt='' /><i>2</i></button></Notification>
@@ -122,15 +113,16 @@ const logs = (Array.isArray(logsBackendData) ? logsBackendData : placeholderLogs
     </header>
     <main className='al-main'>
     <section className='al-heading'>
-      <div><h1>Audit Logs</h1><p>Full activity trail for all users and system actions</p></div>
+      <div><h1>Audit Logs</h1><p>Latest 200 recorded actions. Search and export apply to the loaded records.</p></div>
       <button type='button' className='al-export' onClick={exportCsv}><Glyph type='download' />Export CSV</button>
     </section>
     <section className='al-summary'>
-      <article className='actions'><i><Glyph /></i><p>Total Actions</p><b>15</b></article>
-      <article className='admins'><i><Glyph type='User' /></i><p>Admin Actions</p><b>8</b></article>
-      <article className='alerts'><i><Glyph type='Alert' /></i><p>Alerts Sent</p><b>3</b></article>
-      <article className='reports'><i><Glyph type='System' /></i><p>Reports Actioned</p><b>5</b></article>
+      <article className='actions'><i><Glyph /></i><p>Total Actions</p><b>{logs.length}</b></article>
+      <article className='admins'><i><Glyph type='User' /></i><p>Admin Actions</p><b>{logs.filter(row => row[2] === 'Admin').length}</b></article>
+      <article className='alerts'><i><Glyph type='Alert' /></i><p>Alert Actions</p><b>{logs.filter(row => row[3] === 'Alert').length}</b></article>
+      <article className='reports'><i><Glyph type='System' /></i><p>Reports Actioned</p><b>{logs.filter(row => row[3] === 'Report').length}</b></article>
     </section>
+    {error && <p className="data-error" role="alert">{error.message}</p>}<div className="data-toolbar"><button onClick={refresh} disabled={loading}>{loading ? 'Loading…' : 'Refresh logs'}</button><button onClick={() => { setQuery(''); setCategory('All Categories'); setRole('All Roles'); setSort({column: -1, direction: 'asc'}); setPage(1) }}>Reset filters and sort</button></div>
     <section className='al-directory'>
       <div className='al-controls'>
         <label><Glyph type='search' /><input value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} placeholder='Search by user, action, or details...' /></label>
@@ -143,12 +135,12 @@ const logs = (Array.isArray(logsBackendData) ? logsBackendData : placeholderLogs
         </select>
       </div>
       <div className='al-scroll'><table>
-        <thead><tr><th>Timestamp</th><th>User</th><th>Category</th><th>Action</th><th>Details</th><th>IP Address</th></tr></thead>
-        <tbody>{pageLogs.map(([time, name, userRole, type, action, details, ip], index) => <tr key={time + action + index}>
-          <td>{time}</td>
+        <thead><tr><th>Timestamp</th>{[[1,'User'],[3,'Category'],[4,'Action'],[5,'Details']].map(([column,label]) => <th key={label} aria-sort={sort.column === column ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button className="sort-button" onClick={() => sortBy(column)}>{label} {sort.column === column ? (sort.direction === 'asc' ? '↑' : '↓') : '↕'}</button></th>)}</tr></thead>
+        <tbody>{pageLogs.map(([time, name, userRole, type, action, details], index) => <tr key={time + action + index}>
+          <td><span className='al-date'>{String(time).split(',')[0]}</span><span className='al-time'>{String(time).split(',').slice(1).join(',').trim()}</span></td>
           <td><div className='al-person'><b>{name}</b><em className={userRole.toLowerCase()}><Glyph type='person' />{userRole}</em></div></td>
           <td><span className={'al-category-chip ' + type.toLowerCase()}><Glyph type={type} />{type}</span></td>
-          <td className='al-action-cell'>{action}</td><td title={details}>{details}</td><td>{ip}</td>
+          <td className='al-action-cell'>{action}</td><td><AuditDetails value={details} /></td>
         </tr>)}</tbody>
       </table>{!rows.length && <p className='al-empty'>No audit logs match the selected filters.</p>}</div>
       <footer>

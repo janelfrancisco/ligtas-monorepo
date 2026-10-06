@@ -22,17 +22,22 @@ const Login = () => {
     const [requestAccessOpen, setRequestAccessOpen] = React.useState(false);
     const [formError, setFormError] = React.useState('');
     const navigate = useNavigate();
+    const [submitting, setSubmitting] = React.useState(false);
+    React.useEffect(() => { setAccessToken(null); }, []);
     const signIn = async (event) => {
         event.preventDefault();
+        if (submitting) return;
+        setSubmitting(true);
         setFormError('');
         try {
             const credentials = Object.fromEntries(new FormData(event.currentTarget));
             const session = await optionalDatabaseRequest(databasePaths.auth.login, { method: 'POST', body: credentials });
+            if (!session?.accessToken && !session?.token) throw new Error('The server did not return a valid session.');
             setAccessToken(session?.accessToken || session?.token);
             navigate('/Dashboard');
         } catch (error) {
             setFormError(error.message || 'Unable to sign in. Please try again.');
-        }
+        } finally { setSubmitting(false); }
     };
     const requestAccess = (request) => optionalDatabaseRequest(databasePaths.auth.accessRequests, { method: 'POST', body: request });
   return (
@@ -64,13 +69,13 @@ const Login = () => {
                        <div className="input-group">
                             <img src={id_badge} alt="ID Badge Icon" className="input-icon" />
                             <input type="text" id="identifier" 
-                            name="identifier" 
+                            name="identifier" autoComplete="username" 
                             placeholder="Enter your email" required />
                        </div>
                           <label htmlFor="password">SECURE KEY</label>
                           <div className="input-group"><img src={lock} alt="Lock" className="input-icon" />
                           <input type={getPasswordInputType(passwordVisible)} id="password" 
-                          name="password" 
+                          name="password" autoComplete="current-password" 
                           placeholder="Enter your password" required />
                           <img src={passwordVisible ? eye_visible : eye_private} 
                           alt="Toggle Password Visibility" 
@@ -78,8 +83,8 @@ const Login = () => {
                           onClick={() => setPasswordVisible(toggleBoolean)} />
                         </div>
                         <a href="/forgot-password" className="forgot">Forgot Password?</a>
-                        <button type="submit" className="login-button">
-                            LOGIN <img src={arrow_right} alt="Arrow Right Icon" className="arrow-icon" />
+                        <button type="submit" className="login-button" disabled={submitting} aria-busy={submitting}>
+                            {submitting ? 'SIGNING IN…' : 'LOGIN'} <img src={arrow_right} alt="Arrow Right Icon" className="arrow-icon" />
                         </button>
                         {formError && <p role="alert">{formError}</p>}
                     </form>

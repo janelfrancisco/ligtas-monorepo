@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import '../Components/Reports_Window.css'
 import { getVehicleSafety, isEscapeKey, splitReportMetric, toTitleCase } from '../Functions/Reports_Window.js'
 
@@ -18,9 +18,11 @@ const WindowIcon = ({ name }) => {
   return <svg viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg>
 }
 
-const attachmentSlots = [1, 2, 3]
+const attachmentSlots = []
 
 export default function Reports_Window({ report, onClose, onApprove, onDeny }) {
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
   const closeButtonRef = useRef(null)
   const metric = splitReportMetric(report.metric)
   const vehicleSafety = getVehicleSafety(report.metric)
@@ -28,7 +30,7 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny }) {
 
   useEffect(() => {
     const closeOnEscape = (event) => {
-      if (isEscapeKey(event)) onClose()
+      if (isEscapeKey(event) && !saving) onClose()
     }
     const previousBodyOverflow = document.body.style.overflow
     const previousDocumentOverflow = document.documentElement.style.overflow
@@ -42,27 +44,20 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny }) {
       document.documentElement.style.overflow = previousDocumentOverflow
       document.removeEventListener('keydown', closeOnEscape)
     }
-  }, [onClose])
+  }, [onClose, saving])
 
-  const approve = async () => {
-    await onApprove?.(report)
-    onClose()
-  }
-
-  const deny = async () => {
-    await onDeny?.(report)
-    onClose()
-  }
-
+  const perform = async callback => { setSaving(true); setError(null); try { await callback?.(report); onClose() } catch (error) { setError(error.message) } finally { setSaving(false) } }
+  const approve = () => perform(onApprove)
+  const deny = () => perform(onDeny)
   return (
     <div className="reports-window-backdrop">
       <section className="reports-window" role="dialog" aria-modal="true" aria-labelledby="reports-window-title">
         <header className="reports-window__header">
           <div className="reports-window__heading"><i><WindowIcon name="report" /></i><span><small>REPORT DETAILS</small><h2 id="reports-window-title">{report.id}</h2></span></div>
-          <div className="reports-window__header-actions"><b className={`reports-window__level ${report.level}`}>{toTitleCase(report.level)}</b><button ref={closeButtonRef} type="button" onClick={onClose} aria-label="Close report details"><WindowIcon name="close" /></button></div>
+          <div className="reports-window__header-actions"><b className={`reports-window__level ${report.level}`}>{toTitleCase(report.level)}</b><button ref={closeButtonRef} type="button" onClick={onClose} disabled={saving} aria-label="Close report details"><WindowIcon name="close" /></button></div>
         </header>
 
-        <main className="reports-window__body">
+        <main className="reports-window__body">{error && <p role="alert" className="data-error">{error}</p>}
           <section className="reports-window__attachments" aria-label="Attached photos">
             <h3>ATTACHED PHOTOS <span>({attachments.length})</span></h3>
             <div>{attachments.map((attachment, index) => <div className="reports-window__attachment" key={attachment.id || attachment.url || index} aria-label={`Photo attachment ${index + 1}`}>{attachment.url ? <img src={attachment.url} alt={`Report attachment ${index + 1}`} /> : <WindowIcon name="image" />}</div>)}</div>
@@ -84,9 +79,9 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny }) {
           </section>
         </main>
 
-        <footer className="reports-window__footer">
-          <button type="button" className="reports-window__deny" onClick={deny}><WindowIcon name="deny" />Deny Report</button>
-          <button type="button" className="reports-window__approve" onClick={approve}><WindowIcon name="check" />Approve Report</button>
+        <footer className="reports-window__footer">{report.readOnly && <p>Read-only history. Manage this record in Alerts Management.</p>}
+          <button type="button" className="reports-window__deny" disabled={saving || report.readOnly || !onDeny || report.status === 'denied'} onClick={deny}><WindowIcon name="deny" />Deny Report</button>
+          <button type="button" className="reports-window__approve" disabled={saving || report.readOnly || !onApprove || report.status === 'approved'} onClick={approve}><WindowIcon name="check" />Approve Report</button>
         </footer>
       </section>
     </div>

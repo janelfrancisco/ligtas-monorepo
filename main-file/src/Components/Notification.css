@@ -126,3 +126,8 @@
     width: min(340px, calc(100vw - 24px));
   }
 }
+.notification-overlay > button { position:relative; }
+.notification-unread-badge,.notification-unavailable { position:absolute; top:-3px; right:-5px; min-width:17px; height:17px; padding:0 3px; border-radius:9px; display:grid; place-items:center; background:#dc0033; color:white; font:600 10px/1 sans-serif; }
+.notification-unavailable { background:#9a6700; }
+.notification-empty { padding:18px; font-size:12px; }
+.notification-overlay__panel > p { padding:12px; font-size:12px; }

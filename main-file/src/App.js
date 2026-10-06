@@ -1,6 +1,7 @@
-import logo from './logo.svg';
+import { getAccessToken } from './api/client';
 import './App.css';
-import { BrowserRouter as Router, Navigate, Routes, Route } from 'react-router-dom';
+import RequestNotice from './Components/RequestNotice';
+import { BrowserRouter as Router, Navigate, Routes, Route, Outlet } from 'react-router-dom';
 import Login from './Pages/Login.jsx';
 import Dashboard from './Pages/Dashboard.jsx';
 import Map_Monitoring from './Pages/Map_Monitoring.jsx';
@@ -13,12 +14,18 @@ import Support from './Pages/Support.jsx';
 import Settings from './Pages/Settings.jsx';
 import Reports_Analytics from './Pages/Reports_Analytics.jsx';
 
+function RequireSession() {
+  return getAccessToken() ? <Outlet /> : <Navigate to="/Login" replace />;
+}
+
 function App() {
   return (
     <Router>
+      <RequestNotice />
       <Routes>
         <Route path="/" element={<Navigate to="/Login" replace />}/>
         <Route path="/Login" element={<Login/>}/>
+        <Route element={<RequireSession />}>
         <Route path="/Dashboard" element={<Dashboard/>}/>
         <Route path="/Map_Monitoring" element={<Map_Monitoring/>}/>
         <Route path="/Reports_Management" element={<Reports_Management/>}/>
@@ -29,6 +36,7 @@ function App() {
         <Route path="/Audit_Logs" element={<Audit_Logs/>}/>
         <Route path="/Support" element={<Support/>}/>
         <Route path="/Settings" element={<Settings/>}/>
+        </Route>
         <Route path="*" element={<Navigate to="/Login" replace />}/>
       </Routes>
     </Router>
