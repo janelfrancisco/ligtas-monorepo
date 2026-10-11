@@ -10,6 +10,7 @@ export default function LiveMap({ records, selectedId, onSelect }) {
   const framed = useRef(false);
   const previousSelection = useRef(null);
   const markers = useRef(new Map());
+  const roadLayers = useRef(new Map());
   const onSelectRef = useRef(onSelect);
   const [tileError, setTileError] = useState(false);
   useEffect(() => { onSelectRef.current = onSelect; }, [onSelect]);
@@ -29,19 +30,23 @@ export default function LiveMap({ records, selectedId, onSelect }) {
     const map = instance.current;
     const layer = L.layerGroup().addTo(map);
     const activeMarkers = markers.current;
+    const activeRoads = roadLayers.current;
     activeMarkers.clear();
+    activeRoads.clear();
     records.filter(record => record.position).forEach(record => {
       const color = record.kind === 'area' ? (record.selected ? '#1d4ed8' : '#64748b') : record.kind === 'center' ? '#147d58' : record.kind === 'road' ? '#a85509' : '#1d4ed8';
-      const icon = L.divIcon({ className: 'live-marker', html: `<span style="background:${color}">${record.kind === 'area' ? (record.selected ? '✓' : 'A') : record.kind === 'center' ? 'C' : record.kind === 'road' ? 'R' : 'F'}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+      const icon = L.divIcon({ className: record.kind === 'road' || record.kind === 'area' ? 'live-marker' : 'live-marker live-marker-pin', html: `<span style="background:${color}">${record.kind === 'area' ? (record.selected ? '✓' : 'A') : record.kind === 'center' ? 'C' : record.kind === 'road' ? 'R' : 'F'}</span>`, iconSize: [30, record.kind === 'road' || record.kind === 'area' ? 30 : 40], iconAnchor: [15, record.kind === 'road' || record.kind === 'area' ? 15 : 40], popupAnchor: [0, -20] });
       const popup = document.createElement('div');
       const heading = document.createElement('strong');
       heading.textContent = record.title;
       const detail = document.createElement('p');
       detail.textContent = `${record.status}${record.review ? ' · ' + record.review : ''}. ${record.description}`;
       popup.append(heading, detail);
+      if (record.locationSource) { const source = document.createElement('small'); source.textContent = record.locationSource; popup.append(source); }
       if (record.path?.length > 1) {
         const label = document.createElement('span'); label.textContent = record.title;
-        L.polyline(record.path, { color, weight: 5 }).bindTooltip(label).bindPopup(popup.cloneNode(true)).on('click', () => onSelectRef.current?.(record.id)).addTo(layer);
+        const road = L.polyline(record.path, { color, weight: 5 }).bindTooltip(label).bindPopup(popup.cloneNode(true)).on('click', () => onSelectRef.current?.(record.id)).addTo(layer);
+        activeRoads.set(record.id, road);
       }
       const marker = L.marker(record.position, { icon, title: record.title, alt: record.title }).bindPopup(popup).addTo(layer);
       marker.getElement()?.setAttribute('aria-label', record.title + (record.kind === 'area' ? (record.selected ? ', selected' : ', not selected') : ''));
@@ -52,11 +57,23 @@ export default function LiveMap({ records, selectedId, onSelect }) {
       const points = records.flatMap(record => record.path?.length > 1 ? record.path : record.position ? [record.position] : []);
       if (points.length) { map.fitBounds(points, { padding: [40, 40], maxZoom: 15 }); framed.current = true; }
     }
-    return () => { layer.remove(); activeMarkers.clear(); };
+    return () => { layer.remove(); activeMarkers.clear(); activeRoads.clear(); };
   }, [records]);
   useEffect(() => {
     const marker = markers.current.get(selectedId);
-    if (marker) { if (previousSelection.current !== selectedId) instance.current.setView(marker.getLatLng(), 16); marker.openPopup(); }
+    markers.current.forEach((item, id) => item.setZIndexOffset(id === selectedId ? 1000 : 0));
+    roadLayers.current.forEach((road, id) => {
+      road.setStyle({ weight: id === selectedId ? 8 : 5, opacity: selectedId && id !== selectedId ? .55 : 1 });
+      if (id === selectedId) road.bringToFront();
+    });
+    if (marker) {
+      if (previousSelection.current !== selectedId) {
+        const road = roadLayers.current.get(selectedId);
+        if (road) instance.current.fitBounds(road.getBounds(), { padding: [50, 50], maxZoom: 17 });
+        else instance.current.setView(marker.getLatLng(), 17);
+      }
+      marker.openPopup();
+    }
     previousSelection.current = selectedId;
   }, [selectedId, records]);
   const fit = () => {
