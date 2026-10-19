@@ -133,6 +133,7 @@ const Reports_Management = () => {
 
   const activeResource = activeTab === 'alerts' ? alertsResource : { loading, error, refresh: refreshReports }
   const activeGroup = getActiveReportGroup(reportGroups, activeTab)
+  const currentSelectedReport = activeGroup.reports.find(report => report.id === selectedReport?.id) ?? null
 
   const updateReportStatus = async (report, nextStatus) => {
     if (report.readOnly) throw new Error('Alerts are managed in Alerts Management.')
@@ -176,7 +177,7 @@ const Reports_Management = () => {
         </section>
         <section className="rm-print-records"><h2>{activeGroup.label}</h2><p>{visibleReports.length} matching records · Filter: {status} · Search: {searchTerm || 'All'}</p><table><thead><tr><th>ID</th><th>Reporter</th><th>Location</th><th>Status</th><th>Submitted</th><th>Description</th></tr></thead><tbody>{visibleReports.map(row => <tr key={row.id}><td>{row.id}</td><td>{row.name}</td><td>{row.location}</td><td>{row.status}</td><td>{row.time}</td><td>{row.summary}</td></tr>)}</tbody></table></section>
       </main>
-      {selectedReport && <Reports_Window report={selectedReport} onClose={() => setSelectedReport(null)} onApprove={(report) => updateReportStatus(report, 'approved')} onDeny={(report) => updateReportStatus(report, 'denied')} />}
+      {currentSelectedReport && <Reports_Window report={currentSelectedReport} onClose={() => setSelectedReport(null)} onApprove={(report) => updateReportStatus(report, 'approved')} onDeny={(report) => updateReportStatus(report, 'denied')} />}
     </div>
   )
 }

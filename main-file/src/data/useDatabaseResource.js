@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest, isDatabaseConfigured } from '../api/client.js';
 
+const liveResources = new Set(['reports', 'alerts', 'dashboard', 'map', 'analytics', 'evacuation-centers', 'notifications']);
+const resourceChangedEvent = 'ligtas:resource-changed';
 const clonePlaceholder = (value) => JSON.parse(JSON.stringify(value));
 
 /**
@@ -15,7 +17,8 @@ export function useDatabaseResource(path, placeholder) {
   const [error, setError] = useState(null);
   const controllerRef = useRef(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async ({ background = false } = {}) => {
+    if (background && (document.visibilityState === 'hidden' || controllerRef.current)) return;
     if (!isDatabaseConfigured) {
       setLoading(false);
       setError(new Error('Backend is not configured. Set REACT_APP_API_URL and restart the website.'));
@@ -24,7 +27,7 @@ export function useDatabaseResource(path, placeholder) {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
-    setLoading(true);
+    if (!background) setLoading(true);
     try {
       const nextData = await apiRequest(path, { signal: controller.signal });
       if (!controller.signal.aborted && nextData !== null && nextData !== undefined) setData(nextData);
@@ -35,6 +38,7 @@ export function useDatabaseResource(path, placeholder) {
       return initialValue;
     } finally {
       if (!controller.signal.aborted) setLoading(false);
+      if (controllerRef.current === controller) controllerRef.current = null;
     }
   }, [initialValue, path]);
 
@@ -43,11 +47,27 @@ export function useDatabaseResource(path, placeholder) {
     return () => controllerRef.current?.abort();
   }, [refresh]);
 
+  useEffect(() => {
+    if (!isDatabaseConfigured || !liveResources.has(path.split('/')[0])) return undefined;
+    const update = () => refresh({ background: true });
+    const timer = window.setInterval(update, 15000);
+    window.addEventListener('focus', update);
+    document.addEventListener('visibilitychange', update);
+    window.addEventListener(resourceChangedEvent, update);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', update);
+      document.removeEventListener('visibilitychange', update);
+      window.removeEventListener(resourceChangedEvent, update);
+    };
+  }, [path, refresh]);
+
   const request = useCallback(async (suffix = '', options = {}) => {
     if (!isDatabaseConfigured) throw new Error('Backend is not configured. Changes cannot be saved.');
     try {
       const result = await apiRequest(`${path}${suffix}`, options);
       setError(null);
+      window.dispatchEvent(new Event(resourceChangedEvent));
       return result;
     } catch (requestError) {
       setError(requestError);

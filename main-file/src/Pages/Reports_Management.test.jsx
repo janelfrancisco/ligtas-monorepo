@@ -33,3 +33,14 @@ test('failed review keeps the dialog open and shows the error',async()=>{
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'pending'}});fireEvent.click(screen.getByRole('button',{name:'View report'}));fireEvent.click(screen.getByRole('button',{name:'Deny Report'}));
  expect(await screen.findByRole('alert')).toHaveTextContent('Could not save');expect(screen.getByRole('dialog')).toBeInTheDocument();expect(refresh).not.toHaveBeenCalled();
 });
+
+test('an open report reflects later mobile review changes', () => {
+ let status = 'Pending';
+ useDatabaseResource.mockImplementation(path => ({ data: path === 'reports' ? [{ id: 'flood-sync', type: 'flood', location: 'Borol', verification: status }] : [], request: save, refresh, loading: false, error: null }));
+ const { rerender } = render(<Reports />);
+ fireEvent.click(screen.getByRole('button', { name: 'View report' }));
+ expect(within(screen.getByRole('dialog')).getByText('Pending')).toBeInTheDocument();
+ status = 'Verified'; rerender(<Reports />);
+ expect(within(screen.getByRole('dialog')).getByText('Approved')).toBeInTheDocument();
+ expect(within(screen.getByRole('dialog')).queryByText('Pending')).not.toBeInTheDocument();
+});
