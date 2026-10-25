@@ -30,7 +30,7 @@ import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
 import LiveMap from '../Components/LiveMap.jsx'
 import { monitoringRecords } from '../data/monitoring.js'
-const emptyMap = {}
+import { useMonitoringResource } from '../data/useMonitoringResource.js'
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const barangays = [['San Juan', 'critical', 100, '45 fam.'], ['Wawa', 'high', 84, '38 fam.'], ['Longos', 'high', 71, '32 fam.'], ['Panginay', 'medium', 57, '26 fam.'], ['Pulong Gubat', 'medium', 46, '21 fam.'], ['Borol 1st', 'low', 31, '14 fam.'], ['Santol', 'low', 25, '11 fam.'], ['Dalig', 'low', 18, '8 fam.'], ['Borol 2nd', 'low', 14, '5 fam.']]
 
@@ -56,7 +56,7 @@ const formatDate = value => {
 const Dashboard = () => {
   const navigate = useNavigate()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
-  const mapResource = useDatabaseResource('map/monitoring', emptyMap)
+  const mapResource = useMonitoringResource()
   const mapRecords = useMemo(() => monitoringRecords(mapResource.data), [mapResource.data])
   const resource = useDatabaseResource('dashboard', emptyDashboard)
   const data = resource.data
@@ -124,6 +124,7 @@ const Dashboard = () => {
         <div className="recorded-map-heading"><div><h2>Municipality of Balagtas Map</h2><p>Recorded flood reports, roads and evacuation centers</p></div><button type="button" onClick={() => navigate('/Map_Monitoring')}>Open full map ›</button></div>
         <div className="data-toolbar"><button disabled={mapResource.loading} onClick={mapResource.refresh}>{mapResource.loading ? 'Loading…' : 'Refresh locations'}</button><span>{mapRecords.filter(item => item.position).length} mapped · {mapRecords.filter(item => !item.position).length} without coordinates</span></div>
         {mapResource.error && <p className="data-error" role="alert">{mapResource.error.message}</p>}
+        {mapResource.data.syncedAt && <p className="data-status">Map last synchronized: {formatDate(mapResource.data.syncedAt)}</p>}
         <div style={{height:460}}><LiveMap records={mapRecords} /></div>
       </section>
     </main>

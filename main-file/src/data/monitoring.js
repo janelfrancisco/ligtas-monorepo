@@ -1,3 +1,5 @@
+import { approvedRoadIssue } from './approvedRoadIssues';
+
 export function coordinate(record) {
   if (!record || typeof record !== 'object') return null;
   const point = record.locationPoint || record.coordinates || record;
@@ -35,25 +37,45 @@ export function centerStatus(item) {
   const status = String(item.status || '').toUpperCase();
   if (status === 'CLOSED' || status === 'FULL') return status;
   const capacity = Number(item.capacity ?? item.maxCapacity ?? 0);
-  const occupied = Number(item.currentOccupancy ?? item.occupied ?? item.occupancyCount ?? 0);
+  const occupied = Number(item.occupied ?? item.currentOccupancy ?? item.occupancyCount ?? 0);
   if (capacity <= 0) return 'CAPACITY UNKNOWN';
   return occupied >= capacity ? 'FULL' : occupied / capacity >= .8 ? 'NEARLY FULL' : 'AVAILABLE';
 }
 
 export function monitoringRecords(data = {}) {
-  return [['flood', data.floodReports], ['road', data.roadConditions], ['center', data.evacuationCenters]].flatMap(([kind, items]) =>
+  const reports = Array.isArray(data.reports) ? data.reports : [];
+  const canonicalIds = new Set([...(data.knownReportRoadIds || []), ...reports.flatMap(item => [item.id, item.roadConditionId].filter(Boolean))]);
+  const activeCanonicalIds = new Set(reports.flatMap(item => [item.id, item.roadConditionId].filter(Boolean)));
+  const canonicalFloodIds = new Set(reports.filter(item => /flood/i.test(item.type || item.reportType || '')).map(item => item.id));
+  const floods = [...(Array.isArray(data.floodReports) && !data.reportsAuthoritative ? data.floodReports : []).filter(item => !canonicalFloodIds.has(item.id)), ...reports.filter(item => /flood/i.test(item.type || item.reportType || ''))];
+  const roads = [...(Array.isArray(data.roadConditions) ? data.roadConditions : []).filter(item => {
+    if (canonicalIds.has(item.id)) return false;
+    const linkedReport = item.reportId || item.roadConditionId || (/^(official|resident)_report$/.test(item.source || '') ? item.id : null);
+    return !(data.reportsAuthoritative && linkedReport && !activeCanonicalIds.has(linkedReport));
+  }), ...reports.filter(item => /road/i.test(item.type || item.reportType || ''))];
+  return [['flood', floods], ['road', roads], ['center', data.evacuationCenters]].flatMap(([kind, items]) =>
     (Array.isArray(items) ? items : []).map(item => {
       const status = kind === 'center' ? centerStatus(item) : String(item.roadStatus || item.status || item.condition || 'Unknown');
-      const review = kind === 'center' ? '' : String(item.verification || item.reportStatus || (['Pending', 'Verified', 'Rejected', 'Resolved'].includes(item.status) ? item.status : 'Unverified'));
+      const terminalReview = ['pending', 'rejected', 'resolved'].includes(String(item.status).toLowerCase()) ? item.status : null;
+      const review = kind === 'center' ? '' : String(terminalReview || item.verification || item.reportStatus || (['Pending', 'Verified', 'Rejected', 'Resolved'].includes(item.status) ? item.status : 'Unverified'));
       const rawPath = item.path || item.points || item.route || item.polyline;
       const parsedPath = Array.isArray(rawPath) ? rawPath.map(coordinate) : [];
       // Never bridge across invalid coordinates with a made-up straight segment.
-      const path = parsedPath.every(Boolean) ? parsedPath : [];
+      const storedPath = parsedPath.every(Boolean) ? parsedPath : [];
       const savedPosition = coordinate(item);
-      const position = kind === 'road' && path.length > 1 ? roadMidpoint(path) : savedPosition || path[0] || null;
-      const locationSource = kind === 'road' && path.length > 1 ? 'Saved road path · marker at segment midpoint' : position ? 'Recorded coordinates · accuracy not verified' : 'Coordinates not recorded';
-      return { id: `${kind}:${item.id}`, kind, title: String(item.name || item.roadName || item.location || item.address || (kind === 'center' ? 'Evacuation center' : 'Report')),
-        status, review, description: String(item.description || item.details || item.address || ''), position, savedPosition, locationSource, path };
+      const issue = kind === 'center' ? null : approvedRoadIssue(item.id, { ...item, ...(savedPosition ? { latitude: savedPosition[0], longitude: savedPosition[1] } : {}), type: kind, path: storedPath.map(([latitude, longitude]) => ({ latitude, longitude })) }, '');
+      const path = issue?.path?.map(point => [point.latitude, point.longitude]) || [];
+      const position = savedPosition || (path.length > 1 ? roadMidpoint(path) : null);
+      const locationSource = savedPosition ? (issue && !path.length ? 'Recorded incident pin · no nearby road geometry' : 'Recorded incident pin') : position ? 'Saved road path · coordinates not recorded' : 'Coordinates not recorded';
+      const description = kind === 'center' ? [item.address || item.location || item.locationText,
+        `Occupancy: ${item.occupied ?? item.currentOccupancy ?? item.occupancyCount ?? 0}/${item.capacity ?? item.maxCapacity ?? 'Unknown'}`,
+        item.description || item.notes,
+        Array.isArray(item.facilities) && item.facilities.length ? `Facilities: ${item.facilities.join(', ')}` : null,
+        item.contactPerson ? `Contact: ${item.contactPerson}` : null, item.contactNumber].filter(Boolean).join(' · ')
+        : issue ? [issue.description, item.cause || item.reason].filter(Boolean).join(' · ') : String(item.description || item.details || item.address || '');
+      return { id: `${kind}:${item.id}`, kind, title: String(item.name || item.centerName || item.roadName || item.location || item.address || (kind === 'center' ? 'Evacuation center' : 'Report')),
+        status: issue?.status || status, review, description, position, savedPosition, locationSource, path, activeIssue: Boolean(issue),
+        updatedAt: item.updatedAt || item.reviewedAt || item.createdAt || null };
     })
   );
 }

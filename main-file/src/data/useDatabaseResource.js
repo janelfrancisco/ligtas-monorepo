@@ -10,7 +10,7 @@ const clonePlaceholder = (value) => JSON.parse(JSON.stringify(value));
  * data is always rendered first and remains the safe fallback if no backend
  * exists yet. `request` is used by forms/windows for POST/PATCH/DELETE.
  */
-export function useDatabaseResource(path, placeholder) {
+export function useDatabaseResource(path, placeholder, load = apiRequest) {
   const initialValue = useMemo(() => clonePlaceholder(placeholder), [placeholder]);
   const [data, setData] = useState(initialValue);
   const [loading, setLoading] = useState(isDatabaseConfigured);
@@ -29,7 +29,7 @@ export function useDatabaseResource(path, placeholder) {
     controllerRef.current = controller;
     if (!background) setLoading(true);
     try {
-      const nextData = await apiRequest(path, { signal: controller.signal });
+      const nextData = await load(path, { signal: controller.signal });
       if (!controller.signal.aborted && nextData !== null && nextData !== undefined) setData(nextData);
       if (!controller.signal.aborted) setError(null);
       return nextData;
@@ -40,7 +40,7 @@ export function useDatabaseResource(path, placeholder) {
       if (!controller.signal.aborted) setLoading(false);
       if (controllerRef.current === controller) controllerRef.current = null;
     }
-  }, [initialValue, path]);
+  }, [initialValue, path, load]);
 
   useEffect(() => {
     refresh();

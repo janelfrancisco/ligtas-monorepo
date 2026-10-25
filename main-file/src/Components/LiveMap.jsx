@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './FunctionalData.css';
+import { mapIssueColor } from '../data/mapIssueColor';
+import { timestamp } from '../data/monitoring';
 
 export default function LiveMap({ records, selectedId, onSelect }) {
   const container = useRef(null);
@@ -34,7 +36,7 @@ export default function LiveMap({ records, selectedId, onSelect }) {
     activeMarkers.clear();
     activeRoads.clear();
     records.filter(record => record.position).forEach(record => {
-      const color = record.kind === 'area' ? (record.selected ? '#1d4ed8' : '#64748b') : record.kind === 'center' ? '#147d58' : record.kind === 'road' ? '#a85509' : '#1d4ed8';
+      const color = mapIssueColor(record);
       const icon = L.divIcon({ className: record.kind === 'road' || record.kind === 'area' ? 'live-marker' : 'live-marker live-marker-pin', html: `<span style="background:${color}">${record.kind === 'area' ? (record.selected ? '✓' : 'A') : record.kind === 'center' ? 'C' : record.kind === 'road' ? 'R' : 'F'}</span>`, iconSize: [30, record.kind === 'road' || record.kind === 'area' ? 30 : 40], iconAnchor: [15, record.kind === 'road' || record.kind === 'area' ? 15 : 40], popupAnchor: [0, -20] });
       const popup = document.createElement('div');
       const heading = document.createElement('strong');
@@ -42,10 +44,11 @@ export default function LiveMap({ records, selectedId, onSelect }) {
       const detail = document.createElement('p');
       detail.textContent = `${record.status}${record.review ? ' · ' + record.review : ''}. ${record.description}`;
       popup.append(heading, detail);
+      if (record.updatedAt) { const updated = document.createElement('p'); updated.textContent = 'Updated: ' + timestamp(record.updatedAt); popup.append(updated); }
       if (record.locationSource) { const source = document.createElement('small'); source.textContent = record.locationSource; popup.append(source); }
       if (record.path?.length > 1) {
-        const label = document.createElement('span'); label.textContent = record.title;
-        const road = L.polyline(record.path, { color, weight: 5 }).bindTooltip(label).bindPopup(popup.cloneNode(true)).on('click', () => onSelectRef.current?.(record.id)).addTo(layer);
+        const label = document.createElement('span'); label.textContent = `${record.title} · ${record.status}`;
+        const road = L.polyline(record.path, { color, weight: 5 }).bindTooltip(label, { className: 'live-issue-tooltip' }).bindPopup(popup.cloneNode(true)).on('click', () => onSelectRef.current?.(record.id)).addTo(layer);
         activeRoads.set(record.id, road);
       }
       const marker = L.marker(record.position, { icon, title: record.title, alt: record.title }).bindPopup(popup).addTo(layer);

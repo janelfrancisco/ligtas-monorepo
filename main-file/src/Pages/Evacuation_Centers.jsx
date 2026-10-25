@@ -43,7 +43,7 @@ const Evacuation_Centers = () => {
   const transformCenter = (item) => {
     if (Array.isArray(item)) return item
     const capacity = Number(item.capacity ?? item.maxCapacity ?? 0)
-    const occupancy = Number(item.currentOccupancy ?? item.occupied ?? 0)
+    const occupancy = Number(item.occupied ?? item.currentOccupancy ?? item.occupancyCount ?? 0)
     const percent = capacity ? Math.round((occupancy / capacity) * 100) : 0
     const status = centerStatus(item)
     const tone = status === 'AVAILABLE' ? 'available' : status === 'NEARLY FULL' ? 'nearly-full' : 'full'
