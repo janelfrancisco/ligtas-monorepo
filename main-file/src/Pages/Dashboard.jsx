@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
 import '../Components/DashboardAccuracy.css'
@@ -29,23 +29,11 @@ import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
 import LiveMap from '../Components/LiveMap.jsx'
+import WaterChart from '../Components/WaterLevelChart.jsx'
 import { monitoringRecords } from '../data/monitoring.js'
 import { useMonitoringResource } from '../data/useMonitoringResource.js'
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const barangays = [['San Juan', 'critical', 100, '45 fam.'], ['Wawa', 'high', 84, '38 fam.'], ['Longos', 'high', 71, '32 fam.'], ['Panginay', 'medium', 57, '26 fam.'], ['Pulong Gubat', 'medium', 46, '21 fam.'], ['Borol 1st', 'low', 31, '14 fam.'], ['Santol', 'low', 25, '11 fam.'], ['Dalig', 'low', 18, '8 fam.'], ['Borol 2nd', 'low', 14, '5 fam.']]
-
-const WaterChart = () => (
-  <svg className="water-chart" viewBox="0 0 920 235" preserveAspectRatio="none" aria-label="Water level chart">
-    <defs><linearGradient id="water-area" x1="0" x2="0" y1="0" y2="1"><stop stopColor="#4c88ed" stopOpacity=".2"/><stop offset="1" stopColor="#4c88ed" stopOpacity="0"/></linearGradient></defs>
-    <g className="chart-grid"><path d="M40 18H900M40 76H900M40 134H900M40 192H900"/><path d="M40 18V192M162 18V192M284 18V192M406 18V192M528 18V192M650 18V192M772 18V192M900 18V192"/></g>
-    <path className="area" d="M40 128C92 127 126 128 162 123S245 108 284 102S367 85 406 77S485 61 528 60S608 69 650 72S732 83 772 90S858 96 900 100V192H40Z"/>
-    <path className="line" d="M40 128C92 127 126 128 162 123S245 108 284 102S367 85 406 77S485 61 528 60S608 69 650 72S732 83 772 90S858 96 900 100"/>
-    <path className="axis" d="M40 18V192H900"/><path className="cursor" d="M772 18V192"/><circle cx="772" cy="90" r="4"/>
-    <g className="chart-labels"><text x="29" y="195">0</text><text x="29" y="137">2</text><text x="29" y="79">4</text><text x="29" y="21">6</text><text x="40" y="211">00:00</text><text x="150" y="211">03:00</text><text x="272" y="211">06:00</text><text x="394" y="211">09:00</text><text x="516" y="211">12:00</text><text x="638" y="211">15:00</text><text x="760" y="211">18:00</text><text x="882" y="211">21:00</text></g>
-    <g className="tooltip"><rect x="781" y="70" width="102" height="51" rx="6"/><text x="790" y="91">18:00</text><text x="790" y="108">Water Level: 3.5 m</text></g>
-  </svg>
-)
-
 
 const emptyDashboard = {}
 const formatDate = value => {
@@ -55,11 +43,17 @@ const formatDate = value => {
 
 const Dashboard = () => {
   const navigate = useNavigate()
+  const [waterSeries,setWaterSeries] = useState('')
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
   const mapResource = useMonitoringResource()
   const mapRecords = useMemo(() => monitoringRecords(mapResource.data), [mapResource.data])
   const resource = useDatabaseResource('dashboard', emptyDashboard)
+  const weatherResource = useDatabaseResource('dashboard/weather', emptyDashboard)
+  const weather = weatherResource.data
+  const weatherReady = Boolean(weather?.observedAt) && Date.now() - Date.parse(weather.observedAt) <= 2 * 3600000 && Date.parse(weather.observedAt) <= Date.now() + 15 * 60000
+  const weatherNumber = (value, unit) => weatherReady && typeof value === 'number' && Number.isFinite(value) ? value.toLocaleString('en-PH', { maximumFractionDigits: 1 }) + unit : '—'
   const data = resource.data
+  const waterTrend = data.waterTrend?.series?.find(item=>item.id===(waterSeries || data.waterTrend.defaultSeries)) || data.waterTrend
   const ready = Boolean(data?.updatedAt)
   const number = value => ready && typeof value === 'number' ? value.toLocaleString() : '—'
   const centers = data?.evacuationCenters?.centers || []
@@ -89,12 +83,12 @@ const Dashboard = () => {
 
     <main className="dashboard-main">
       <section className="situation-head"><div><h1>Situation Overview</h1><p>Balagtas, Bulacan — Emergency Management System</p></div><div className="live-status"><span>{resource.loading ? 'Loading…' : resource.error ? 'Update unavailable' : 'Saved records'}</span><b>{ready ? 'Retrieved ' + formatDate(data.updatedAt) + ' (Manila)' : 'No update available'}</b></div></section>
-      <div className="data-toolbar"><button onClick={resource.refresh} disabled={resource.loading}>{resource.loading ? 'Loading…' : 'Refresh dashboard'}</button></div>
+      <div className="data-toolbar"><button onClick={() => { resource.refresh(); weatherResource.refresh() }} disabled={resource.loading || weatherResource.loading}>{resource.loading || weatherResource.loading ? 'Loading…' : 'Refresh dashboard'}</button></div>
       {resource.error && <p className="data-error" role="alert">{resource.error.message}{ready ? ' Showing the last successfully loaded records.' : ''}</p>}
-      <p className="data-status">Reports, alerts, centers and map locations use saved records. Charts and weather labeled Sample are layout previews, not current conditions.</p>
+      <p className="data-status">The water chart uses verified flood-depth reports with coordinates inside Balagtas. Weather estimates use a fixed Balagtas location.</p>
       <section className="stat-grid">{cards.map(([icon, title, value, note, tone]) => <article className={'stat-card ' + tone} key={title}><div className="stat-top"><i><img src={icon} alt="" /></i><em>{resource.error ? 'Update unavailable' : ready ? 'Recorded' : 'Unavailable'}</em></div><p>{title}</p><h2>{value}</h2><span className="stat-note">{note}</span></article>)}</section>
       <section className="overview-grid">
-        <article className="panel trend-panel"><div className="panel-head"><div><h2>Water Level — 24-Hour Trend</h2><p>Monitoring preview</p></div><span className="dashboard-sample">Sample chart</span></div><WaterChart /><p className="dashboard-sample-note">Illustrative readings only. No live water-level source is connected.</p></article>
+        <article className="panel trend-panel"><div className="panel-head"><div><h2>Water Level — 24-Hour Trend</h2><p>Verified reported flood depths · Balagtas only · Manila time</p></div><label style={{ fontSize: 11, display: "grid", gap: 3, maxWidth: 140, flexShrink: 0 }}>Report source <select style={{ font: "inherit", minWidth: 0, maxWidth: "100%" }} aria-label="Water trend source" value={waterSeries || data.waterTrend?.defaultSeries || "flood"} onChange={event=>setWaterSeries(event.target.value)}><option value="flood">Flood report depths</option><option value="road">Road flooding categories</option></select></label></div><WaterChart trend={waterTrend} /><p className="dashboard-sample-note">{waterTrend?.note || "Waiting for verified flood-depth reports. This chart does not estimate river-gauge metres."}</p></article>
         <article className="panel alerts-panel"><div className="panel-head"><h2>Recent Active Alerts</h2><button type="button" onClick={() => navigate('/Alerts_Management')}>View all ›</button></div><div className="recent-list">{!alerts.length && <p className="dashboard-empty">{emptyText}</p>}{alerts.map(alert => <article key={alert.id}><div><h3>{alert.title}</h3><span>{alert.priority}</span><p>{alert.message}</p><time>{formatDate(alert.publishedAt)} (Manila)</time></div></article>)}</div><button type="button" className="send-alert" onClick={() => navigate('/Alerts_Management')}>Create alert</button></article>
       </section>
       <section className="lower-grid">
@@ -103,19 +97,19 @@ const Dashboard = () => {
       </section>
       <section className="bottom-grid">
         <article className="panel weather">
-          <h2><span>☁</span>Weather Conditions <span className="dashboard-sample">Sample</span></h2>
+          <h2><span>☁</span>Weather Conditions <span className="dashboard-sample">{weatherResource.error ? "Update unavailable" : weather.status === "stale" ? "Cached estimate" : "Model estimate"}</span></h2>
           <div className="weather-current">
-            <img src={rain} alt="Heavy rain" />
-            <div className="weather-temperature"><small>Balagtas, Bulacan</small><strong>28°C</strong><b>Heavy Rain</b></div>
-            <div className="weather-detail"><span><b>112 mm</b>Rainfall (24h)</span><span><b>28 km/h</b>Wind speed</span><span><b>92%</b>Humidity</span></div>
+            <span aria-hidden="true" style={{ fontSize: 38, lineHeight: 1 }}>{weatherReady ? weather.icon : "☁️"}</span>
+            <div className="weather-temperature"><small>Balagtas, Bulacan</small><strong>{weatherNumber(weather.temperatureC, "°C")}</strong><b>{weatherReady ? weather.condition : "Weather unavailable"}</b></div>
+            <div className="weather-detail"><span><b>{weatherNumber(weather.rain24hMm, " mm")}</b>Rainfall (24h)</span><span><b>{weatherNumber(weather.windKmh, " km/h")}</b>Wind speed</span><span><b>{weatherNumber(weather.humidity, "%")}</b>Humidity</span></div>
           </div>
           <div className="weather-metrics">
-            <span><i className="humidity-icon" aria-hidden="true" /><small>Humidity</small><b>85%</b></span>
-            <span><i className="wind-icon" aria-hidden="true" /><small>Wind</small><b>12 km/h</b></span>
-            <span><i className="rainfall-icon" aria-hidden="true" /><small>Rainfall</small><b>45 mm</b></span>
-            <span><i className="visibility-icon" aria-hidden="true" /><small>Visibility</small><b>3 km</b></span>
+            <span><i className="humidity-icon" aria-hidden="true" /><small>Humidity</small><b>{weatherNumber(weather.humidity, "%")}</b></span>
+            <span><i className="wind-icon" aria-hidden="true" /><small>Wind</small><b>{weatherNumber(weather.windKmh, " km/h")}</b></span>
+            <span><i className="rainfall-icon" aria-hidden="true" /><small>Rain (24h)</small><b>{weatherNumber(weather.rain24hMm, " mm")}</b></span>
+            <span><i className="visibility-icon" aria-hidden="true" /><small>Visibility</small><b>{weatherNumber(weather.visibilityKm, " km")}</b></span>
           </div>
-          <p className="dashboard-sample-note">Illustrative weather display only. No live weather source is connected.</p>
+          <p className="dashboard-sample-note">{weatherResource.error ? weatherResource.error.message + (weatherReady ? " Showing a dated cached estimate. " : " ") : weather.error ? weather.error + " " : ""}{weatherReady ? `Model time: ${formatDate(weather.observedAt)} (Manila). ` : ""}<a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · Model estimates for the Balagtas target point, not a local weather-station measurement.</p>
         </article>
         <article className="panel road-guide"><h2><img src={car} alt="" />Recorded Road Conditions</h2><div className="dashboard-unavailable"><strong>Check individual road reports</strong><p>The map shows saved reports and their review status. Missing reports do not establish that a road is safe or passable.</p><button type="button" onClick={() => navigate('/Map_Monitoring')}>Open road map ›</button></div></article>
       </section>

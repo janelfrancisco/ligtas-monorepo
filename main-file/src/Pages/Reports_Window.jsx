@@ -20,7 +20,7 @@ const WindowIcon = ({ name }) => {
 
 const attachmentSlots = []
 
-export default function Reports_Window({ report, onClose, onApprove, onDeny }) {
+export default function Reports_Window({ report, onClose, onApprove, onDeny, onResolve }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const closeButtonRef = useRef(null)
@@ -49,6 +49,7 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny }) {
   const perform = async callback => { setSaving(true); setError(null); try { await callback?.(report); onClose() } catch (error) { setError(error.message) } finally { setSaving(false) } }
   const approve = () => perform(onApprove)
   const deny = () => perform(onDeny)
+  const resolve = () => perform(onResolve)
   return (
     <div className="reports-window-backdrop">
       <section className="reports-window" role="dialog" aria-modal="true" aria-labelledby="reports-window-title">
@@ -80,8 +81,10 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny }) {
         </main>
 
         <footer className="reports-window__footer">{report.readOnly && <p>Read-only history. Manage this record in Alerts Management.</p>}
-          <button type="button" className="reports-window__deny" disabled={saving || report.readOnly || !onDeny || report.status === 'denied'} onClick={deny}><WindowIcon name="deny" />Deny Report</button>
-          <button type="button" className="reports-window__approve" disabled={saving || report.readOnly || !onApprove || report.status === 'approved'} onClick={approve}><WindowIcon name="check" />Approve Report</button>
+          <button type="button" className="reports-window__deny" disabled={saving || report.readOnly || !onDeny || ['denied','resolved'].includes(report.status)} onClick={deny}><WindowIcon name="deny" />Deny Report</button>
+          {report.status === 'approved' && onResolve
+            ? <button type="button" className="reports-window__approve" disabled={saving || report.readOnly} onClick={resolve} title="Mark resolved after the reported issue has actually been addressed"><WindowIcon name="check" />Mark Resolved</button>
+            : <button type="button" className="reports-window__approve" disabled={saving || report.readOnly || !onApprove || ['approved','resolved'].includes(report.status)} onClick={approve}><WindowIcon name="check" />{report.status === 'resolved' ? 'Resolved' : 'Approve Report'}</button>}
         </footer>
       </section>
     </div>

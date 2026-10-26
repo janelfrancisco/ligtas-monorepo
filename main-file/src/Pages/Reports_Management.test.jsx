@@ -44,3 +44,15 @@ test('an open report reflects later mobile review changes', () => {
  expect(within(screen.getByRole('dialog')).getByText('Approved')).toBeInTheDocument();
  expect(within(screen.getByRole('dialog')).queryByText('Pending')).not.toBeInTheDocument();
 });
+test('approved reports expose Mark Resolved and submit the actual resolution status',async()=>{
+ render(<Reports/>);fireEvent.click(screen.getByRole('button',{name:/Roads Conditions Reports/}));
+ fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'approved'}});
+ fireEvent.click(screen.getByRole('button',{name:'View report'}));
+ fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));
+ await waitFor(()=>expect(save).toHaveBeenCalledWith('/road-1',{method:'PATCH',body:{status:'Resolved'}}));
+});
+test('resolved status takes precedence over a legacy verification flag and prevents another resolve action',()=>{
+ useDatabaseResource.mockImplementation(path=>({data:path==='reports'?[{id:'done',type:'flood',location:'Wawa',status:'Resolved',verification:'Verified'}]:[],request:save,refresh,loading:false,error:null}));
+ render(<Reports/>);fireEvent.click(screen.getByRole('button',{name:'View report'}));
+ expect(screen.getByRole('button',{name:'Resolved'})).toBeDisabled();expect(screen.queryByRole('button',{name:'Mark Resolved'})).not.toBeInTheDocument();
+});
