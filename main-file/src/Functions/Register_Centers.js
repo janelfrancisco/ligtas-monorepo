@@ -1,5 +1,7 @@
+import { barangayOptions } from '../data/barangays';
+import { isPointInBalagtas } from '../data/balagtasBoundary';
 export const initialCenterValues = () => ({
-  centerName: '', location: '', capacity: '', occupancy: '0', contactPerson: '', contactNumber: '', facilities: [],
+  barangayId: '', latitude: '', longitude: '', centerName: '', location: '', capacity: '', occupancy: '0', contactPerson: '', contactNumber: '', facilities: [],
 });
 
 export const isBackdropClick = (event) => event.target === event.currentTarget;
@@ -18,17 +20,21 @@ export const toggleFacility = (facilities, facility) => (
 export const validateCenter = (values) => {
   const errors = {};
   if (!values.centerName.trim()) errors.centerName = 'Center name is required.';
+  if (!barangayOptions.some(item => item.value === values.barangayId)) errors.barangayId = 'Select a barangay in Balagtas.';
   if (!values.location.trim()) errors.location = 'Location is required.';
   if (!values.capacity || Number(values.capacity) <= 0) errors.capacity = 'Enter a valid capacity.';
   if (!values.contactPerson.trim()) errors.contactPerson = 'Contact person is required.';
   if (!values.contactNumber.trim()) errors.contactNumber = 'Contact number is required.';
-  const hasLat = values.latitude !== undefined && values.latitude !== '';
-  const hasLng = values.longitude !== undefined && values.longitude !== '';
-  if (hasLat !== hasLng || (hasLat && (!Number.isFinite(Number(values.latitude)) || Math.abs(Number(values.latitude)) > 90 || !Number.isFinite(Number(values.longitude)) || Math.abs(Number(values.longitude)) > 180))) errors.coordinates = 'Enter a valid latitude and longitude together.';
+  if (values.latitude === '' || values.longitude === '' || !Number.isFinite(Number(values.latitude)) || !Number.isFinite(Number(values.longitude)) || !isPointInBalagtas({ latitude: Number(values.latitude), longitude: Number(values.longitude) })) errors.coordinates = 'Place a map pin inside Balagtas or enter both valid coordinates.';
   if (!Number.isInteger(Number(values.capacity))) errors.capacity = 'Capacity must be a whole number.';
   if (!Number.isInteger(Number(values.occupancy)) || Number(values.occupancy) < 0 || Number(values.occupancy) > Number(values.capacity)) errors.occupancy = 'Occupancy must be between zero and capacity.';
   return errors;
 };
+
+export function centerRegistrationPayload(values) {
+ const errors=validateCenter(values);if(Object.keys(errors).length)throw new Error(Object.values(errors)[0]);
+ return {name:values.centerName.trim(),barangayId:values.barangayId,address:values.location.trim(),capacity:Number(values.capacity),occupied:Number(values.occupancy),latitude:Number(values.latitude),longitude:Number(values.longitude),facilities:values.facilities,contactPerson:values.contactPerson.trim(),contactNumber:values.contactNumber.trim()};
+}
 
 export function RegisterCenterField({ field, label, icon, type = 'text', placeholder, min, value, error, onChange }) {
   return <div className={`register-centers-group${error ? ' has-error' : ''}`}>

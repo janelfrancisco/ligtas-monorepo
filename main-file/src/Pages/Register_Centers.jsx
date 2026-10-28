@@ -1,3 +1,5 @@
+import CenterLocationPicker from '../Components/CenterLocationPicker';
+import { barangayOptions } from '../data/barangays';
 import React, { useEffect, useState } from 'react';
 import '../Components/Register_Centers.css';
 import { isBackdropClick, toggleFacility as toggleFacilityValue, validateCenter } from '../Functions/Register_Centers.js';
@@ -29,7 +31,7 @@ const facilityOptions = ['Medical Aid', 'Food Services', 'Restrooms', 'Generator
 
 const Register_Centers = ({ onClose, onSubmit }) => {
   const [values, setValues] = useState({
-    latitude: '', longitude: '',
+    barangayId: '', latitude: '', longitude: '',
     centerName: '',
     location: '',
     capacity: '',
@@ -75,6 +77,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (saving) return;
     const nextErrors = validateCenter(values);
 
     if (Object.keys(nextErrors).length) {
@@ -124,10 +127,20 @@ const Register_Centers = ({ onClose, onSubmit }) => {
           <button type="button" className="register-centers-close" onClick={onClose} aria-label="Close register new center form">×</button>
         </header>
 
-        {errors.submit && <p role="alert" className="data-error">{errors.submit}</p>}<form className="register-centers-form" onSubmit={handleSubmit} noValidate><fieldset><legend>Map coordinates (optional; enter both)</legend><label>Latitude<input type="number" step="any" min="-90" max="90" value={values.latitude} onChange={e => updateValue('latitude', e.target.value)} /></label><label>Longitude<input type="number" step="any" min="-180" max="180" value={values.longitude} onChange={e => updateValue('longitude', e.target.value)} /></label>{errors.coordinates && <p role="alert">{errors.coordinates}</p>}</fieldset>
+        {errors.submit && <p role="alert" className="data-error">{errors.submit}</p>}<form className="register-centers-form" onSubmit={handleSubmit} noValidate>
           {renderField({ field: 'centerName', label: 'CENTER NAME', icon: 'building', placeholder: 'e.g. Balagtas Municipal Gymnasium' })}
           {renderField({ field: 'location', label: 'LOCATION', icon: 'pin', placeholder: 'e.g. Barangay San Juan, Balagtas' })}
 
+          <div className="register-centers-group">
+            <label htmlFor="center-barangay">BARANGAY</label>
+            <select id="center-barangay" value={values.barangayId} onChange={event => updateValue('barangayId', event.target.value)} aria-invalid={Boolean(errors.barangayId)}><option value="">Select barangay</option>{barangayOptions.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select>
+            {errors.barangayId&&<p className="register-centers-error">{errors.barangayId}</p>}
+          </div>
+          <fieldset className="register-centers-map-section"><legend>Center map location</legend><p>Click the building location inside Balagtas, then drag the pin to adjust. Areas outside the blue boundary are hidden.</p>
+            <CenterLocationPicker latitude={values.latitude} longitude={values.longitude} onChange={point=>{setValues(current=>({...current,latitude:String(point.latitude),longitude:String(point.longitude)}));setErrors(current=>({...current,coordinates:undefined}));}}/>
+            <div className="register-centers-row">{['latitude','longitude'].map(field=><div className="register-centers-group" key={field}><label htmlFor={'center-'+field}>{field==='latitude'?'LATITUDE':'LONGITUDE'}</label><input id={'center-'+field} type="number" step="any" value={values[field]} onChange={event=>updateValue(field,event.target.value)} aria-invalid={Boolean(errors.coordinates)}/></div>)}</div>
+            {errors.coordinates&&<p role="alert" className="register-centers-error">{errors.coordinates}</p>}
+          </fieldset>
           <div className="register-centers-row">
             {renderField({ field: 'capacity', label: 'CAPACITY', icon: 'capacity', type: 'number', min: '1', placeholder: 'e.g. 500' })}
             {renderField({ field: 'occupancy', label: 'CURRENT OCCUPANCY', icon: 'users', type: 'number', min: '0', placeholder: '0' })}
@@ -155,7 +168,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
             </div>
           </fieldset>
 
-          <button className="register-centers-submit" type="submit" disabled={saving}>Register Center</button>
+          <button className="register-centers-submit" type="submit" disabled={saving}>{saving ? 'Registering...' : 'Register Center'}</button>
         </form>
       </section>
     </div>

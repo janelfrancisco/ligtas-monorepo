@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import '../Components/Add_User.css';
 import { createPhotoPreview, isBackdropClick } from '../Functions/Add_User.js';
 
+import { barangayOptions } from '../data/barangays';
+export { barangayOptions } from '../data/barangays';
+
 const FieldIcon = ({ type }) => {
   const iconProps = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '1.8', strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
   const icons = {
@@ -17,6 +20,8 @@ const FieldIcon = ({ type }) => {
 const Add_User = ({ onClose, onSubmit }) => {
   const photoInput = useRef(null);
   const [photoPreview, setPhotoPreview] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -56,7 +61,7 @@ const Add_User = ({ onClose, onSubmit }) => {
           <button type="button" className="add-user-close" onClick={onClose} aria-label="Close add user form">×</button>
         </header>
 
-        <form className="add-user-form" onSubmit={async (event) => { event.preventDefault(); await onSubmit?.(Object.fromEntries(new FormData(event.currentTarget))); onClose(); }}>
+        <form className="add-user-form" onSubmit={async (event) => { event.preventDefault(); if (submitting) return; const values = Object.fromEntries(new FormData(event.currentTarget)); setSubmitting(true); setSubmitError(''); try { await onSubmit?.(values); onClose(); } catch (error) { setSubmitError(error?.message || 'Unable to create user. Please try again.'); } finally { setSubmitting(false); } }}>
           <div className="add-user-photo-area">
             <div className="add-user-photo" aria-label="New user profile photo">
               {photoPreview ? <img src={photoPreview} alt="Selected profile" /> : <FieldIcon type="user" />}
@@ -102,11 +107,15 @@ const Add_User = ({ onClose, onSubmit }) => {
           </div>
 
           <div className="add-user-group add-user-location-group">
-            <label htmlFor="add-user-location">LOCATION</label>
-            <div className="add-user-field"><FieldIcon type="pin" /><input id="add-user-location" name="location" type="text" placeholder="e.g. Barangay San Juan" required /></div>
+            <label htmlFor="add-user-location">BARANGAY</label>
+            <div className="add-user-field add-user-select-wrap"><select id="add-user-location" name="location" defaultValue="" required disabled={submitting}>
+              <option value="" disabled>Select barangay</option>
+              {barangayOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select></div>
           </div>
 
-          <button className="add-user-submit" type="submit">Add User</button>
+          <p role="alert" hidden={!submitError}>{submitError}</p>
+          <button className="add-user-submit" type="submit" disabled={submitting}>{submitting ? 'Creating user...' : 'Add User'}</button>
         </form>
       </section>
     </div>

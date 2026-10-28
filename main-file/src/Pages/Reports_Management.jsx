@@ -85,7 +85,6 @@ const ReportCard = ({ report, onView }) => (
 )
 
 const statusFromBackend = { pending: 'pending', verified: 'approved', approved: 'approved', rejected: 'denied', denied: 'denied', resolved: 'resolved' }
-const statusToBackend = { approved: 'Verified', denied: 'Rejected', pending: 'Pending', resolved: 'Resolved' }
 const levelFromPriority = (priority) => {
   if (String(priority).toLowerCase() === 'critical') return 'critical'
   if (String(priority).toLowerCase() === 'high') return 'high'
@@ -134,16 +133,10 @@ const Reports_Management = () => {
   const activeResource = activeTab === 'alerts' ? alertsResource : { loading, error, refresh: refreshReports }
   const activeGroup = getActiveReportGroup(reportGroups, activeTab)
   const currentSelectedReport = activeGroup.reports.find(report => report.id === selectedReport?.id) ?? null
-
-  const updateReportStatus = async (report, nextStatus) => {
-    if (report.readOnly) throw new Error('Alerts are managed in Alerts Management.')
-    if (!statusToBackend[nextStatus]) throw new Error('Invalid report status.')
-    try {
-      await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: statusToBackend[nextStatus] } })
-      await refreshReports()
-    } catch (error) {
-      throw error
-    }
+  const resolveReport = async report => {
+    if (report.readOnly || report.status !== 'approved') throw new Error('Only verified reports can be marked resolved.')
+    await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: 'Resolved' } })
+    await refreshReports()
   }
 
   const visibleReports = useMemo(() => {
@@ -178,7 +171,7 @@ const Reports_Management = () => {
         </section>
         <section className="rm-print-records"><h2>{activeGroup.label}</h2><p>{visibleReports.length} matching records · Filter: {status} · Search: {searchTerm || 'All'}</p><table><thead><tr><th>ID</th><th>Reporter</th><th>Location</th><th>Status</th><th>Submitted</th><th>Description</th></tr></thead><tbody>{visibleReports.map(row => <tr key={row.id}><td>{row.id}</td><td>{row.name}</td><td>{row.location}</td><td>{row.status}</td><td>{row.time}</td><td>{row.summary}</td></tr>)}</tbody></table></section>
       </main>
-      {currentSelectedReport && <Reports_Window report={currentSelectedReport} onClose={() => setSelectedReport(null)} onApprove={(report) => updateReportStatus(report, 'approved')} onDeny={(report) => updateReportStatus(report, 'denied')} onResolve={(report) => updateReportStatus(report, 'resolved')} />}
+      {currentSelectedReport && <Reports_Window report={currentSelectedReport} onClose={() => setSelectedReport(null)} onResolve={resolveReport} />}
     </div>
   )
 }

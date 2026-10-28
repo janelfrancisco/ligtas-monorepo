@@ -1,3 +1,4 @@
+import { centerRegistrationPayload } from '../Functions/Register_Centers';
 import LiveMap from '../Components/LiveMap.jsx'
 import { monitoringRecords, centerStatus } from '../data/monitoring.js'
 // Evacuation Centers static desktop layout.
@@ -57,25 +58,13 @@ const Evacuation_Centers = () => {
   const mapRecords = useMemo(() => monitoringRecords({evacuationCenters: centerBackendData}).filter(item => (item.title + ' ' + item.description).toLowerCase().includes(query.trim().toLowerCase())), [centerBackendData, query])
   const summary = [['Total Centers', allCenters.length, 'blue'], ['Available', allCenters.filter(row => row[4] === 'AVAILABLE').length, 'green'], ['Nearly Full', allCenters.filter(row => row[4] === 'NEARLY FULL').length, 'yellow'], ['Full / Closed', allCenters.filter(row => ['FULL','CLOSED'].includes(row[4])).length, 'red']]
 
-  const barangayIdFromLocation = (location) => {
-    const map = {
-      'borol 1st': 'barangay_borol_1st', 'borol 2nd': 'barangay_borol_2nd', 'dalig': 'barangay_dalig',
-      'longos': 'barangay_longos', 'panginay': 'barangay_panginay', 'pulong gubat': 'barangay_pulong_gubat',
-      'san juan': 'barangay_san_juan', 'santol': 'barangay_santol', 'wawa': 'barangay_wawa',
-    }
-    const lower = String(location || '').toLowerCase()
-    const match = Object.keys(map).find((key) => lower.includes(key))
-    if (!match) throw new Error('Include a recognized Balagtas barangay in the location.');
-    return map[match]
-  }
-
+  const [savedMessage, setSavedMessage] = useState('')
   const registerCenter = async (values) => {
-    const capacity = Number(values.capacity)
-    await saveCenter('', {
-      method: 'POST',
-      body: { name: values.centerName, barangayId: barangayIdFromLocation(values.location), address: values.location, capacity, latitude: values.latitude === '' ? null : Number(values.latitude), longitude: values.longitude === '' ? null : Number(values.longitude), facilities: values.facilities, contactPerson: values.contactPerson, contactNumber: values.contactNumber, occupied: Number(values.occupancy) },
-    })
+    const created = await saveCenter('', {method:'POST',body:centerRegistrationPayload(values)})
     await refreshCenters()
+    setQuery('')
+    if (created?.id) setSelectedMapId('center:' + created.id)
+    setSavedMessage(values.centerName.trim() + ' registered. Its location and details are available to the mobile app.')
   }
 
   return (
@@ -94,7 +83,7 @@ const Evacuation_Centers = () => {
     <main className="ec-main">
       <section className="ec-title"><div><h1>Evacuation Center Management</h1><p>Monitor and manage evacuation centers across Balagtas</p></div><button className="ec-register-button" type="button" onClick={() => setIsRegisterOpen(true)}><span>+</span> Register New Center</button></section>
       <section className="ec-summary">{summary.map(([label, value, tone]) => <article className={tone} key={label}><span><img src={apartment} alt="" /></span><p>{label}</p><strong>{value}</strong></article>)}</section>
-      {error && <p role="alert" className="data-error">{error.message}</p>}<div className="data-toolbar"><input aria-label="Search shelters" placeholder="Search name or location" value={query} onChange={e => setQuery(e.target.value)} /><button onClick={refreshCenters} disabled={loading}>{loading ? 'Loading…' : 'Refresh centers'}</button></div>
+      {savedMessage && <p role="status" className="data-status">{savedMessage}</p>}{error && <p role="alert" className="data-error">{error.message}</p>}<div className="data-toolbar"><input aria-label="Search shelters" placeholder="Search name or location" value={query} onChange={e => setQuery(e.target.value)} /><button onClick={refreshCenters} disabled={loading}>{loading ? 'Loading…' : 'Refresh centers'}</button></div>
       <section className="ec-layout">
         <section className="ec-directory">
           <header>Shelter Directory</header>

@@ -1,6 +1,15 @@
 export const stripNonAscii = (text) => text.split('').filter((character) => character.charCodeAt(0) < 128).join('');
 export const getQuickLinkHref = (title) => `#${title.toLowerCase().replaceAll(' ', '-')}`;
 
+export function supportContacts(data) {
+  const hotlines = Array.isArray(data?.hotlines) ? data.hotlines : [];
+  return hotlines.filter(item => item && typeof item.name === 'string').map(item => {
+    const number = typeof item.number === 'string' ? item.number.trim() : '';
+    const href = /^\+?[\d\s()-]{3,30}$/.test(number) ? 'tel:' + number.replace(/[^+\d]/g, '') : null;
+    return ['phone', 'hotline', item.name, number || 'Number not recorded', 'Saved emergency contact', href];
+  });
+}
+
 export function SupportIcon({ name }) {
   const icons = {
     phone: <path d='m7.15 3.75-2.08 1.7c-1.14 1.13 1.5 6.86 4.87 10.24 3.38 3.37 9.1 6.01 10.24 4.87l1.7-2.08-3.27-2.69-2.02 1.35c-1.35-.48-3.27-1.82-4.84-3.4-1.57-1.57-2.92-3.49-3.4-4.84l1.35-2.02-2.55-3.13Z' />,

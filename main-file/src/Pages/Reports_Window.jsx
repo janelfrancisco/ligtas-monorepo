@@ -27,6 +27,7 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
   const metric = splitReportMetric(report.metric)
   const vehicleSafety = getVehicleSafety(report.metric)
   const attachments = report.attachments || attachmentSlots
+  const canReview = !report.readOnly && Boolean(onApprove || onDeny || onResolve)
 
   useEffect(() => {
     const closeOnEscape = (event) => {
@@ -81,10 +82,13 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
         </main>
 
         <footer className="reports-window__footer">{report.readOnly && <p>Read-only history. Manage this record in Alerts Management.</p>}
-          <button type="button" className="reports-window__deny" disabled={saving || report.readOnly || !onDeny || ['denied','resolved'].includes(report.status)} onClick={deny}><WindowIcon name="deny" />Deny Report</button>
+          {!report.readOnly && <p>Approval and rejection are handled by the assigned Barangay Official. The LGU Admin records final resolution.</p>}
+          {canReview && <>
+          {onDeny && <button type="button" className="reports-window__deny" disabled={saving || ['denied','resolved'].includes(report.status)} onClick={deny}><WindowIcon name="deny" />Deny Report</button>}
           {report.status === 'approved' && onResolve
             ? <button type="button" className="reports-window__approve" disabled={saving || report.readOnly} onClick={resolve} title="Mark resolved after the reported issue has actually been addressed"><WindowIcon name="check" />Mark Resolved</button>
-            : <button type="button" className="reports-window__approve" disabled={saving || report.readOnly || !onApprove || ['approved','resolved'].includes(report.status)} onClick={approve}><WindowIcon name="check" />{report.status === 'resolved' ? 'Resolved' : 'Approve Report'}</button>}
+            : onApprove ? <button type="button" className="reports-window__approve" disabled={saving || ['approved','resolved'].includes(report.status)} onClick={approve}><WindowIcon name="check" />Approve Report</button> : null}
+          </>}
         </footer>
       </section>
     </div>

@@ -20,30 +20,21 @@ import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
-import { getQuickLinkHref, stripNonAscii } from '../Functions/Support.js'
+import { supportContacts } from '../Functions/Support.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 
-const placeholderContactOptions = [
-  ['phone', 'hotline', 'Emergency Hotline', '(044) 791-1234', '24/7 Emergency Support', 'tel:+63447911234'],
-  ['mail', 'email', 'Email Support', 'support@ligtas.gov.ph', 'Response within 24 hours', 'mailto:support@ligtas.gov.ph'],
-  ['message', 'chat', 'Live Chat', 'Available 8AM - 6PM', 'Instant messaging support', '#live-chat'],
-  ['video', 'video', 'Video Support', 'Schedule a Session', 'Remote assistance available', '#video-support'],
+const faqs = [
+  ['Who approves or rejects resident reports?', 'The assigned Barangay Official approves or rejects reports from their barangay. The LGU Admin can mark verified reports as Resolved after coordinating with the BO through any communication channel.'],
+  ['How do automatic alerts work?', 'When enabled on the backend, recent verified flood and road dangers generate targeted advisories. Severe weather model conditions can generate Balagtas-wide advisories. Additional manual alerts are available in Alerts Management.'],
+  ['How do I view and export reports?', 'Use Reports Management to search, filter and view reports. Export CSV downloads the matching records. Print / Save PDF opens the browser print dialog.'],
+  ['How do I manage evacuation centers?', 'Use Evacuation Centers to view saved locations, capacity, occupancy and available facilities. LGU administrators can register and update centers.'],
+  ['Why is a location missing from the map?', 'A saved report or center needs valid coordinates. Records without coordinates remain in the location list instead of being placed at an invented location.'],
 ]
-
-const placeholderFaqs = [
-  ['How do I send an emergency alert?', 'Navigate to Alerts Management, select an alert type, fill in the required information including target areas, and click “Send Alert”. Make sure to follow the protocol requirements before sending.'],
-  ['How do I approve or deny flood reports?', 'Go to Reports Management, view the report details, and use the approve or deny buttons. You can also add comments or request additional information from residents.'],
-  ['What do the water level severity colors mean?', 'Blue (Low): 0-0.3m, Yellow (Medium): 0.3-0.6m, Orange (High): 0.6-1.0m, Red (Critical): 1.0m+. These indicate flood severity and vehicle safety restrictions.'],
-  ['How do I register a new evacuation center?', 'Go to Evacuation Center Management and click “Register New Center”. Fill in the center details including name, location, capacity, contact information, and available facilities.'],
-  ['Can I export analytics data?', 'Yes, in the Reports & Analytics module, use the “Export CSV” or “Export PDF” buttons to download comprehensive data about flood reports and trends.'],
-  ['What vehicles can cross flooded roads?', 'It depends on water depth: 0-0.3m (all vehicles with caution), 0.3-0.6m (SUVs and trucks only), 0.6-1.0m (heavy trucks only), 1.0m+ (road closed to all vehicles).'],
-]
-
-const placeholderQuickLinks = [['manual', 'User Manual', 'Complete system documentation'], ['video', 'Video Tutorials', 'Step-by-step video guides'], ['status', 'System Status', 'Check system health and updates'], ['help', 'Report a Bug', 'Help us improve the system']]
-const supportPlaceholders = { contactOptions: placeholderContactOptions, faqs: placeholderFaqs, quickLinks: placeholderQuickLinks }
+const quickLinks = [['manual', 'Reports Management', 'View reports and record final resolution', '/Reports_Management'], ['status', 'Dashboard', 'View current monitoring data', '/Dashboard'], ['help', 'Settings', 'Review your account settings', '/Settings']]
+const supportPlaceholders = { hotlines: [] }
 
 const SupportIcon = ({ name }) => {
   const icons = {
@@ -62,8 +53,8 @@ const SupportIcon = ({ name }) => {
 const Support = () => {
   const navigate = useNavigate()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
-  const { data: supportData } = useDatabaseResource('support', supportPlaceholders)
-  const { contactOptions, faqs, quickLinks } = supportData
+  const { data: supportData, loading, error, refresh } = useDatabaseResource('support', supportPlaceholders)
+  const contactOptions = supportContacts(supportData)
 
   return (
     <div className='support-shell'>
@@ -91,33 +82,35 @@ const Support = () => {
       <main className='support-main'>
         <section className='support-page-heading'><h1>Support Center</h1><p>Get help and support for LigTAS Emergency Management System</p></section>
 
+        {loading && <p role='status'>Loading emergency contacts…</p>}
+        {error && <p role='alert'>Unable to load emergency contacts. <button type='button' onClick={refresh}>Retry</button></p>}
+        {!loading && !error && !contactOptions.length && <p>No emergency contacts have been configured by the LGU.</p>}
         <section className='support-contact-grid' aria-label='Support contact options'>
           {contactOptions.map(([icon, tone, title, primary, description, href]) => <article className='support-contact-card' key={title}>
-            <span className={`support-contact-icon ${tone}`}><SupportIcon name={icon} /></span><h2>{title}</h2><a href={href}>{primary}</a><p>{description}</p>
+            <span className={`support-contact-icon ${tone}`}><SupportIcon name={icon} /></span><h2>{title}</h2>{href ? <a href={href}>{primary}</a> : <strong>{primary}</strong>}<p>{description}</p>
           </article>)}
         </section>
 
         <section className='support-content-grid'>
           <article className='support-panel support-faq-panel'>
             <header className='support-section-heading'><span className='support-heading-icon'><SupportIcon name='help' /></span><h2>Frequently Asked Questions</h2></header>
-            <div className='support-faq-list'>{faqs.map(([question, answer]) => <article className='support-faq' key={question}><h3>{question}</h3><p>{stripNonAscii(answer)}</p></article>)}</div>
+            <div className='support-faq-list'>{faqs.map(([question, answer]) => <article className='support-faq' key={question}><h3>{question}</h3><p>{answer}</p></article>)}</div>
           </article>
 
           <aside className='support-side-panels'>
             <section className='support-panel support-hours-panel'>
-              <header className='support-section-heading'><span className='support-heading-icon'><SupportIcon name='clock' /></span><h2>Support Hours</h2></header>
-              <div className='support-hours-list'><div><span>Emergency Support</span><strong>24/7 Available</strong></div><div><span>Technical Support</span><strong>8:00 AM - 6:00 PM</strong></div><div><span>Training &amp; Onboarding</span><strong>Mon - Fri, 9:00 AM - 5:00 PM</strong></div></div>
+              <header className='support-section-heading'><span className='support-heading-icon'><SupportIcon name='clock' /></span><h2>Contact Availability</h2></header>
+              <p>Availability and response times depend on the listed agency. Support schedules have not been configured.</p>
             </section>
             <section className='support-panel support-links-panel'>
               <header className='support-section-heading'><h2>Quick Links</h2></header>
-              <div className='support-quick-links'>{quickLinks.map(([icon, title, description]) => <a href={getQuickLinkHref(title)} key={title}><SupportIcon name={icon} /><span><strong>{title}</strong><small>{description}</small></span></a>)}</div>
+              <div className='support-quick-links'>{quickLinks.map(([icon, title, description, href]) => <a href={href} key={title}><SupportIcon name={icon} /><span><strong>{title}</strong><small>{description}</small></span></a>)}</div>
             </section>
           </aside>
         </section>
 
         <section className='support-immediate' aria-label='Emergency assistance'>
-          <h2>Need Immediate Assistance?</h2><p>For urgent flood-related emergencies or critical system issues, contact our 24/7<br className='support-wide-break' /> emergency hotline immediately.</p>
-          <div><a className='support-call-button' href='tel:+63447911234'>Call Emergency Hotline</a><a className='support-request-button' href='mailto:support@ligtas.gov.ph?subject=LigTAS%20Support%20Request'>Send Support Request</a></div>
+          <h2>Need Assistance?</h2><p>Use the saved emergency contacts listed above, or coordinate directly with your Barangay Official or LGU.</p>
         </section>
       </main>
     </div>

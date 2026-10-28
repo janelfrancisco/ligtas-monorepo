@@ -306,3 +306,26 @@
     grid-template-columns: 1fr;
   }
 }
+/* Registration location controls follow the existing modal styling. */
+.register-centers-group > select,.register-centers-map-section input {width:100%;min-width:0;height:42px;padding:0 12px;border:1px solid #dce5ed;border-radius:10px;background:#fbfcfc;color:#435661;font:inherit;font-size:12px;box-sizing:border-box}
+.register-centers-map-section {min-width:0;margin:0 0 18px;padding:14px;border:1px solid #dce5ed;border-radius:12px;background:#f8fbff}
+.register-centers-map-section legend {font-size:13px;font-weight:600;color:#16365c;padding:0 5px}
+.register-centers-map-section > p,.center-location-picker > p {font-size:12px;line-height:1.5;color:#53677b;margin:0 0 10px}
+.center-location-map {height:230px;border-radius:10px;overflow:hidden;margin-bottom:12px;isolation:isolate}
+.center-location-pin span {display:grid;place-items:center;width:30px;height:32px;border:2px solid white;border-radius:18px 18px 18px 0;background:#2563eb;color:white;font-size:24px;box-shadow:0 2px 8px #13293d55}
+.register-centers-map-section .register-centers-group {margin-bottom:0}
+.register-centers-submit:disabled {opacity:.65;cursor:wait}
+@media (max-width:480px){.register-centers-overlay {padding:12px}.register-centers-modal{max-height:calc(100dvh - 24px)}.register-centers-form{padding:16px}.register-centers-map-section{padding:10px}}
+.register-centers-modal {width:min(600px,100%)}
+.register-centers-heading p {font-size:12px;line-height:1.5}
+.register-centers-group label,.register-centers-facilities legend {font-size:10px;letter-spacing:.3px}
+.register-centers-field input {font-size:12px}
+.register-centers-facility {font-size:11px}
+.register-centers-error {font-size:12px}
+.register-centers-submit {font-size:13px}
+.center-location-map {height:290px;border:1px solid #dbe5f0;background:#f1f5f9;box-shadow:inset 0 0 0 1px #fff}
+.center-location-map .leaflet-control-zoom {border:0;box-shadow:0 2px 8px #17304b24;border-radius:9px;overflow:hidden}
+.center-location-map .leaflet-control-zoom a {color:#24496a;background:#fff;width:32px;height:32px;line-height:32px}
+.center-location-map .leaflet-control-attribution {font-size:9px;background:#fffffff0;border-radius:5px 0 0 0}
+.register-centers-map-section {background:#f8fafc;border-color:#e1e8f0}
+@media(max-width:480px){.center-location-map{height:270px}}

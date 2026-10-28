@@ -1,0 +1,1 @@
+export const barangayOptions = ['Borol 1st', 'Borol 2nd', 'Dalig', 'Longos', 'Panginay', 'Pulong Gubat', 'San Juan', 'Santol', 'Wawa'].map(name => ({ label: 'Barangay ' + name, value: 'barangay_' + name.toLowerCase().replaceAll(' ', '_') }));

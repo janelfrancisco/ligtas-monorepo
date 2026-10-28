@@ -26,17 +26,14 @@ import marker from '../Components/Assets/marker.png'
 import { createBlankAlert, toggleAlertTarget, updateAlertField } from '../Functions/Alerts_Management.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import { timestamp } from '../data/monitoring.js'
 
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const alertTypes = ['Flood Warning', 'Evacuation Order', 'Road Closure', 'Weather Update', 'All Clear', 'Shelter Availability', 'Emergency Services', 'Custom Alert']
 const barangays = ['Barangay Borol 1st', 'Barangay Borol 2nd', 'Barangay Dalig', 'Barangay Longos', 'Barangay Panginay', 'Barangay Pulong Gubat', 'Barangay San Juan', 'Barangay Santol', 'Barangay Wawa']
 const protocol = ['Verify current water level and weather conditions', 'Assess severity and impact area', 'Prepare alert message following standard format', 'Review and approve alert content', 'Select target areas and recipients', 'Send alert and monitor delivery status']
-const initialHistory = [
-  { title: 'Critical Flood Warning', type: 'Evacuation Order', severity: 'Critical', message: 'Severe flooding expected in the next 2 hours. Evacuate immediately.', meta: 'June 2, 2026 • 12:00 PM • 1240 recipients • Barangay San Juan, Barangay Wawa, Barangay Longos' },
-  { title: 'Road Closure Alert', type: 'Road Closure', severity: 'Warning', message: 'Balagtas-Guiguinto Road is now closed due to flooding.', meta: 'June 2, 2026 • 10:30 AM • 550 recipients • All Barangays' },
-  { title: 'Weather Advisory', type: 'Weather Update', severity: 'Information', message: 'Heavy rain expected in the next 6 hours.', meta: 'June 2, 2026 • 08:00 AM • 350 recipients • All Barangays' },
-]
 const emptyHistory = []
+const emptyAutomation = {}
 const blankForm = { alertType: '', title: '', severity: 'Information', message: '', targets: [] }
 
 
@@ -46,22 +43,22 @@ const Alerts_Management = () => {
   const [form, setForm] = useState(createBlankAlert)
   const severityFromPriority = { Critical: 'Critical', High: 'Warning', Normal: 'Information' }
 const formatAlertMeta = (value) => {
-  const seconds = value?._seconds ?? value?.seconds
-  if (seconds) return new Date(seconds * 1000).toLocaleString()
-  return 'Recently'
+  return timestamp(value)
 }
 const transformAlert = (item) => {
   if (item.severity) return item
   return {
+    id: item.id,
     title: item.title || 'Untitled Alert',
     type: item.category || item.alertType || 'Custom Alert',
     severity: severityFromPriority[item.priority] || 'Information',
     message: item.message || item.description || '',
-    meta: formatAlertMeta(item.publishedAt || item.createdAt) + ' \u2022 ' + (Array.isArray(item.affectedAreas) && item.affectedAreas.length ? item.affectedAreas.join(', ') : 'All Barangays'),
+    meta: formatAlertMeta(item.publishedAt || item.createdAt) + ' · ' + (Array.isArray(item.affectedAreas) && item.affectedAreas.length ? item.affectedAreas.join(', ') : 'Area not recorded') + ' · ' + (item.automatic ? 'Automatic' : 'Manual') + ' · ' + (item.status || 'Unknown'),
   }
 }
 const { data: historyBackendData, request: saveAlert, refresh: refreshAlerts, loading, error } = useDatabaseResource('alerts', emptyHistory)
 const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyHistory).map(transformAlert)
+  const automation = useDatabaseResource('alerts/automation', emptyAutomation)
   const [formNotice, setFormNotice] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const targetRecords = useMemo(() => alertTargetRecords(form.targets), [form.targets])
@@ -110,11 +107,23 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
     </header>
 
     <main className="alerts-main">
-      <section className="alerts-title"><h1>Alerts Management</h1><p>Create, manage, and send emergency alerts to residents</p></section>
+      <section className="alerts-title"><h1>Alerts Management</h1><p>Monitor automatic resident advisories and send additional alerts when needed</p></section>
       <section className="alerts-layout">
         <div className="alerts-left-column">
+          <section className="alert-form-card" aria-label="Automatic alert status">
+            <h2>Automatic Resident Alerts</h2>
+            {automation.loading ? <p role="status">Checking automatic alerts…</p> : automation.error ? <p role="alert">{automation.error.message}</p> : <>
+              <p><strong>{automation.data.enabled ? automation.data.started && automation.data.reportsReady ? 'Automatic monitoring is running' : 'Automatic monitoring is starting' : 'Automatic monitoring is disabled'}</strong></p>
+              <p>Recent verified flooding and closed or limited roads generate alerts for the affected barangay. Severe weather model conditions generate Balagtas-wide advisories. Repeated checks do not send the same alert again.</p>
+              <p>{automation.data.pushDeliveryEnabled ? 'Phone push delivery is enabled for registered devices.' : 'Phone push delivery is disabled on the backend. Published alerts remain available in the mobile alert feed.'} Android Expo Go supports the feed; phone push notifications require an installed LigTAS build and notification permission.</p>
+              {!automation.data.enabled && <p>Enable ENABLE_AUTOMATIC_ALERTS in the backend environment and restart it. Enable ENABLE_NOTIFICATION_WORKERS for phone push delivery.</p>}
+              {automation.data.lastReportCheck && <small>Report check: {timestamp(automation.data.lastReportCheck)}. </small>}
+              {automation.data.lastWeatherCheck && <small>Weather check: {timestamp(automation.data.lastWeatherCheck)}.</small>}
+              {automation.data.error && <p role="alert">{automation.data.error}</p>}
+            </>}
+          </section>
           <form className="alert-form-card" onSubmit={sendAlert}>
-            <h2><span aria-hidden="true">➤</span>Create New Alert</h2>
+            <h2><span aria-hidden="true">➤</span>Additional Manual Alert</h2>
             <label className="alert-field"><span>Alert Type <b>*</b></span><select value={form.alertType} onChange={(event) => updateField('alertType', event.target.value)}><option value="">Select alert type...</option>{alertTypes.map((type) => <option value={type} key={type}>{type}</option>)}</select></label>
             <label className="alert-field"><span>Alert Title <b>*</b></span><input value={form.title} onChange={(event) => updateField('title', event.target.value)} placeholder="Enter alert title" /></label>
             <label className="alert-field"><span>Severity Level <b>*</b></span><select value={form.severity} onChange={(event) => updateField('severity', event.target.value)}><option>Information</option><option>Warning</option><option>Critical</option></select></label>
@@ -122,7 +131,7 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
             <fieldset className="target-field"><legend>Target Areas <b>*</b></legend><div className="target-grid">{barangays.map((barangay) => <label className="target-option" key={barangay}><input type="checkbox" checked={form.targets.includes(barangay)} onChange={() => toggleTarget(barangay)} /><span>{barangay}</span></label>)}<label className="target-option target-all"><input type="checkbox" checked={form.targets.length === barangays.length} onChange={() => toggleTarget('all')} /><span>All Barangays</span></label></div></fieldset>
             <div className="alert-form-actions"><button type="submit" className="send-alert-button" disabled={submitting} aria-busy={submitting}><span aria-hidden="true">➤</span>{submitting ? 'Sending…' : 'Send Alert'}</button><button type="button" className="clear-alert-button" disabled={submitting} onClick={clearForm}>Clear Form</button>{formNotice && <p className={formNotice.startsWith('Alert sent') ? 'form-notice success' : 'form-notice'} role="status">{formNotice}</p>}</div>
           </form>
-          <section className="alert-history-card"><h2><span aria-hidden="true">↻</span>Outgoing Alert History</h2><div className="alert-history-list">{history.map((alert, index) => <article className={'history-alert ' + alert.severity.toLowerCase()} key={alert.title + index}><div className="history-heading"><h3>{alert.title}</h3><em>{alert.type}</em><strong>{alert.severity === 'Information' ? 'INFO' : alert.severity.toUpperCase()}</strong></div><p>{alert.message}</p><small>{alert.meta}</small></article>)}</div></section>
+          <section className="alert-history-card"><h2><span aria-hidden="true">↻</span>Alert History</h2><div className="alert-history-list">{history.map((alert, index) => <article className={'history-alert ' + alert.severity.toLowerCase()} key={alert.id || alert.title + index}><div className="history-heading"><h3>{alert.title}</h3><em>{alert.type}</em><strong>{alert.severity === 'Information' ? 'INFO' : alert.severity.toUpperCase()}</strong></div><p>{alert.message}</p><small>{alert.meta}</small></article>)}</div></section>
         </div>
         <aside className="alerts-right-column">
           <section className="alerts-side-card map-card"><h2><img src={marker} alt="" />Balagtas Map</h2><div style={{height: 380}}><LiveMap records={targetRecords} onSelect={toggleTarget} /></div><p className="data-status">{form.targets.length} of {barangays.length} target areas selected. Click a marker or checkbox to select an area.</p><small>Markers show approximate barangay locations from the mobile app, not boundaries or flood conditions. Blue markers are selected.</small></section>

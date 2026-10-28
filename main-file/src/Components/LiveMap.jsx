@@ -17,16 +17,20 @@ export default function LiveMap({ records, selectedId, onSelect }) {
   const [tileError, setTileError] = useState(false);
   useEffect(() => { onSelectRef.current = onSelect; }, [onSelect]);
   useEffect(() => {
-    const map = L.map(container.current).setView([14.8167, 120.9083], 13);
+    // Leaflet's CSS zoom completion timeout can outlive route unmounts.
+    // Keep zoom controls, but use synchronous camera moves in routed maps.
+    const map = L.map(container.current, { zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false }).setView([14.8167, 120.9083], 13);
+    let disposed = false;
     instance.current = map;
     const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
     tileLayer.current = tiles;
-    tiles.on('tileerror', () => setTileError(true));
-    const observer = new ResizeObserver(() => map.invalidateSize());
+    const tileFailed = () => { if (!disposed) setTileError(true); };
+    tiles.on('tileerror', tileFailed);
+    const observer = new ResizeObserver(() => { if (!disposed) map.invalidateSize({ animate: false }); });
     observer.observe(container.current);
-    return () => { observer.disconnect(); map.remove(); instance.current = null; tileLayer.current = null; framed.current = false; };
+    return () => { disposed = true; observer.disconnect(); tiles.off('tileerror', tileFailed); map.stop(); map.remove(); instance.current = null; tileLayer.current = null; framed.current = false; previousSelection.current = null; };
   }, []);
   useEffect(() => {
     const map = instance.current;
