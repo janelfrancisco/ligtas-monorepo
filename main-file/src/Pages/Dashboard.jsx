@@ -5,6 +5,7 @@ import '../Components/DashboardAccuracy.css'
 import '../Components/FunctionalData.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
+import GlobalSearch from '../Components/GlobalSearch.jsx'
 
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
@@ -19,7 +20,6 @@ import clipboard from '../Components/Assets/clipboard.png'
 import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
-import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import car from '../Components/Assets/car.png'
 import home from '../Components/Assets/home.png'
@@ -32,6 +32,7 @@ import LiveMap from '../Components/LiveMap.jsx'
 import WaterChart from '../Components/WaterLevelChart.jsx'
 import { monitoringRecords } from '../data/monitoring.js'
 import { useMonitoringResource } from '../data/useMonitoringResource.js'
+import { isPointInBalagtas } from '../data/balagtasBoundary.js'
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const barangays = [['San Juan', 'critical', 100, '45 fam.'], ['Wawa', 'high', 84, '38 fam.'], ['Longos', 'high', 71, '32 fam.'], ['Panginay', 'medium', 57, '26 fam.'], ['Pulong Gubat', 'medium', 46, '21 fam.'], ['Borol 1st', 'low', 31, '14 fam.'], ['Santol', 'low', 25, '11 fam.'], ['Dalig', 'low', 18, '8 fam.'], ['Borol 2nd', 'low', 14, '5 fam.']]
 
@@ -47,6 +48,7 @@ const Dashboard = () => {
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
   const mapResource = useMonitoringResource()
   const mapRecords = useMemo(() => monitoringRecords(mapResource.data), [mapResource.data])
+  const balagtasMapRecords = useMemo(() => mapRecords.filter(item => item.position && isPointInBalagtas({ latitude: item.position[0], longitude: item.position[1] })), [mapRecords])
   const resource = useDatabaseResource('dashboard', emptyDashboard)
   const weatherResource = useDatabaseResource('dashboard/weather', emptyDashboard)
   const weather = weatherResource.data
@@ -77,7 +79,7 @@ const Dashboard = () => {
     </aside>
 
     <header className="header">
-      <label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search reports, alerts, users, locations..." /></label>
+      <GlobalSearch className="search-bar" />
       <div className="header-right"><button type="button" className={`emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button><Notification><button type="button" className="notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="avatar" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
     </header>
 
@@ -116,10 +118,10 @@ const Dashboard = () => {
 
       <section className="panel bottom-map">
         <div className="recorded-map-heading"><div><h2>Municipality of Balagtas Map</h2><p>Recorded flood reports, roads and evacuation centers</p></div><button type="button" onClick={() => navigate('/Map_Monitoring')}>Open full map ›</button></div>
-        <div className="data-toolbar"><button disabled={mapResource.loading} onClick={mapResource.refresh}>{mapResource.loading ? 'Loading…' : 'Refresh locations'}</button><span>{mapRecords.filter(item => item.position).length} mapped · {mapRecords.filter(item => !item.position).length} without coordinates</span></div>
+        <div className="data-toolbar"><button disabled={mapResource.loading} onClick={mapResource.refresh}>{mapResource.loading ? 'Loading…' : 'Refresh locations'}</button><span>{balagtasMapRecords.length} mapped in Balagtas · {mapRecords.filter(item => !item.position).length} without coordinates</span></div>
         {mapResource.error && <p className="data-error" role="alert">{mapResource.error.message}</p>}
         {mapResource.data.syncedAt && <p className="data-status">Map last synchronized: {formatDate(mapResource.data.syncedAt)}</p>}
-        <div style={{height:460}}><LiveMap records={mapRecords} /></div>
+        <div style={{height:460}}><LiveMap records={balagtasMapRecords} municipalityOnly /></div>
       </section>
     </main>
   </div>

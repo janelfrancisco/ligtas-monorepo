@@ -6,6 +6,7 @@ import { loadReportAnalytics } from '../data/reportAnalytics.js'
 import { downloadCsv } from '../data/table.js'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
+import GlobalSearch from '../Components/GlobalSearch.jsx'
 
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
@@ -19,7 +20,6 @@ import clipboard from '../Components/Assets/clipboard.png'
 import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
-import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { getPercentage } from '../Functions/Reports_Analytics.js'
@@ -99,7 +99,7 @@ const Reports_Analytics = () => {
       </div>
     </aside>
     <header className='ra-header'>
-      <label className='ra-global-search'><img src={search} alt='' /><input type='search' placeholder='Search reports, alerts, users, locations...' /></label>
+      <GlobalSearch className='ra-global-search' />
       <div className='ra-header-actions'>
         <button type='button' className={`ra-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
         <Notification><button type='button' className='ra-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>

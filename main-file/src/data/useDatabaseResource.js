@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest, isDatabaseConfigured } from '../api/client.js';
 
-const liveResources = new Set(['reports', 'alerts', 'dashboard', 'map', 'analytics', 'evacuation-centers', 'notifications']);
+const liveResources = new Set(['reports', 'alerts', 'dashboard', 'map', 'analytics', 'evacuation-centers', 'notifications', 'users', 'audit-logs']);
 const resourceChangedEvent = 'ligtas:resource-changed';
 const clonePlaceholder = (value) => JSON.parse(JSON.stringify(value));
 

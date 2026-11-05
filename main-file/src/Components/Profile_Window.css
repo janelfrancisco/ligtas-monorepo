@@ -75,7 +75,8 @@
 }
 
 .profile-window__close:focus-visible,
-.profile-window__actions button:focus-visible {
+.profile-window__actions button:focus-visible,
+.profile-window__actions a:focus-visible {
   outline: 2px solid #fff;
   outline-offset: -2px;
 }
@@ -205,12 +206,15 @@
 
 .profile-window__actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 12px;
   padding: 9px 20px 0;
 }
 
-.profile-window__actions button {
+.profile-window__actions button,
+.profile-window__actions a {
+  display: grid;
+  place-items: center;
   height: 31px;
   border: 1px solid rgba(204, 219, 255, .43);
   border-radius: 12px;
@@ -220,19 +224,23 @@
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
 }
 
-.profile-window__actions button:first-child {
+.profile-window__actions button:first-child,
+.profile-window__actions a:first-child {
   color: #30439a;
   border-color: #fff;
   background: #fff;
 }
 
-.profile-window__actions button:hover {
+.profile-window__actions button:hover,
+.profile-window__actions a:hover {
   background: rgba(255, 255, 255, .13);
 }
 
-.profile-window__actions button:first-child:hover {
+.profile-window__actions button:first-child:hover,
+.profile-window__actions a:first-child:hover {
   background: #ecf2ff;
 }
 

@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Settings.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
+import GlobalSearch from '../Components/GlobalSearch.jsx'
 
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
@@ -16,15 +17,14 @@ import clipboard from '../Components/Assets/clipboard.png'
 import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
-import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { getPasswordUpdateMessage, isPasswordUpdateValid, updateField } from '../Functions/Settings.js'
-import { databasePaths, optionalDatabaseRequest } from '../api/client.js'
+import { databasePaths, getSessionUser, optionalDatabaseRequest } from '../api/client.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
 
-const navItems = [
+const operationalNavItems = [
   [layout, 'Dashboard', '/Dashboard'],
   [map, 'Map Monitoring', '/Map_Monitoring'],
   [document, 'Reports Management', '/Reports_Management'],
@@ -36,7 +36,6 @@ const navItems = [
 ]
 
 const settingsPlaceholders = {
-  profile: { name: 'Admin User', role: 'System Administrator', email: 'admin@ligtas.gov.ph', phone: '+63 917 123 4567' },
   theme: false, autoBackup: true, language: 'English', timezone: 'Asia/Manila (GMT+8)', notifications: { email: true, push: true, critical: true, reports: true },
 }
 
@@ -62,9 +61,15 @@ const Toggle = ({ checked, onChange, label }) => (
 
 const Settings = () => {
   const navigate = useNavigate()
+  const sessionUser = getSessionUser()
+  const isSuperAdmin = sessionUser?.role === 'SUPER_ADMIN'
+  const navItems = isSuperAdmin
+    ? [[users, 'User Management', '/User_Management']]
+    : operationalNavItems
   const { data: storedSettings } = useDatabaseResource('settings', settingsPlaceholders)
+  const { data: accountProfile, loading: profileLoading, error: profileError, request: profileRequest } = useDatabaseResource('profile', {})
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
-  const [profile, setProfile] = useState(settingsPlaceholders.profile)
+  const [profile, setProfile] = useState({ name: '', role: '', email: '', phone: '', address: '' })
   const [password, setPassword] = useState({ current: '', next: '', confirm: '' })
   const [theme, setTheme] = useState(settingsPlaceholders.theme)
   const [autoBackup, setAutoBackup] = useState(settingsPlaceholders.autoBackup)
@@ -74,13 +79,13 @@ const Settings = () => {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    setProfile(storedSettings.profile || settingsPlaceholders.profile)
+    setProfile({ name: accountProfile.name || accountProfile.displayName || '', role: accountProfile.role || '', email: accountProfile.email || '', phone: accountProfile.phone || '', address: accountProfile.address || '' })
     setTheme(Boolean(storedSettings.theme))
     setAutoBackup(storedSettings.autoBackup !== false)
     setLanguage(storedSettings.language || settingsPlaceholders.language)
     setTimezone(storedSettings.timezone || settingsPlaceholders.timezone)
     setNotifications(storedSettings.notifications || settingsPlaceholders.notifications)
-  }, [storedSettings])
+  }, [storedSettings, accountProfile])
 
   const notify = (text) => {
     setMessage(text)
@@ -97,14 +102,20 @@ const Settings = () => {
   const updateTimezone = (event) => { const next = event.target.value; setTimezone(next); persistPreference({ timezone: next }) }
 
   const saveProfile = async () => {
-    await optionalDatabaseRequest(databasePaths.profile, { method: 'PATCH', body: profile })
-    notify('Profile changes saved.')
+    try {
+      const updated = await profileRequest('', { method: 'PATCH', body: { name: profile.name, phone: profile.phone, address: profile.address } })
+      setProfile(current => ({ ...current, ...updated }))
+      notify('Profile changes saved.')
+    } catch (error) { notify(error.message || 'Unable to save profile changes.') }
   }
   const updatePasswordHandler = async () => {
     if (!isPasswordUpdateValid(password)) return notify(getPasswordUpdateMessage(password))
-    await optionalDatabaseRequest(databasePaths.profile + '/password', { method: 'PATCH', body: password })
-    setPassword({ current: '', next: '', confirm: '' })
-    notify('Password updated successfully.')
+    if (password.next.length < 12) return notify('Use at least 12 characters for your new password.')
+    try {
+      await optionalDatabaseRequest(databasePaths.profile + '/password', { method: 'PATCH', body: { currentPassword: password.current, newPassword: password.next } })
+      setPassword({ current: '', next: '', confirm: '' })
+      notify('Password updated successfully.')
+    } catch (error) { notify(error.message || 'Unable to update password.') }
   }
   const downloadBackup = async () => {
     await optionalDatabaseRequest(databasePaths.settings + '/backup', { method: 'POST' })
@@ -115,22 +126,22 @@ const Settings = () => {
     <div className={`settings-shell${theme ? ' settings-dark' : ''}`}>
       <aside className='settings-sidebar'>
         <div>
-          <NavLink className='settings-brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
+          <NavLink className='settings-brand' to={isSuperAdmin ? '/User_Management' : '/Dashboard'} aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
           <nav className='settings-nav' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
         </div>
         <div className='settings-sidebar-footer'>
-          <NavLink to='/Support'><img src={help} alt='' />Support</NavLink>
+          {!isSuperAdmin && <NavLink to='/Support'><img src={help} alt='' />Support</NavLink>}
           <NavLink to='/Settings'><img src={settings} alt='' />Settings</NavLink>
           <button type='button' onClick={() => navigate('/Login')}><img src={exit} alt='' />Logout</button>
         </div>
       </aside>
 
       <header className='settings-header'>
-        <label className='settings-search'><img src={search} alt='' /><input type='search' placeholder='Search reports, alerts, users, locations...' /></label>
+        <GlobalSearch className='settings-search' />
         <div className='settings-header-actions'>
-          <button type='button' className={`settings-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
+          {!isSuperAdmin && <button type='button' className={`settings-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>}
           <Notification><button type='button' className='settings-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
-          <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='Admin User' className='settings-avatar' /><span className='settings-admin'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
+          <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='' className='settings-avatar' /><span className='settings-admin'><b>{profile.name || 'Account'}</b><small>{isSuperAdmin ? 'Super Admin' : 'Profile'}</small></span></Profile_Overlay>
         </div>
       </header>
 
@@ -143,10 +154,11 @@ const Settings = () => {
             <section className='settings-card settings-profile-card'>
               <header className='settings-card-heading'><SettingIcon name='profile' /><h2>Profile Settings</h2></header>
               <div className='settings-form-grid'>
-                <label>Full Name<input value={profile.name} onChange={updateProfile('name')} /></label>
-                <label>Role<input value={profile.role} onChange={updateProfile('role')} /></label>
-                <label className='settings-wide'>Email Address<input type='email' value={profile.email} onChange={updateProfile('email')} /></label>
-                <label className='settings-wide'>Phone Number<input type='tel' value={profile.phone} onChange={updateProfile('phone')} /></label>
+                {profileError && <p className='settings-wide' role='alert'>Unable to load your account profile. {profileError.message}</p>}
+                <label>Full Name<input value={profile.name} onChange={updateProfile('name')} placeholder={profileLoading ? 'Loading profile…' : 'Your name'} /></label>
+                <label>Role<input value={profile.role.replaceAll('_', ' ')} readOnly /></label>
+                <label className='settings-wide'>Email Address<input type='email' value={profile.email} readOnly /></label>
+                <label className='settings-wide'>Phone Number<input type='tel' value={profile.phone} onChange={updateProfile('phone')} placeholder='Add a phone number' /></label>
               </div>
               <div className='settings-card-action'><button type='button' className='settings-primary-button' onClick={saveProfile}>Save Changes</button></div>
             </section>
@@ -158,7 +170,7 @@ const Settings = () => {
                 <label>New Password<input type='password' value={password.next} onChange={updatePassword('next')} placeholder='Enter new password' /></label>
                 <label>Confirm Password<input type='password' value={password.confirm} onChange={updatePassword('confirm')} placeholder='Confirm new password' /></label>
               </div>
-              <div className='settings-password-note'><SettingIcon name='info' /><span><b>Password Requirements</b><small>Minimum 8 characters, include uppercase, lowercase, number, and special character</small></span></div>
+              <div className='settings-password-note'><SettingIcon name='info' /><span><b>Password Requirements</b><small>At least 12 characters. Your current password is verified before the change is saved.</small></span></div>
               <div className='settings-card-action'><button type='button' className='settings-primary-button' onClick={updatePasswordHandler}>Update Password</button></div>
             </section>
 

@@ -1,10 +1,12 @@
 export const filterUsers = (people, query, role, status) => {
   const normalizedQuery = query.toLowerCase();
-  return people.filter(([name, email, userRole, location, userStatus]) => (
-    [name, email, location].some((value) => value.toLowerCase().includes(normalizedQuery))
-    && (role === 'All Roles' || role === userRole)
-    && (status === 'All Status' || status === userStatus)
-  ));
+  return people.filter((row) => {
+    const [name, email, userRole, location, userStatus] = row;
+    return [name, email, location, userRole, row.source?.id || row.uid]
+      .some((value) => String(value ?? '').toLowerCase().includes(normalizedQuery))
+      && (role === 'All Roles' || role === userRole)
+      && (status === 'All Status' || status === userStatus);
+  });
 };
 export const paginateUsers = (users, page, pageSize) => {
   const totalPages = Math.max(1, Math.ceil(users.length / pageSize));

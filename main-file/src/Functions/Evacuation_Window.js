@@ -4,10 +4,11 @@ import {
 } from './Evacuation_Centers.js';
 
 export const getEvacuationWindowData = (center) => {
-  const [name, location, capacity, occupied, status, tone, facilities, contact] = center;
+  const [name, location, capacity, occupied, status, tone, facilities, contact, id] = center;
 
   return {
     name,
+    id,
     location,
     capacity,
     occupied,

@@ -1,4 +1,4 @@
-import { getAccessToken } from './api/client';
+import { getAccessToken, getSessionUser } from './api/client';
 import './App.css';
 import RequestNotice from './Components/RequestNotice';
 import { BrowserRouter as Router, Navigate, Routes, Route, Outlet } from 'react-router-dom';
@@ -13,9 +13,16 @@ import Audit_Logs from './Pages/Audit_logs.jsx';
 import Support from './Pages/Support.jsx';
 import Settings from './Pages/Settings.jsx';
 import Reports_Analytics from './Pages/Reports_Analytics.jsx';
+import './Components/UiConsistency.css';
 
 function RequireSession() {
   return getAccessToken() ? <Outlet /> : <Navigate to="/Login" replace />;
+}
+
+function RequireOperationalRole() {
+  return getSessionUser()?.role === 'SUPER_ADMIN'
+    ? <Navigate to="/User_Management" replace />
+    : <Outlet />;
 }
 
 function App() {
@@ -26,16 +33,18 @@ function App() {
         <Route path="/" element={<Navigate to="/Login" replace />}/>
         <Route path="/Login" element={<Login/>}/>
         <Route element={<RequireSession />}>
-        <Route path="/Dashboard" element={<Dashboard/>}/>
-        <Route path="/Map_Monitoring" element={<Map_Monitoring/>}/>
-        <Route path="/Reports_Management" element={<Reports_Management/>}/>
-        <Route path="/Reports_Analytics" element={<Reports_Analytics/>}/>
-        <Route path="/Alerts_Management" element={<Alerts_Management/>}/>
-        <Route path="/Evacuation_Centers" element={<Evacuation_Centers/>}/>
-        <Route path="/User_Management" element={<User_Management/>}/>
-        <Route path="/Audit_Logs" element={<Audit_Logs/>}/>
-        <Route path="/Support" element={<Support/>}/>
-        <Route path="/Settings" element={<Settings/>}/>
+          <Route path="/User_Management" element={<User_Management/>}/>
+          <Route path="/Settings" element={<Settings/>}/>
+          <Route element={<RequireOperationalRole />}>
+            <Route path="/Dashboard" element={<Dashboard/>}/>
+            <Route path="/Map_Monitoring" element={<Map_Monitoring/>}/>
+            <Route path="/Reports_Management" element={<Reports_Management/>}/>
+            <Route path="/Reports_Analytics" element={<Reports_Analytics/>}/>
+            <Route path="/Alerts_Management" element={<Alerts_Management/>}/>
+            <Route path="/Evacuation_Centers" element={<Evacuation_Centers/>}/>
+            <Route path="/Audit_Logs" element={<Audit_Logs/>}/>
+            <Route path="/Support" element={<Support/>}/>
+          </Route>
         </Route>
         <Route path="*" element={<Navigate to="/Login" replace />}/>
       </Routes>

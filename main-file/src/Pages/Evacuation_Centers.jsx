@@ -2,8 +2,8 @@ import { centerRegistrationPayload } from '../Functions/Register_Centers';
 import LiveMap from '../Components/LiveMap.jsx'
 import { monitoringRecords, centerStatus } from '../data/monitoring.js'
 // Evacuation Centers static desktop layout.
-import React, { useMemo, useState } from 'react'
-import { NavLink, useNavigate } from 'react-router-dom'
+import React, { useEffect, useMemo, useState } from 'react'
+import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import '../Components/Dashboard.css'
 import '../Components/Evacuation_Centers.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
@@ -48,11 +48,14 @@ const Evacuation_Centers = () => {
     const percent = capacity ? Math.round((occupancy / capacity) * 100) : 0
     const status = centerStatus(item)
     const tone = status === 'AVAILABLE' ? 'available' : status === 'NEARLY FULL' ? 'nearly-full' : 'full'
-    return [item.name || 'Unnamed center', item.locationText || item.address || 'Not specified', capacity, occupancy, status, tone, Array.isArray(item.facilities) ? item.facilities : [], {person: item.contactPerson || 'Not recorded', phone: item.contactNumber || 'Not recorded'}]
+    return [item.name || 'Unnamed center', item.locationText || item.address || 'Not specified', capacity, occupancy, status, tone, Array.isArray(item.facilities) ? item.facilities : [], {person: item.contactPerson || 'Not recorded', phone: item.contactNumber || 'Not recorded'}, item.id || null]
   }
   const allCenters = (Array.isArray(centerBackendData) ? centerBackendData : centers).map(transformCenter)
 
   const [query, setQuery] = useState('')
+  const [searchParams] = useSearchParams()
+  const incomingSearch = searchParams.get('search') || ''
+  useEffect(() => { if (incomingSearch) setQuery(incomingSearch) }, [incomingSearch])
   const [selectedMapId, setSelectedMapId] = useState(null)
   const centerDirectory = allCenters.filter(row => (row[0] + ' ' + row[1]).toLowerCase().includes(query.trim().toLowerCase()))
   const mapRecords = useMemo(() => monitoringRecords({evacuationCenters: centerBackendData}).filter(item => (item.title + ' ' + item.description).toLowerCase().includes(query.trim().toLowerCase())), [centerBackendData, query])
@@ -87,14 +90,14 @@ const Evacuation_Centers = () => {
       <section className="ec-layout">
         <section className="ec-directory">
           <header>Shelter Directory</header>
-          <div>{!centerDirectory.length && <p className="data-status">No centers match your search.</p>}{centerDirectory.map(([name, location, capacity, occupancy, status, tone, services, contact], index) => {
+          <div>{!centerDirectory.length && <p className="data-status">No centers match your search.</p>}{centerDirectory.map(([name, location, capacity, occupancy, status, tone, services, contact, id], index) => {
             const percent = getOccupancyPercentage(occupancy, capacity)
             return (
               <article key={name + '-' + index}>
                 <div className="ec-center-head"><div><h2>{name}</h2><p><img src={marker} alt="" />{location}</p></div><b className={tone}>{status}</b></div>
                 <div className="ec-metrics"><span><small>Capacity</small><b>{capacity}</b></span><span><small>Current Occupancy</small><b>{occupancy}</b></span><span><small>Available Space</small><b>{status === 'CLOSED' ? 0 : Math.max(0, capacity - occupancy)}</b></span></div>
                 <div className="ec-bar"><p><small>Occupancy</small><small>{percent}%</small></p><i><i className={tone} style={{ width: percent + '%' }} /></i></div>
-                <footer><div>{services.map((service, serviceIndex) => <span key={service + serviceIndex}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter([name, location, capacity, occupancy, status, tone, services, contact])}><img src={eyePrivate} alt="" />View Details</button></footer>
+                <footer><div>{services.map((service, serviceIndex) => <span key={service + serviceIndex}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter([name, location, capacity, occupancy, status, tone, services, contact, id])}><img src={eyePrivate} alt="" />View Details</button></footer>
               </article>
             )
           })}</div>

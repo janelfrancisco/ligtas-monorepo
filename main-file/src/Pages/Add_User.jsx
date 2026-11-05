@@ -17,9 +17,16 @@ const FieldIcon = ({ type }) => {
   return <svg className="add-user-icon" {...iconProps}>{icons[type]}</svg>;
 };
 
-const Add_User = ({ onClose, onSubmit }) => {
+const roleChoices = {
+  SUPER_ADMIN: 'Super Admin',
+  LGU_ADMIN: 'LGU Admin',
+  BARANGAY_OFFICIAL: 'Barangay Official',
+}
+
+const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OFFICIAL'] }) => {
   const photoInput = useRef(null);
   const [photoPreview, setPhotoPreview] = useState(null);
+  const [selectedRole, setSelectedRole] = useState(allowedRoles[0] || '');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
@@ -40,6 +47,10 @@ const Add_User = ({ onClose, onSubmit }) => {
   }, [onClose, photoPreview]);
 
   const choosePhoto = () => photoInput.current?.click();
+
+  useEffect(() => {
+    if (!allowedRoles.includes(selectedRole)) setSelectedRole(allowedRoles[0] || '');
+  }, [allowedRoles, selectedRole]);
 
   const updatePhoto = (event) => {
     const [file] = event.target.files;
@@ -80,16 +91,18 @@ const Add_User = ({ onClose, onSubmit }) => {
             <div className="add-user-field"><FieldIcon type="mail" /><input id="add-user-email" name="email" type="email" placeholder="e.g. juan@ligtas.gov.ph" autoComplete="email" required /></div>
           </div>
 
+          <div className="add-user-group">
+            <label htmlFor="add-user-password">INITIAL PASSWORD</label>
+            <div className="add-user-field"><input id="add-user-password" name="password" type="password" placeholder="At least 12 characters" autoComplete="new-password" minLength={12} required /></div>
+            <small className="add-user-help">Share this securely with the account holder and ask them to change it after signing in.</small>
+          </div>
+
           <div className="add-user-row">
             <div className="add-user-group">
               <label htmlFor="add-user-role">ROLE</label>
               <div className="add-user-field add-user-select-wrap">
-                <select id="add-user-role" name="role" defaultValue="" required>
-                  <option value="" disabled>Select role</option>
-                  <option>DRRM Officer</option>
-                  <option>Administrator</option>
-                  <option>Emergency Responder</option>
-                  <option>Municipal Staff</option>
+                <select id="add-user-role" name="role" value={selectedRole} onChange={event => setSelectedRole(event.target.value)} required>
+                  {allowedRoles.map(role => <option key={role} value={role}>{roleChoices[role]}</option>)}
                 </select>
               </div>
             </div>
@@ -108,7 +121,7 @@ const Add_User = ({ onClose, onSubmit }) => {
 
           <div className="add-user-group add-user-location-group">
             <label htmlFor="add-user-location">BARANGAY</label>
-            <div className="add-user-field add-user-select-wrap"><select id="add-user-location" name="location" defaultValue="" required disabled={submitting}>
+            <div className="add-user-field add-user-select-wrap"><select id="add-user-location" name="location" defaultValue="" required={selectedRole === 'BARANGAY_OFFICIAL'} disabled={submitting || selectedRole !== 'BARANGAY_OFFICIAL'}>
               <option value="" disabled>Select barangay</option>
               {barangayOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
             </select></div>

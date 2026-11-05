@@ -6,6 +6,7 @@
  */
 const configuredBaseUrl = (process.env.REACT_APP_API_URL || '').replace(/\/$/, '');
 const tokenStorageKey = 'ligtas.accessToken';
+const sessionUserStorageKey = 'ligtas.sessionUser';
 
 export const isDatabaseConfigured = Boolean(configuredBaseUrl);
 
@@ -18,11 +19,22 @@ export class DatabaseConnectionError extends Error {
 }
 
 export const setAccessToken = (token) => {
-  if (!token) window.sessionStorage.removeItem(tokenStorageKey);
+  if (!token) {
+    window.sessionStorage.removeItem(tokenStorageKey);
+    window.sessionStorage.removeItem(sessionUserStorageKey);
+  }
   else window.sessionStorage.setItem(tokenStorageKey, token);
 };
 
 export const getAccessToken = () => window.sessionStorage.getItem(tokenStorageKey);
+export const setSessionUser = (user) => {
+  if (!user) window.sessionStorage.removeItem(sessionUserStorageKey);
+  else window.sessionStorage.setItem(sessionUserStorageKey, JSON.stringify(user));
+};
+export const getSessionUser = () => {
+  try { return JSON.parse(window.sessionStorage.getItem(sessionUserStorageKey) || 'null'); }
+  catch { return null; }
+};
 
 const toQueryString = (query) => {
   const values = Object.entries(query || {}).filter(([, value]) => value !== undefined && value !== null && value !== '');
@@ -81,7 +93,7 @@ export const optionalDatabaseRequest = (path, options = {}) => (
 );
 
 export const databasePaths = {
-  auth: { login: 'auth/login', accessRequests: 'access-requests' },
+  auth: { login: 'auth/login', passwordReset: 'auth/forgot-password', accessRequests: 'access-requests' },
   dashboard: 'dashboard', reports: 'reports', analytics: 'analytics/reports', alerts: 'alerts',
   map: 'map/monitoring', centers: 'evacuation-centers', users: 'users', auditLogs: 'audit-logs',
   notifications: 'notifications', profile: 'profile', settings: 'settings', emergencyMode: 'emergency-mode',

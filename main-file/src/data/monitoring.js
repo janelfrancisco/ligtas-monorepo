@@ -80,8 +80,31 @@ export function monitoringRecords(data = {}) {
   );
 }
 
-export function timestamp(value) {
+export function asDate(value) {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value?.toDate === 'function') {
+    const date = value.toDate();
+    return date instanceof Date && !Number.isNaN(date.getTime()) ? date : null;
+  }
   const seconds = value?._seconds ?? value?.seconds;
-  const date = seconds !== undefined ? new Date(seconds * 1000) : new Date(value || NaN);
-  return Number.isNaN(date.getTime()) ? 'Not recorded' : date.toLocaleString();
+  if (typeof seconds === 'number' && Number.isFinite(seconds)) {
+    const nanos = value?._nanoseconds ?? value?.nanoseconds ?? 0;
+    return new Date(seconds * 1000 + Math.floor(Number(nanos) / 1e6));
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function timestamp(value) {
+  const date = asDate(value);
+  return date ? date.toLocaleString() : 'Not recorded';
+}
+
+export function timestampWithMilliseconds(value) {
+  const date = asDate(value);
+  if (!date) return 'Not recorded';
+  const datePart = date.toLocaleDateString();
+  const timePart = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(date);
+  return `${datePart}, ${timePart}.${String(date.getMilliseconds()).padStart(3, '0')}`;
 }

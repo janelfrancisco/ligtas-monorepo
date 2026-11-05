@@ -145,7 +145,23 @@ input:focus{
     color: #007bff;
     text-decoration: none;
     margin-bottom: 1.5rem;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
 }
+.forgot-password-panel{margin:-.6rem 0 1rem;padding:1rem;border:1px solid #dce6f0;border-radius:10px;background:#f7fbff;color:#25415b;font-size:.84rem}
+.forgot-password-panel>p{margin:.1rem 0 .8rem;line-height:1.45}
+.forgot-password-panel label{display:block;margin-bottom:.35rem;font-size:.72rem;font-weight:700;letter-spacing:.04em}
+.forgot-password-panel input{box-sizing:border-box;width:100%;padding:.7rem .8rem;border:1px solid #cad7e3;border-radius:8px;font:inherit}
+.forgot-password-panel form>button[type="submit"]{width:100%;margin-top:.65rem;padding:.72rem;border:0;border-radius:8px;background:#0a2a4a;color:white;font-weight:700;cursor:pointer}
+.forgot-password-panel form>button:disabled{opacity:.65;cursor:wait}
+.forgot-password-panel .forgot-back{display:block;margin:.65rem auto 0;padding:0;border:0;background:transparent;color:#007bff;font:inherit;cursor:pointer}
+.forgot-password-panel .forgot-error,.forgot-password-panel .forgot-success{margin:.65rem 0 0;line-height:1.4}
+.forgot-password-panel .forgot-error{color:#b42318}
+.forgot-password-panel .forgot-success{color:#176b42}
 /* This is the style for the login button*/
 .login-button{
     width: 100%;

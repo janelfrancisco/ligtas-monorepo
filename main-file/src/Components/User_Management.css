@@ -60,3 +60,41 @@
 .um-pagination button.active{border-color:#1760e8;color:#fff;background:#1760e8;box-shadow:0 1px 3px rgba(23,96,232,.2)}
 .um-pagination button:disabled{cursor:not-allowed;color:#a8b4c1;background:#f7f9fb}
 @media(max-width:640px){.um-directory footer{align-items:flex-start;flex-direction:column}.um-pagination{width:100%;justify-content:flex-end}}
+/* Role guide and explicit staff role badges. */
+.um-role-guide{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 20px}
+.um-role-guide-card{min-width:0;padding:16px 18px;border:1px solid #d9e5f2;border-left:4px solid #1760e8;border-radius:10px;background:#fff;box-shadow:0 1px 3px rgba(24,55,82,.06)}
+.um-role-guide-card b{display:block;margin-bottom:6px;color:#18365e;font-size:13px}
+.um-role-guide-card p{margin:0;color:#526784;font-size:11px;line-height:1.5}
+.um-role-guide-card.super-admin{border-left-color:#8245cf}
+.um-role-guide-card.lgu-admin{border-left-color:#15985d}
+.um-role-guide-card.barangay-official{border-left-color:#0b9eaa}
+.role.super-admin{color:#7137b6;background:#f1e7ff}
+.role.lgu-admin{color:#087a49;background:#dcfbe8}
+.role.barangay-official{color:#087b86;background:#d9f8fa}
+@media(max-width:960px){.um-role-guide{grid-template-columns:1fr}}
+
+/* Keep permission and loading states compact; their inline SVGs have no intrinsic UI sizing. */
+.um-access-card{display:flex;align-items:flex-start;gap:14px;margin:22px 0;padding:20px;border:1px solid #d7e4ee;border-radius:12px;background:#fff;box-shadow:0 2px 6px rgba(41,73,104,.08)}
+.um-access-card>svg{display:block;flex:0 0 42px;width:42px;height:42px;box-sizing:border-box;padding:9px;border-radius:50%;color:#b7791f;background:#fff7dc;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.um-access-card>div{min-width:0;flex:1}
+.um-access-card h2{margin:1px 0 6px;color:#18365e;font-size:16px}
+.um-access-card p{margin:0;color:#526784;font-size:12px;line-height:1.55}
+.um-bootstrap-card{align-items:center}
+.um-bootstrap-card .um-add{flex:0 0 auto}
+.um-state{margin:22px 0;padding:14px 16px;border:1px solid #d7e4ee;border-radius:10px;color:#526784;background:#fff;font-size:12px}
+.um-state-error{border-color:#f1c6cc;color:#a83243;background:#fff7f8}
+.um-feedback{display:flex;align-items:center;gap:9px;margin:0 0 16px;padding:10px 12px;border:1px solid #bfe8cf;border-radius:8px;color:#17673c;background:#effcf4;font-size:12px}
+.um-feedback>svg{display:block;flex:0 0 18px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.um-feedback button{margin-left:auto;border:0;color:inherit;background:transparent;font-size:18px;line-height:1}
+@media(max-width:640px){.um-access-card{gap:11px;margin:16px 0;padding:15px}.um-access-card>svg{flex-basis:36px;width:36px;height:36px;padding:7px}.um-access-card h2{font-size:14px}.um-access-card p{font-size:11px}.um-bootstrap-card{align-items:flex-start;flex-wrap:wrap}.um-bootstrap-card .um-add{margin-left:47px}}
+
+/* Keep the staff directory header icon from using the browser's default SVG size/fill. */
+.um-directory-top{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;padding:11px 18px;border-bottom:1px solid #e8eff3;background:#fff}
+.um-directory-top>p{display:flex;align-items:center;gap:9px;min-width:0;margin:0;color:#243b5a;font-size:12px;font-weight:700}
+.um-directory-top .um-directory-shield{display:block;flex:0 0 18px;width:18px;height:18px;max-width:18px;max-height:18px;fill:none;stroke:#376fc2;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.um-directory-top>p>span{margin-left:7px;color:#748197;font-size:10px;font-weight:400}
+.um-directory-top>div{display:flex;flex:0 0 auto;gap:8px}
+.um-directory-top>div>button{min-height:32px;padding:0 11px;border:1px solid #d7e2ef;border-radius:7px;color:#31577f;background:#fff;font-size:10px;font-weight:600}
+.um-directory-top>div>button:hover:not(:disabled){border-color:#87afe6;color:#1760e8;background:#f2f7ff}
+.um-directory-top>div>button:disabled{cursor:not-allowed;opacity:.5}
+@media(max-width:640px){.um-directory-top{align-items:flex-start;flex-direction:column;padding:12px}.um-directory-top>p{align-items:flex-start;flex-wrap:wrap}.um-directory-top>p>span{width:100%;margin:0 0 0 27px}.um-directory-top>div{width:100%}.um-directory-top>div>button{flex:1}}

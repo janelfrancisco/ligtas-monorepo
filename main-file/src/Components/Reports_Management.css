@@ -46,3 +46,8 @@
 
 .rm-print-records{display:none}.rm-page .functional-table td{overflow-wrap:anywhere}.rm-page .functional-table td:last-child button{padding:8px 12px;border:1px solid #c8d9ef;border-radius:6px;color:#2259a1;background:#f4f8ff}.rm-page .data-toolbar button[aria-pressed=true]{background:#e8f0ff;border-color:#2563eb;color:#194eba}
 @media print{.rm-sidebar,.rm-header,.rm-tabs,.rm-export-actions,.rm-main>.data-toolbar,.rm-report-area,.reports-window-backdrop{display:none!important}.rm-main{margin:0!important;padding:0!important}.rm-print-records{display:block}.rm-print-records table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9pt}.rm-print-records td,.rm-print-records th{border:1px solid #aaa;padding:6px;text-align:left;overflow-wrap:anywhere}.rm-print-records tr{break-inside:avoid}.rm-page{background:white}}
+/* Keep report photos fitted inside the visual slot while status badges stay readable. */
+.rm-report-placeholder{isolation:isolate;overflow:hidden}
+.rm-report-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.rm-no-photo{display:flex;flex-direction:column;align-items:center;gap:8px;color:#8191a3;font-size:11px;font-weight:600}
+.rm-report-placeholder>.rm-level,.rm-report-placeholder>.rm-review-tag{z-index:2}

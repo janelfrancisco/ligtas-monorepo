@@ -8,7 +8,7 @@ export default function CenterLocationPicker({ latitude, longitude, onChange }) 
  useEffect(()=>{latest.current=onChange;},[onChange]);
  useEffect(()=>{
   let disposed=false;
-  const map=L.map(container.current,{zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false,scrollWheelZoom:false,maxZoom:19});mapRef.current=map;
+  const map=L.map(container.current,{zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false,scrollWheelZoom:true,maxZoom:19,maxBoundsViscosity:1});mapRef.current=map;
   const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:19}).addTo(map);
   const tileError=()=>{if(!disposed)setError('Map tiles could not load. You can still enter coordinates below.');};tiles.on('tileerror',tileError);
   const boundary=BALAGTAS_BOUNDARY.map(p=>[p.latitude,p.longitude]);

@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import '../Components/Evacuation_Window.css';
+import { apiRequest } from '../api/client.js';
 import {
   getEvacuationWindowData,
   isEscapeKey,
@@ -57,6 +58,22 @@ const WindowIcon = ({ name, className = '' }) => (
 const Evacuation_Window = ({ center, onClose }) => {
   const closeButtonRef = useRef(null);
   const details = getEvacuationWindowData(center);
+  const [occupants, setOccupants] = useState([]);
+  const [occupantsLoading, setOccupantsLoading] = useState(Boolean(details.id));
+  const [occupantsError, setOccupantsError] = useState('');
+
+  useEffect(() => {
+    setOccupants([]);
+    setOccupantsError('');
+    setOccupantsLoading(Boolean(details.id));
+    if (!details.id) return undefined;
+    const controller = new AbortController();
+    apiRequest(`evacuation-centers/${encodeURIComponent(details.id)}/occupants`, { signal: controller.signal })
+      .then((rows) => setOccupants(Array.isArray(rows) ? rows : []))
+      .catch((error) => { if (error.name !== 'AbortError') setOccupantsError(error.message || 'Unable to load current occupants.'); })
+      .finally(() => { if (!controller.signal.aborted) setOccupantsLoading(false); });
+    return () => controller.abort();
+  }, [details.id]);
 
   useEffect(() => {
     const previousBodyOverflow = document.body.style.overflow;
@@ -160,6 +177,17 @@ const Evacuation_Window = ({ center, onClose }) => {
                 </span>
               ))}
             </div>
+          </section>
+
+          <section className="evacuation-window__section">
+            <h3>Currently inside <span className="evacuation-window__occupant-count">{details.occupied}</span></h3>
+            {occupantsLoading ? <p className="evacuation-window__occupant-note">Loading current check-ins…</p> : null}
+            {occupantsError ? <p role="alert" className="evacuation-window__occupant-note">{occupantsError}</p> : null}
+            {!occupantsLoading && !occupantsError && !occupants.length ? <p className="evacuation-window__occupant-note">No active household check-ins recorded.</p> : null}
+            <div className="evacuation-window__occupant-list">{occupants.map((household) => <article className="evacuation-window__occupant-household" key={household.id}>
+              <strong>{household.household}</strong>
+              {household.members.map((member, index) => <div className="evacuation-window__occupant-person" key={household.id + '-' + index}><span>{member.name}</span><small>{member.relationship}</small></div>)}
+            </article>)}</div>
           </section>
 
           <section className="evacuation-window__section">

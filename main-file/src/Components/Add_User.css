@@ -164,6 +164,14 @@
   line-height: 1.2;
 }
 
+.add-user-help {
+  display: block;
+  margin-top: 5px;
+  color: #71808a;
+  font-size: 8px;
+  line-height: 1.4;
+}
+
 .add-user-field {
   position: relative;
 }

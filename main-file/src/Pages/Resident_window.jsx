@@ -22,7 +22,7 @@ export default function Resident_window({ person, onClose }) {
       <h2 id="rw-title">User Details</h2>
       <div className="rw-person-head"><span className={'rw-avatar ' + person.avatar}><img src={userAvatar} alt="" /><b>{residentInitials(person.name)}</b></span><div><h3>{person.name}</h3><p>{person.email}</p><span className="rw-role">Resident</span><span className={'rw-status ' + person.status.toLowerCase()}>{person.status}</span></div></div>
       <div className="rw-readonly">This resident account is managed through the mobile app and is view only.</div>
-      <div className="rw-details"><p><PinIcon /><span>Location<b>{person.location}</b></span></p><p><CalendarIcon /><span>Joined<b>{person.joined}</b></span></p><p><ClockIcon /><span>Last Active<b>{person.lastActive}</b></span></p><p><MailIcon /><span>Email<b>{person.email}</b></span></p></div>
+      <div className="rw-details"><p><PinIcon /><span>Barangay<b>{person.location}</b></span></p><p><CalendarIcon /><span>Joined<b>{person.joined}</b></span></p><p><ClockIcon /><span>Last Active<b>{person.lastActive}</b></span></p><p><MailIcon /><span>Email<b>{person.email}</b></span></p><p><MailIcon /><span>Phone<b>{person.phone || 'Not recorded'}</b></span></p><p><PinIcon /><span>Account ID<b className="rw-account-id">{person.id || 'Not recorded'}</b></span></p></div>
       <div className="rw-actions"><button type="button" onClick={onClose}>Close</button></div>
     </section>
   </div>

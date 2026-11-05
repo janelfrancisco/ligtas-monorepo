@@ -8,6 +8,10 @@
   --app-sidebar: #233d95;
   --app-primary: #164beb;
   --app-text: #172233;
+  --app-muted: #607084;
+  --app-card-radius: 10px;
+  --app-card-shadow: 0 2px 6px rgba(36, 55, 77, .10);
+  --app-focus-ring: rgba(22, 75, 235, .65);
 }
 
 *,

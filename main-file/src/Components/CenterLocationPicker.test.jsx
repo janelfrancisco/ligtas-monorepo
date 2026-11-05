@@ -26,6 +26,6 @@ test('outside Balagtas is opaque while the municipal interior stays unfilled',()
  expect(mask[0]).toHaveLength(2);expect(mask[0][1].length).toBeGreaterThan(800);
  expect(mask[1]).toMatchObject({fillOpacity:1,fillRule:'evenodd',interactive:false,stroke:false});
  expect(polygons.mock.calls.find(([,options])=>options.color==='#2563eb')[1].fill).toBe(false);
- expect(maps.mock.calls[0][1].scrollWheelZoom).toBe(false);
+ expect(maps.mock.calls[0][1].scrollWheelZoom).toBe(true);
  unmount();
 });

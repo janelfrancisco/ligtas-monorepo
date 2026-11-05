@@ -4,6 +4,7 @@ import '../Components/Dashboard.css'
 import '../Components/Support.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
+import GlobalSearch from '../Components/GlobalSearch.jsx'
 
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
@@ -17,7 +18,6 @@ import clipboard from '../Components/Assets/clipboard.png'
 import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
-import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { supportContacts } from '../Functions/Support.js'
@@ -28,7 +28,7 @@ const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '
 
 const faqs = [
   ['Who approves or rejects resident reports?', 'The assigned Barangay Official approves or rejects reports from their barangay. The LGU Admin can mark verified reports as Resolved after coordinating with the BO through any communication channel.'],
-  ['How do automatic alerts work?', 'When enabled on the backend, recent verified flood and road dangers generate targeted advisories. Severe weather model conditions can generate Balagtas-wide advisories. Additional manual alerts are available in Alerts Management.'],
+  ['How do reports become resident alerts?', 'Barangay Official approval sends the report to Reports Management; it does not create a resident hazard alert. The LGU Admin reviews reports and local conditions, then manually creates and publishes an alert in Alerts Management when needed. Published alerts appear in the mobile alert feed, and push notifications are sent to eligible registered devices when backend push delivery is enabled.'],
   ['How do I view and export reports?', 'Use Reports Management to search, filter and view reports. Export CSV downloads the matching records. Print / Save PDF opens the browser print dialog.'],
   ['How do I manage evacuation centers?', 'Use Evacuation Centers to view saved locations, capacity, occupancy and available facilities. LGU administrators can register and update centers.'],
   ['Why is a location missing from the map?', 'A saved report or center needs valid coordinates. Records without coordinates remain in the location list instead of being placed at an invented location.'],
@@ -71,7 +71,7 @@ const Support = () => {
       </aside>
 
       <header className='header'>
-        <label className='search-bar'><img src={search} alt='' /><input type='search' placeholder='Search reports, alerts, users, locations...' /></label>
+        <GlobalSearch className='search-bar' />
         <div className='header-right'>
           <button type='button' className={`emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
           <Notification><button type='button' className='notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>

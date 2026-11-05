@@ -14,13 +14,18 @@ import arrow_right from '../Components/Assets/arrow_right.png'
 import login from '../Components/Assets/login.jpg'
 import Request_Access from './Request_Access.jsx'
 import { getPasswordInputType, toggleBoolean } from '../Functions/Login.js'
-import { databasePaths, optionalDatabaseRequest, setAccessToken } from '../api/client.js'
+import { databasePaths, optionalDatabaseRequest, setAccessToken, setSessionUser } from '../api/client.js'
 
 const Login = () => {
     //Password visibility state.
     const [passwordVisible, setPasswordVisible] = React.useState(false);
     const [requestAccessOpen, setRequestAccessOpen] = React.useState(false);
     const [formError, setFormError] = React.useState('');
+    const [identifier, setIdentifier] = React.useState('');
+    const [forgotPasswordOpen, setForgotPasswordOpen] = React.useState(false);
+    const [resetSubmitting, setResetSubmitting] = React.useState(false);
+    const [resetMessage, setResetMessage] = React.useState('');
+    const [resetError, setResetError] = React.useState('');
     const navigate = useNavigate();
     const [submitting, setSubmitting] = React.useState(false);
     React.useEffect(() => { setAccessToken(null); }, []);
@@ -34,12 +39,26 @@ const Login = () => {
             const session = await optionalDatabaseRequest(databasePaths.auth.login, { method: 'POST', body: credentials });
             if (!session?.accessToken && !session?.token) throw new Error('The server did not return a valid session.');
             setAccessToken(session?.accessToken || session?.token);
-            navigate('/Dashboard');
+            setSessionUser(session?.user || null);
+            navigate(session?.user?.role === 'SUPER_ADMIN' ? '/User_Management' : '/Dashboard');
         } catch (error) {
             setFormError(error.message || 'Unable to sign in. Please try again.');
         } finally { setSubmitting(false); }
     };
     const requestAccess = (request) => optionalDatabaseRequest(databasePaths.auth.accessRequests, { method: 'POST', body: request });
+    const sendPasswordReset = async (event) => {
+        event.preventDefault();
+        if (resetSubmitting) return;
+        setResetSubmitting(true);
+        setResetMessage('');
+        setResetError('');
+        try {
+            await optionalDatabaseRequest(databasePaths.auth.passwordReset, { method: 'POST', body: { email: identifier.trim() } });
+            setResetMessage('If an account matches that email, Firebase will send a password reset link. Check your inbox and spam folder.');
+        } catch (error) {
+            setResetError(error.message || 'Unable to send a password reset link. Please try again.');
+        } finally { setResetSubmitting(false); }
+    };
   return (
     //Login page structure.
     <div className="Login-page">
@@ -68,7 +87,7 @@ const Login = () => {
                        <label htmlFor="identifier">OFFICIAL IDENTIFIER</label>
                        <div className="input-group">
                             <img src={id_badge} alt="ID Badge Icon" className="input-icon" />
-                            <input type="text" id="identifier" 
+                            <input type="email" id="identifier" value={identifier} onChange={(event) => setIdentifier(event.target.value)}
                             name="identifier" autoComplete="username" 
                             placeholder="Enter your email" required />
                        </div>
@@ -82,12 +101,23 @@ const Login = () => {
                           className="eye-toggle" 
                           onClick={() => setPasswordVisible(toggleBoolean)} />
                         </div>
-                        <a href="/forgot-password" className="forgot">Forgot Password?</a>
+                        <button type="button" className="forgot" onClick={() => { setForgotPasswordOpen((open) => !open); setResetMessage(''); setResetError(''); }}>Forgot Password?</button>
                         <button type="submit" className="login-button" disabled={submitting} aria-busy={submitting}>
                             {submitting ? 'SIGNING IN…' : 'LOGIN'} <img src={arrow_right} alt="Arrow Right Icon" className="arrow-icon" />
                         </button>
                         {formError && <p role="alert">{formError}</p>}
                     </form>
+                    {forgotPasswordOpen && <section className="forgot-password-panel" aria-label="Reset your password">
+                        <p>Enter your official email and we’ll send a reset link if it matches an account.</p>
+                        <form onSubmit={sendPasswordReset}>
+                            <label htmlFor="reset-email">EMAIL ADDRESS</label>
+                            <input type="email" id="reset-email" value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder="name@example.com" autoComplete="email" required />
+                            <button type="submit" disabled={resetSubmitting}>{resetSubmitting ? 'SENDING…' : 'SEND RESET LINK'}</button>
+                            <button type="button" className="forgot-back" onClick={() => setForgotPasswordOpen(false)}>Back to login</button>
+                        </form>
+                        {resetError && <p className="forgot-error" role="alert">{resetError}</p>}
+                        {resetMessage && <p className="forgot-success" role="status">{resetMessage}</p>}
+                    </section>}
                     <p className="request-access">
                         New Official? <button type="button" className="request-access-trigger" onClick={() => setRequestAccessOpen(true)}>Request Control Access</button>
                     </p>

@@ -7,7 +7,14 @@
 .live-map-wrap { position:relative; min-height:360px; height:100%; isolation:isolate; }
 .live-map { width:100%; height:100%; min-height:360px; z-index:0; }
 .map-fit { position:absolute; top:12px; right:12px; z-index:1; padding:9px 12px; border:1px solid #9fb4ca; border-radius:6px; background:white; color:#163854; cursor:pointer; }
+.map-clear-selection { position:absolute; top:58px; right:12px; z-index:1; padding:8px 12px; border:1px solid #9fb4ca; border-radius:6px; background:white; color:#163854; cursor:pointer; box-shadow:0 1px 4px #16385422; }
+.map-fit:hover,.map-clear-selection:hover { border-color:#2459d9; color:#1747b8; background:#f3f7ff; }
+.map-fit:focus-visible,.map-clear-selection:focus-visible { outline:3px solid #2459d977; outline-offset:2px; }
 .live-marker span { box-sizing:border-box; display:grid; place-items:center; width:30px; height:30px; border:2px solid white; border-radius:50%; color:white; font-weight:bold; box-shadow:0 2px 5px #3338; }
+.live-marker-area span { width:36px; height:36px; font-size:11px; letter-spacing:-.25px; }
+.live-marker-cluster span { width:38px; height:38px; border:3px solid #fff; background:#163854; font-size:13px; box-shadow:0 2px 8px #122b3d66; }
+.live-cluster-item { display:block; width:100%; margin-top:6px; padding:7px 9px; border:1px solid #d7e2eb; border-radius:6px; background:#f7fbff; color:#18344b; text-align:left; cursor:pointer; }
+.live-cluster-item:hover,.live-cluster-item:focus-visible { background:#e7f1fb; outline:2px solid #2472d4; }
 .map-message { position:absolute; bottom:30px; left:10px; right:10px; z-index:1; background:white; padding:12px; }
 .map-records { display:grid; gap:8px; max-height:65vh; overflow:auto; }
 .map-record { text-align:left; border:1px solid #bacadb; background:white; border-radius:8px; padding:12px; display:grid; gap:5px; cursor:pointer; }
