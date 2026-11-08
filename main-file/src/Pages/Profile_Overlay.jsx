@@ -1,12 +1,15 @@
-import { Children, cloneElement, isValidElement, useEffect, useRef, useState } from 'react'
+import { Children, cloneElement, isValidElement, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../Components/Profile_Overlay.css'
 import user from '../Components/Assets/user.png'
 import Profile_Window from './Profile_Window.jsx'
 import { isEscapeKey, isOutsideElement } from '../Functions/Profile_Overlay.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
+import { getSessionUser } from '../api/client.js'
+import { formatBarangay } from '../data/barangays.js'
+import { loadProfile } from '../data/profileResource.js'
 
-const profilePlaceholder = { name: 'Account', role: '', email: '', phone: '', department: '', location: '', status: '' }
+const roleLabels = { SUPER_ADMIN: 'Super Admin', LGU_ADMIN: 'LGU Admin', BARANGAY_OFFICIAL: 'Barangay Official', RESIDENT: 'Resident' }
 
 const ProfileIcon = ({ name }) => {
   const paths = {
@@ -26,7 +29,24 @@ export default function Profile_Overlay({ children, onLogout }) {
  const [isOpen, setIsOpen] = useState(false)
   const [isWindowOpen, setIsWindowOpen] = useState(false)
  const rootRef = useRef(null)
- const { data: profile, loading, error } = useDatabaseResource('profile', profilePlaceholder)
+ const profilePlaceholder = useMemo(() => {
+   const sessionUser = getSessionUser() || {}
+   return { ...sessionUser, name: sessionUser.name || 'Account', role: sessionUser.role || '', email: sessionUser.email || '', phone: sessionUser.phone || '' }
+ }, [])
+ const { data: storedProfile, loading, error, setData } = useDatabaseResource('profile', profilePlaceholder, loadProfile)
+ const profile = { ...profilePlaceholder, ...(storedProfile || {}) }
+ const roleLabel = roleLabels[profile.role] || String(profile.role || '')
+ const barangay = profile.barangayId ? formatBarangay(profile.barangayId) : ''
+ const photoURL = profile.photoURL || profile.photoUrl || user
+ const contactFallback = value => value || 'Not provided'
+
+  useEffect(() => {
+    const updateProfile = event => {
+      if (event.detail) setData(current => ({ ...current, ...event.detail }))
+    }
+    window.addEventListener('ligtas:profile-updated', updateProfile)
+    return () => window.removeEventListener('ligtas:profile-updated', updateProfile)
+  }, [setData])
 
   useEffect(() => {
     if (!isOpen) return undefined
@@ -65,19 +85,24 @@ export default function Profile_Overlay({ children, onLogout }) {
       aria-haspopup="dialog"
       aria-expanded={isOpen}
     >
-      {Children.map(children, child => isValidElement(child) && child.type === 'span' ? cloneElement(child, {}, <><b>{loading ? 'Loading…' : profile.name || 'Account'}</b><small>{profile.role?.replaceAll('_', ' ') || 'Profile'}</small></>) : child)}
+      {Children.map(children, child => {
+        if (!isValidElement(child)) return child
+        if (child.type === 'span') return cloneElement(child, {}, <><b>{loading && !profile.name ? 'Loading…' : profile.name || 'Account'}</b><small>{roleLabel || 'Role not set'}</small></>)
+        if (child.type === 'img') return cloneElement(child, { src: photoURL, alt: profile.name || 'Profile picture' })
+        return child
+      })}
     </button>
     {isOpen && <section className="profile-overlay__panel" aria-label="Admin User profile menu">
       <div className="profile-overlay__details">
         {error && <p role="alert">Unable to load profile. Please refresh.</p>}
         <div className="profile-overlay__identity">
-          <img src={user} alt="" />
-          <span><b>{profile.name}</b><small>{profile.role}</small></span>
+          <img src={photoURL} alt={profile.name || 'Profile picture'} />
+          <span><b>{profile.name || 'Name not set'}</b><small>{roleLabel || 'Role not set'}</small></span>
         </div>
         <div className="profile-overlay__contact-list">
-          <p><ProfileIcon name="mail" /><span>{profile.email}</span></p>
-          <p><ProfileIcon name="phone" /><span>{profile.phone}</span></p>
-          <p><ProfileIcon name="shield" /><span>{profile.department}</span></p>
+          <p><ProfileIcon name="mail" /><span>{contactFallback(profile.email)}</span></p>
+          <p><ProfileIcon name="phone" /><span>{contactFallback(profile.phone)}</span></p>
+          <p><ProfileIcon name="shield" /><span>{barangay || (profile.role === 'SUPER_ADMIN' ? 'Municipality-wide' : 'No barangay assignment')}</span></p>
         </div>
       </div>
       <div className="profile-overlay__actions">
@@ -86,6 +111,6 @@ export default function Profile_Overlay({ children, onLogout }) {
         <button type="button" className="profile-overlay__logout" onClick={() => runAction(onLogout)}><ProfileIcon name="logout" />Logout</button>
       </div>
     </section>}
-    {isWindowOpen && <Profile_Window onClose={() => setIsWindowOpen(false)} profile={profile} />}
+    {isWindowOpen && <Profile_Window onClose={() => setIsWindowOpen(false)} profile={{ ...profile, role: roleLabel, barangayName: barangay, location: barangay, department: profile.department || barangay || (profile.role === 'SUPER_ADMIN' ? 'Municipality-wide' : ''), status: profile.disabled ? 'Inactive' : 'Active', photoURL }} />}
   </div>
 }

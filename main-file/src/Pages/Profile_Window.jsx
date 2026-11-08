@@ -25,7 +25,7 @@ const Icon = ({ type }) => {
 export default function Profile_Window({ onClose, profile = {} }) {
   const profileDetails = {
     name: '', role: '', status: '', email: '', phone: '',
-    location: '', department: '', joined: '',
+    location: '', department: '', joined: '', photoURL: '', photoUrl: '', barangayName: '',
     ...profile,
   }
   const activities = Array.isArray(profile.activities) ? profile.activities : []
@@ -52,11 +52,11 @@ export default function Profile_Window({ onClose, profile = {} }) {
       <header className="profile-window__hero">
         <div className="profile-window__eyebrow"><Icon type="shield" />ADMIN PROFILE</div>
         <button type="button" className="profile-window__close" onClick={onClose} aria-label="Close profile"><Icon type="close" /></button>
-        <div className="profile-window__person"><span className="profile-window__avatar"><img src={user} alt={profileDetails.name} /><i /></span><div><h2>{profileDetails.name}</h2><p>{profileDetails.role}</p><span><em>{profileDetails.role}</em><em className="active"><i />{profileDetails.status}</em></span></div></div>
+        <div className="profile-window__person"><span className="profile-window__avatar"><img src={profileDetails.photoURL || profileDetails.photoUrl || user} alt={profileDetails.name || 'Profile picture'} /><i /></span><div><h2>{profileDetails.name || 'Name not set'}</h2><p>{profileDetails.role || 'Role not set'}</p><span><em>{profileDetails.role || 'Role not set'}</em><em className="active"><i />{profileDetails.status || 'Active'}</em></span></div></div>
         <div className="profile-window__actions"><a href="/Settings">Edit Profile &amp; Security Settings</a></div>
       </header>
       <main className="profile-window__body">
-        <section><h3>CONTACT INFORMATION</h3><div className="profile-window__details"><article><i className="sky"><Icon type="mail" /></i><span><small>EMAIL</small><b>{display(profileDetails.email)}</b></span></article><article><i className="green"><Icon type="phone" /></i><span><small>PHONE</small><b>{display(profileDetails.phone)}</b></span></article><article><i className="rose"><Icon type="location" /></i><span><small>LOCATION</small><b>{display(profileDetails.address || profileDetails.location)}</b></span></article></div></section>
+        <section><h3>CONTACT INFORMATION</h3><div className="profile-window__details"><article><i className="sky"><Icon type="mail" /></i><span><small>EMAIL</small><b>{display(profileDetails.email)}</b></span></article><article><i className="green"><Icon type="phone" /></i><span><small>PHONE</small><b>{display(profileDetails.phone)}</b></span></article><article><i className="rose"><Icon type="location" /></i><span><small>BARANGAY</small><b>{display(profileDetails.barangayName || profileDetails.location || (profileDetails.role === 'SUPER_ADMIN' ? 'Municipality-wide' : 'No barangay assignment'))}</b></span></article></div></section>
         <section><h3>WORK INFORMATION</h3><div className="profile-window__details"><article><i className="purple"><Icon type="department" /></i><span><small>DEPARTMENT</small><b>{display(profileDetails.department)}</b></span></article><article><i className="blue"><Icon type="role" /></i><span><small>ROLE</small><b>{display(profileDetails.role)}</b></span></article><article><i className="amber"><Icon type="calendar" /></i><span><small>JOINED</small><b>{display(profileDetails.createdAt ? new Date(profileDetails.createdAt).toLocaleDateString() : '')}</b></span></article></div></section>
         <section className="profile-window__activity"><h3>RECENT ACTIVITY</h3><div>{activities.length ? activities.map(([type, title, description, time]) => <article key={title}><i className={type}><Icon type={type} /></i><span><b>{title}</b><p>{description}</p></span><time>{time}</time></article>) : <p>No recent account activity is available.</p>}</div></section>
       </main>

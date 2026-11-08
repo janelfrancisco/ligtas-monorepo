@@ -4,7 +4,7 @@ import AddUser, { barangayOptions } from './Add_User';
 const fill = () => {
  fireEvent.change(screen.getByLabelText('FULL NAME'),{target:{value:'Test Official'}});
  fireEvent.change(screen.getByLabelText('EMAIL ADDRESS'),{target:{value:'official@example.com'}});
- fireEvent.change(screen.getByLabelText('ROLE'),{target:{value:'DRRM Officer'}});
+ fireEvent.change(screen.getByLabelText('ROLE'),{target:{value:'BARANGAY_OFFICIAL'}});
  fireEvent.change(screen.getByLabelText('STATUS'),{target:{value:'Active'}});
 };
 test('barangay is a required dropdown with all nine canonical assignments',async()=>{
@@ -14,6 +14,16 @@ test('barangay is a required dropdown with all nine canonical assignments',async
  for(const item of barangayOptions){fireEvent.change(select,{target:{value:item.value}});expect(select).toHaveValue(item.value);expect(select.selectedOptions[0].text).toBe(item.label);}
  fireEvent.change(select,{target:{value:'barangay_borol_1st'}});fireEvent.click(screen.getByRole('button',{name:'Add User'}));
  await waitFor(()=>expect(submit).toHaveBeenCalledWith(expect.objectContaining({location:'barangay_borol_1st',name:'Test Official'})));expect(close).toHaveBeenCalled();
+});
+test('a municipality-wide Super Admin does not need a barangay assignment',async()=>{
+ const submit=jest.fn().mockResolvedValue(undefined),close=jest.fn();render(<AddUser allowedRoles={['SUPER_ADMIN']} onSubmit={submit} onClose={close}/>);
+ fireEvent.change(screen.getByLabelText('FULL NAME'),{target:{value:'Municipal Admin'}});
+ fireEvent.change(screen.getByLabelText('EMAIL ADDRESS'),{target:{value:'admin@example.com'}});
+ fireEvent.change(screen.getByLabelText('STATUS'),{target:{value:'Active'}});
+ expect(screen.getByLabelText('BARANGAY')).not.toBeRequired();
+ fireEvent.click(screen.getByRole('button',{name:'Add User'}));
+ await waitFor(()=>expect(submit).toHaveBeenCalledWith(expect.objectContaining({name:'Municipal Admin',role:'SUPER_ADMIN'})));
+ expect(close).toHaveBeenCalled();
 });
 test('failed creation retains selection and shows the API error',async()=>{
  const close=jest.fn();render(<AddUser onSubmit={jest.fn().mockRejectedValue(new Error('Email already exists'))} onClose={close}/>);fill();

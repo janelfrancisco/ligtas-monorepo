@@ -254,9 +254,12 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
     previousSelection.current = selectedId;
   }, [selectedId, records]);
   const fit = () => {
-    const points = records.flatMap(record => record.path?.length > 1 ? record.path : record.position ? [record.position] : []);
     const map = instance.current;
     if (!map) return;
+    const safeRecords = municipalityBounds.current
+      ? records.filter(record => record.position && isInsideBalagtas(record.position) && (!record.path?.length || record.path.every(isInsideBalagtas)))
+      : records;
+    const points = safeRecords.flatMap(record => record.path?.length > 1 ? record.path : record.position ? [record.position] : []);
     map.closePopup();
     onSelectRef.current?.(null);
     previousSelection.current = null;

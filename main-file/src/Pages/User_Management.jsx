@@ -12,9 +12,10 @@ import { formatUserDetail } from '../Functions/UserDetail_Window.js'
 import { downloadCsv } from '../data/table.js'
 import { formatBarangay } from '../data/barangays.js'
 import { timestamp } from '../data/monitoring.js'
-import { apiRequest, databasePaths, getSessionUser } from '../api/client.js'
+import { apiRequest, databasePaths, getSessionUser, setSessionUser } from '../api/client.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import { publishProfileUpdate } from '../data/profileResource.js'
 
 import shield from '../Components/Assets/shield.png'
 import layout from '../Components/Assets/layoutfluid.png'
@@ -156,6 +157,8 @@ export default function User_Management() {
       body: {
         name: String(values.name || '').trim(),
         email: String(values.email || '').trim(),
+        phone: String(values.phone || '').trim(),
+        photoURL: values.photoURL || undefined,
         password: values.password,
         role,
         barangayId: role === 'BARANGAY_OFFICIAL' ? values.location : null,
@@ -167,15 +170,22 @@ export default function User_Management() {
     await refresh()
   }
   const saveUser = async updated => {
-    await usersResource.request('/' + encodeURIComponent(updated.id), {
+    const saved = await usersResource.request('/' + encodeURIComponent(updated.id), {
       method: 'PATCH',
       body: {
         name: updated.name,
+        email: updated.email,
+        phone: updated.phone,
+        photoURL: updated.photoURL,
         role: updated.backendRole,
         barangayId: updated.backendRole === 'BARANGAY_OFFICIAL' ? updated.barangayId : null,
         disabled: updated.status === 'Inactive',
       },
     })
+    if (updated.id === sessionUser?.id && saved) {
+      setSessionUser({ ...sessionUser, ...saved })
+      publishProfileUpdate(saved)
+    }
     setNotice('Account changes saved.')
     setDetail(null)
     await refresh()
@@ -264,7 +274,7 @@ export default function User_Management() {
               const person = formatUserDetail(row)
               const roleClass = person.backendRole.toLowerCase().replaceAll('_', '-')
               return <tr key={person.id}>
-                <td><div className="um-person"><i>{initials(person.name)}</i><span><b>{person.name}</b><small>{person.id}</small></span></div></td>
+                <td><div className="um-person"><i>{person.photoURL ? <img src={person.photoURL} alt={person.name + ' profile'} /> : initials(person.name)}</i><span><b>{person.name}</b><small>{person.id}</small></span></div></td>
                 <td>{person.email}</td>
                 <td><em className={'role ' + roleClass}>{person.role}</em></td>
                 <td>{person.location}</td>

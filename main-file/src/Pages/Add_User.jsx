@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import '../Components/Add_User.css';
 import { createPhotoPreview, isBackdropClick } from '../Functions/Add_User.js';
+import { compressProfileImage } from '../data/profileImage.js';
 
 import { barangayOptions } from '../data/barangays';
 export { barangayOptions } from '../data/barangays';
@@ -26,6 +27,7 @@ const roleChoices = {
 const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OFFICIAL'] }) => {
   const photoInput = useRef(null);
   const [photoPreview, setPhotoPreview] = useState(null);
+  const [photoURL, setPhotoURL] = useState('');
   const [selectedRole, setSelectedRole] = useState(allowedRoles[0] || '');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -52,9 +54,17 @@ const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OF
     if (!allowedRoles.includes(selectedRole)) setSelectedRole(allowedRoles[0] || '');
   }, [allowedRoles, selectedRole]);
 
-  const updatePhoto = (event) => {
+  const updatePhoto = async (event) => {
     const [file] = event.target.files;
-    setPhotoPreview(createPhotoPreview(file, photoPreview));
+    if (!file) return;
+    try {
+      setPhotoPreview(createPhotoPreview(file, photoPreview));
+      setPhotoURL(await compressProfileImage(file));
+      setSubmitError('');
+    } catch (error) {
+      setSubmitError(error?.message || 'Unable to process the selected image.');
+      event.target.value = '';
+    }
   };
 
   const closeFromBackdrop = (event) => {
@@ -72,7 +82,7 @@ const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OF
           <button type="button" className="add-user-close" onClick={onClose} aria-label="Close add user form">×</button>
         </header>
 
-        <form className="add-user-form" onSubmit={async (event) => { event.preventDefault(); if (submitting) return; const values = Object.fromEntries(new FormData(event.currentTarget)); setSubmitting(true); setSubmitError(''); try { await onSubmit?.(values); onClose(); } catch (error) { setSubmitError(error?.message || 'Unable to create user. Please try again.'); } finally { setSubmitting(false); } }}>
+        <form className="add-user-form" onSubmit={async (event) => { event.preventDefault(); if (submitting) return; const values = Object.fromEntries(new FormData(event.currentTarget)); setSubmitting(true); setSubmitError(''); try { await onSubmit?.({ ...values, photoURL }); onClose(); } catch (error) { setSubmitError(error?.message || 'Unable to create user. Please try again.'); } finally { setSubmitting(false); } }}>
           <div className="add-user-photo-area">
             <div className="add-user-photo" aria-label="New user profile photo">
               {photoPreview ? <img src={photoPreview} alt="Selected profile" /> : <FieldIcon type="user" />}
@@ -89,6 +99,11 @@ const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OF
           <div className="add-user-group">
             <label htmlFor="add-user-email">EMAIL ADDRESS</label>
             <div className="add-user-field"><FieldIcon type="mail" /><input id="add-user-email" name="email" type="email" placeholder="e.g. juan@ligtas.gov.ph" autoComplete="email" required /></div>
+          </div>
+
+          <div className="add-user-group">
+            <label htmlFor="add-user-phone">PHONE NUMBER</label>
+            <div className="add-user-field"><input id="add-user-phone" name="phone" type="tel" placeholder="Add a phone number" autoComplete="tel" /></div>
           </div>
 
           <div className="add-user-group">

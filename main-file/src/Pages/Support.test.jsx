@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import Support from './Support';
 import { useDatabaseResource } from '../data/useDatabaseResource';
-jest.mock('react-router-dom',()=>({useNavigate:()=>jest.fn(),NavLink:({children})=><span>{children}</span>}));
+jest.mock('react-router-dom',()=>({useNavigate:()=>jest.fn(),useSearchParams:()=>[new URLSearchParams()],NavLink:({children})=><span>{children}</span>}));
 jest.mock('./Profile_Overlay',()=>()=>null);
 jest.mock('./Notification',()=>()=>null);
 jest.mock('../api/useEmergencyMode',()=>({useEmergencyMode:()=>({isEmergencyActive:false,toggleEmergency:jest.fn()})}));

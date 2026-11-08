@@ -104,7 +104,7 @@ const Evacuation_Centers = () => {
           })}</div>
         </section>
         <aside className="ec-right">
-          <section className="ec-locations"><h2><img src={marker} alt="" />Center Locations</h2><div style={{height: 380}}><LiveMap records={mapRecords} selectedId={selectedMapId} onSelect={setSelectedMapId} /></div><p className="data-status">{mapRecords.filter(item => !item.position).length} centers have no recorded coordinates.</p></section>
+          <section className="ec-locations"><h2><img src={marker} alt="" />Center Locations</h2><div style={{height: 380}}><LiveMap records={mapRecords} selectedId={selectedMapId} onSelect={setSelectedMapId} municipalityOnly /></div><p className="data-status">{mapRecords.filter(item => !item.position).length} centers have no recorded coordinates.</p></section>
           <section className="ec-total"><h2><img src={users} alt="" />Total Evacuees</h2><strong>{allCenters.reduce((sum, row) => sum + row[3], 0)}</strong><p>out of {allCenters.reduce((sum, row) => sum + row[2], 0)} total capacity</p></section>
         </aside>
       </section>
