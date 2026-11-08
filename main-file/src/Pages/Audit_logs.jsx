@@ -1,3 +1,4 @@
+import RefreshButton from '../Components/RefreshButton';
 import { timestampWithMilliseconds } from '../data/monitoring.js'
 import { sortRows, downloadCsv } from '../data/table.js'
 import '../Components/FunctionalData.css'
@@ -123,7 +124,7 @@ const logs = (Array.isArray(logsBackendData) ? logsBackendData : placeholderLogs
       <article className='alerts'><i><Glyph type='Alert' /></i><p>Alert Actions</p><b>{logs.filter(row => row[3] === 'Alert').length}</b></article>
       <article className='reports'><i><Glyph type='System' /></i><p>Reports Actioned</p><b>{logs.filter(row => row[3] === 'Report').length}</b></article>
     </section>
-    {error && <p className="data-error" role="alert">{error.message}</p>}<div className="data-toolbar"><button onClick={refresh} disabled={loading}>{loading ? 'Loading…' : 'Refresh logs'}</button><button onClick={() => { setQuery(''); setCategory('All Categories'); setRole('All Roles'); setSort({column: -1, direction: 'asc'}); setPage(1) }}>Reset filters and sort</button></div>
+    {error && <p className="data-error" role="alert">{error.message}</p>}<div className="data-toolbar"><RefreshButton label="Refresh logs" loading={loading} onClick={refresh} /><button onClick={() => { setQuery(''); setCategory('All Categories'); setRole('All Roles'); setSort({column: -1, direction: 'asc'}); setPage(1) }}>Reset filters and sort</button></div>
     <section className='al-directory'>
       <div className='al-controls'>
         <label><Glyph type='search' /><input value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} placeholder='Search by user, action, or details...' /></label>

@@ -3,7 +3,7 @@ import { render, screen, fireEvent, within, waitFor } from '@testing-library/rea
 import Reports from './Reports_Management';
 import { useDatabaseResource } from '../data/useDatabaseResource';
 import { downloadCsv } from '../data/table';
-jest.mock('react-router-dom',()=>({useNavigate:()=>jest.fn(),NavLink:({children})=><span>{children}</span>}));
+jest.mock('react-router-dom',()=>({useNavigate:()=>jest.fn(),useSearchParams:()=>[new URLSearchParams()],NavLink:({children})=><span>{children}</span>}));
 jest.mock('./Profile_Overlay',()=>()=>null);
 jest.mock('./Notification',()=>()=>null);
 jest.mock('../api/useEmergencyMode',()=>({useEmergencyMode:()=>({isEmergencyActive:false,toggleEmergency:jest.fn()})}));

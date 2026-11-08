@@ -1,0 +1,9 @@
+/* Shared visual treatment for explicit refresh controls. */
+button.app-refresh-button.app-refresh-button.app-refresh-button { display:inline-flex; align-items:center; justify-content:center; flex:0 0 38px; width:38px; min-width:38px; max-width:38px; height:38px; min-height:38px; padding:0; border:1px solid #c7d8ed; border-radius:9px; background:#eef5ff; color:#2055a1; cursor:pointer; line-height:1; vertical-align:middle; box-shadow:0 1px 3px #183d7010; }
+button.app-refresh-button.app-refresh-button.app-refresh-button:hover:not(:disabled) { background:#dceaff; border-color:#6d9ce3; }
+button.app-refresh-button.app-refresh-button.app-refresh-button:focus-visible { outline:3px solid #2459d944; outline-offset:3px; }
+button.app-refresh-button.app-refresh-button.app-refresh-button:disabled { opacity:.55; cursor:wait; }
+.app-refresh-button svg { display:block; flex-shrink:0; }
+.app-refresh-button[aria-busy="true"] svg { animation:app-refresh-spin 1s linear infinite; }
+@keyframes app-refresh-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:reduce) { .app-refresh-button[aria-busy="true"] svg { animation:none; } }

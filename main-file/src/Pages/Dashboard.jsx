@@ -1,8 +1,12 @@
+import RefreshButton from '../Components/RefreshButton';
 import React, { useMemo, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
 import '../Components/DashboardAccuracy.css'
 import '../Components/FunctionalData.css'
+import '../Components/DashboardOverview.css'
+import { roadOverview } from '../data/dashboardOverview'
+import { MapLegend, RoadOverview, CenterSummary } from '../Components/DashboardMonitoringPanels'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
 import GlobalSearch from '../Components/GlobalSearch.jsx'
@@ -21,7 +25,6 @@ import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
 import warning from '../Components/Assets/warning.png'
-import car from '../Components/Assets/car.png'
 import home from '../Components/Assets/home.png'
 import marker from '../Components/Assets/marker.png'
 import rain from '../Components/Assets/raindrops.png'
@@ -42,6 +45,7 @@ const formatDate = value => {
   return value && Number.isFinite(date.getTime()) ? date.toLocaleString('en-PH', { timeZone: 'Asia/Manila' }) : 'Not recorded'
 }
 
+const alertTone = priority => ({ critical: 'critical', high: 'warning', warning: 'warning', normal: 'information', information: 'information', low: 'information' }[String(priority || '').toLowerCase()] || 'neutral')
 const Dashboard = () => {
   const navigate = useNavigate()
   const [waterSeries,setWaterSeries] = useState('')
@@ -57,6 +61,7 @@ const Dashboard = () => {
   const data = resource.data
   const waterTrend = data.waterTrend?.series?.find(item=>item.id===(waterSeries || data.waterTrend.defaultSeries)) || data.waterTrend
   const ready = Boolean(data?.updatedAt)
+  const roads = useMemo(() => roadOverview(mapResource.data, mapRecords), [mapResource.data, mapRecords])
   const number = value => ready && typeof value === 'number' ? value.toLocaleString() : '—'
   const centers = data?.evacuationCenters?.centers || []
   const alerts = data?.recentAlerts || []
@@ -84,21 +89,17 @@ const Dashboard = () => {
     </header>
 
     <main className="dashboard-main">
-      <section className="situation-head"><div><h1>Situation Overview</h1><p>Balagtas, Bulacan — Emergency Management System</p></div><div className="live-status"><span>{resource.loading ? 'Loading…' : resource.error ? 'Update unavailable' : 'Saved records'}</span><b>{ready ? 'Retrieved ' + formatDate(data.updatedAt) + ' (Manila)' : 'No update available'}</b></div></section>
-      <div className="data-toolbar"><button onClick={() => { resource.refresh(); weatherResource.refresh() }} disabled={resource.loading || weatherResource.loading}>{resource.loading || weatherResource.loading ? 'Loading…' : 'Refresh dashboard'}</button></div>
+      <section className="situation-head"><div><h1>Situation Overview</h1><p>Balagtas, Bulacan — Emergency Management System</p></div><div className="dashboard-update"><div className="live-status"><span>{resource.loading ? 'Loading…' : resource.error ? 'Update unavailable' : 'Saved records'}</span><b>{ready ? 'Retrieved ' + formatDate(data.updatedAt) + ' (Manila)' : 'No update available'}</b></div><RefreshButton label="Refresh dashboard" loading={resource.loading || weatherResource.loading} onClick={() => { resource.refresh(); weatherResource.refresh() }} /></div></section>
       {resource.error && <p className="data-error" role="alert">{resource.error.message}{ready ? ' Showing the last successfully loaded records.' : ''}</p>}
-      <p className="data-status">The water chart uses verified flood-depth reports with coordinates inside Balagtas. Weather estimates use a fixed Balagtas location.</p>
       <section className="stat-grid">{cards.map(([icon, title, value, note, tone]) => <article className={'stat-card ' + tone} key={title}><div className="stat-top"><i><img src={icon} alt="" /></i><em>{resource.error ? 'Update unavailable' : ready ? 'Recorded' : 'Unavailable'}</em></div><p>{title}</p><h2>{value}</h2><span className="stat-note">{note}</span></article>)}</section>
-      <section className="overview-grid">
-        <article className="panel trend-panel"><div className="panel-head"><div><h2>Water Level — 24-Hour Trend</h2><p>Verified reported flood depths · Balagtas only · Manila time</p></div><label style={{ fontSize: 11, display: "grid", gap: 3, maxWidth: 140, flexShrink: 0 }}>Report source <select style={{ font: "inherit", minWidth: 0, maxWidth: "100%" }} aria-label="Water trend source" value={waterSeries || data.waterTrend?.defaultSeries || "flood"} onChange={event=>setWaterSeries(event.target.value)}><option value="flood">Flood report depths</option><option value="road">Road flooding categories</option></select></label></div><WaterChart trend={waterTrend} /><p className="dashboard-sample-note">{waterTrend?.note || "Waiting for verified flood-depth reports. This chart does not estimate river-gauge metres."}</p></article>
-        <article className="panel alerts-panel"><div className="panel-head"><h2>Recent Active Alerts</h2><button type="button" onClick={() => navigate('/Alerts_Management')}>View all ›</button></div><div className="recent-list">{!alerts.length && <p className="dashboard-empty">{emptyText}</p>}{alerts.map(alert => <article key={alert.id}><div><h3>{alert.title}</h3><span>{alert.priority}</span><p>{alert.message}</p><time>{formatDate(alert.publishedAt)} (Manila)</time></div></article>)}</div><button type="button" className="send-alert" onClick={() => navigate('/Alerts_Management')}>Create alert</button></article>
+      <section className="panel bottom-map">
+        <div className="recorded-map-heading"><div><h2>Flood and Emergency Situation Map</h2><p>Geographic overview of recorded flood reports, road conditions, and evacuation centers in Balagtas, Bulacan.</p></div><button type="button" className="dashboard-map-action" onClick={() => navigate('/Map_Monitoring')}>Open full map ›</button></div>
+        <div className="data-toolbar db-map-toolbar"><RefreshButton label="Refresh locations" loading={mapResource.loading} onClick={mapResource.refresh} /><span className="db-map-count">{balagtasMapRecords.length} mapped in Balagtas · {mapRecords.filter(item => !item.position).length} without coordinates</span>{mapResource.data.syncedAt && <span className="db-map-sync">Map last synchronized: {formatDate(mapResource.data.syncedAt)}</span>}</div>
+        {mapResource.error && <p className="data-error" role="alert">{mapResource.error.message}</p>}
+        <div className="db-map-layout"><div className="db-map-canvas"><LiveMap records={balagtasMapRecords} municipalityOnly /></div><MapLegend /></div>
       </section>
-      <section className="lower-grid">
-        <article className="panel barangay-panel"><div className="panel-head"><div><h2>Affected Barangays</h2><p className="dashboard-sample-note">Sample distribution — verified family totals are not available.</p></div><button type="button" onClick={() => navigate('/Map_Monitoring')}>Map view ›</button></div><div className="barangay-list">{barangays.map(([name, level, amount, people]) => <div key={name}><span><b>{name}</b><em className={level}>{level}</em></span><i><i className={level} style={{width: amount + '%'}} /></i><strong>{people}</strong></div>)}</div><div className="mini-bars">{barangays.map(([name,,amount]) => <span key={name} style={{height: amount + '%'}}><i>{name}</i></span>)}</div></article>
-        <article className="panel centers-panel"><div className="panel-head"><div><h2>Evacuation Centers</h2><p>{number(data.evacuationCenters?.totalOccupied)} recorded occupants / {number(data.evacuationCenters?.totalCapacity)} recorded capacity</p></div><button type="button" onClick={() => navigate('/Evacuation_Centers')}>Manage ›</button></div><div className="center-list">{!centers.length && <p className="dashboard-empty">{emptyText}</p>}{centers.map(center => { const percent = center.capacity > 0 ? Math.round(center.occupied / center.capacity * 100) : null; return <article key={center.id}><div><h3>{center.name}</h3><span>{center.occupied} occupants / {center.capacity > 0 ? center.capacity + ' capacity' : 'capacity not recorded'}</span></div><em>{center.status}</em><small>{percent === null ? '—' : percent + '%'}</small>{percent !== null && <i><i style={{width: Math.min(percent, 100) + '%', background: '#3574c9'}} /></i>}</article> })}</div></article>
-      </section>
-      <section className="bottom-grid">
-        <article className="panel weather">
+      <section className="db-section" aria-labelledby="db-flood-heading"><div className="db-section-heading"><h2 id="db-flood-heading">Flood Monitoring</h2><p>Reported conditions and barangay distribution</p></div><div className="db-two-column"><article className="panel barangay-panel"><div className="panel-head"><div><h2>Affected Barangays <span className="dashboard-sample">Sample data</span></h2></div><button type="button" onClick={() => navigate('/Map_Monitoring')}>Map view ›</button></div><div className="barangay-list">{barangays.map(([name, level, amount, people]) => <div key={name}><span><b>{name}</b><em className={level}>{level}</em></span><i><i className={level} style={{width: amount + '%'}} /></i><strong>{people}</strong></div>)}</div><div className="mini-bars">{barangays.map(([name,,amount]) => <span key={name} style={{height: amount + '%'}}><i>{name}</i></span>)}</div></article><article className="panel trend-panel"><div className="panel-head"><div><h2>Reported Water Levels — 24-Hour Trend</h2><p>Verified reported flood depths · Balagtas only · Manila time</p></div><label className="db-trend-source">Report source <select aria-label="Water trend source" value={waterSeries || data.waterTrend?.defaultSeries || "flood"} onChange={event=>setWaterSeries(event.target.value)}><option value="flood">Flood report depths</option><option value="road">Road flooding categories</option></select></label></div><div className="db-chart-scroll"><WaterChart trend={waterTrend} /></div><p className="db-footnote">Validated report observations; not continuous sensor readings.</p><p className="dashboard-sample-note">{waterTrend?.note || "Waiting for verified flood-depth reports. This chart does not estimate river-gauge metres."}</p></article></div></section>
+      <section className="db-section" aria-labelledby="db-conditions-heading"><div className="db-section-heading"><h2 id="db-conditions-heading">Current Conditions</h2><p>Weather estimates and validated road updates</p></div><div className="db-two-column db-current-conditions"><article className="panel weather">
           <h2><span>☁</span>Weather Conditions <span className="dashboard-sample">{weatherResource.error ? "Update unavailable" : weather.status === "stale" ? "Cached estimate" : "Model estimate"}</span></h2>
           <div className="weather-current">
             <span aria-hidden="true" style={{ fontSize: 38, lineHeight: 1 }}>{weatherReady ? weather.icon : "☁️"}</span>
@@ -112,17 +113,8 @@ const Dashboard = () => {
             <span><i className="visibility-icon" aria-hidden="true" /><small>Visibility</small><b>{weatherNumber(weather.visibilityKm, " km")}</b></span>
           </div>
           <p className="dashboard-sample-note">{weatherResource.error ? weatherResource.error.message + (weatherReady ? " Showing a dated cached estimate. " : " ") : weather.error ? weather.error + " " : ""}{weatherReady ? `Model time: ${formatDate(weather.observedAt)} (Manila). ` : ""}<a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · Model estimates for the Balagtas target point, not a local weather-station measurement.</p>
-        </article>
-        <article className="panel road-guide"><h2><img src={car} alt="" />Recorded Road Conditions</h2><div className="dashboard-unavailable"><strong>Check individual road reports</strong><p>The map shows saved reports and their review status. Missing reports do not establish that a road is safe or passable.</p><button type="button" onClick={() => navigate('/Map_Monitoring')}>Open road map ›</button></div></article>
-      </section>
-
-      <section className="panel bottom-map">
-        <div className="recorded-map-heading"><div><h2>Municipality of Balagtas Map</h2><p>Recorded flood reports, roads and evacuation centers</p></div><button type="button" onClick={() => navigate('/Map_Monitoring')}>Open full map ›</button></div>
-        <div className="data-toolbar"><button disabled={mapResource.loading} onClick={mapResource.refresh}>{mapResource.loading ? 'Loading…' : 'Refresh locations'}</button><span>{balagtasMapRecords.length} mapped in Balagtas · {mapRecords.filter(item => !item.position).length} without coordinates</span></div>
-        {mapResource.error && <p className="data-error" role="alert">{mapResource.error.message}</p>}
-        {mapResource.data.syncedAt && <p className="data-status">Map last synchronized: {formatDate(mapResource.data.syncedAt)}</p>}
-        <div style={{height:460}}><LiveMap records={balagtasMapRecords} municipalityOnly /></div>
-      </section>
+        </article><RoadOverview overview={roads} resource={mapResource} formatDate={formatDate} onMap={() => navigate('/Map_Monitoring')} /></div></section>
+      <section className="db-section" aria-labelledby="db-operations-heading"><div className="db-section-heading"><h2 id="db-operations-heading">Emergency Operations</h2><p>Recorded center occupancy and active published alerts</p></div><div className="db-two-column db-emergency-operations"><article className="panel centers-panel"><div className="panel-head"><div><h2>Evacuation Centers</h2><p>{number(data.evacuationCenters?.totalOccupied)} recorded occupants / {number(data.evacuationCenters?.totalCapacity)} recorded capacity</p></div><button type="button" onClick={() => navigate('/Evacuation_Centers')}>Manage ›</button></div><CenterSummary centers={centers} ready={ready} /><div className="center-list">{!centers.length && <p className="dashboard-empty">{emptyText}</p>}{centers.map(center => { const percent = center.capacity > 0 ? Math.round(center.occupied / center.capacity * 100) : null; return <article key={center.id}><div><h3>{center.name}</h3><span>{center.occupied} occupants / {center.capacity > 0 ? center.capacity + ' capacity' : 'capacity not recorded'}</span></div><em>{center.status}</em><small>{percent === null ? '—' : percent + '%'}</small>{percent !== null && <i><i style={{width: Math.min(percent, 100) + '%', background: '#3574c9'}} /></i>}</article> })}</div></article><article className="panel alerts-panel"><div className="panel-head"><h2>Recent Active Alerts</h2><button type="button" onClick={() => navigate('/Alerts_Management')}>View all ›</button></div><div className="recent-list">{!alerts.length && <p className="dashboard-empty">{emptyText}</p>}{alerts.map(alert => <article key={alert.id}><div><h3>{alert.title}</h3><span className={`dashboard-alert-badge ${alertTone(alert.priority)}`}>{alert.priority || 'Not specified'}</span><p>{alert.message}</p><time>{formatDate(alert.publishedAt)} (Manila)</time></div></article>)}</div><button type="button" className="send-alert" onClick={() => navigate('/Alerts_Management')}>Create alert</button></article></div></section>
     </main>
   </div>
 )

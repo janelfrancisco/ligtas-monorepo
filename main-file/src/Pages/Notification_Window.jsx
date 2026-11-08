@@ -1,3 +1,4 @@
+import RefreshButton from '../Components/RefreshButton';
 import { useEffect, useMemo, useState } from 'react'
 import '../Components/Notification_Window.css'
 import { filterNotifications } from '../Functions/Notification_Window.js'
@@ -48,7 +49,7 @@ export default function Notification_Window({ onClose, inbox }) {
       <nav className="notification-window__tabs" aria-label="Notification filters">
         {tabs.map(([value, label]) => <button key={value} type="button" className={activeTab === value ? 'active' : ''} onClick={() => setActiveTab(value)}>{label}</button>)}
       </nav>
-      <div className="notification-window__list"><button type="button" onClick={refresh} disabled={loading}>{loading ? 'Loading…' : 'Refresh notifications'}</button>{error && <p role="alert" className="data-error">{error}</p>}
+      <div className="notification-window__list"><RefreshButton label="Refresh notifications" loading={loading} onClick={refresh} />{error && <p role="alert" className="data-error">{error}</p>}
         {displayedNotifications.map(notification => <button type="button" className={notification.unread ? 'unread' : ''} key={notification.id} disabled={saving || !notification.unread} onClick={() => markRead(notification.id)}>
           <ItemIcon type={notification.type} />
           <span className="notification-window__message"><b>{notification.title}</b><p>{notification.description}</p><small>{notification.time}</small></span>

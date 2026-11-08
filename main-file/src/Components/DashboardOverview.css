@@ -1,0 +1,255 @@
+
+/* Scoped to Dashboard: preserve shared chart, map and other modules. */
+.dashboard .dashboard-main { max-width:1920px; }
+.dashboard .dashboard-main > .stat-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.dashboard .stat-card { min-height:158px; }
+.dashboard .situation-head { gap:20px; align-items:center; }
+.dashboard .live-status b { line-height:1.6; }
+.dashboard .db-section { margin-top:26px; }
+.dashboard .db-section-heading { display:flex; align-items:baseline; gap:16px; justify-content:space-between; margin-bottom:12px; }
+.dashboard .db-section-heading h2 { margin:0; color:#253b58; font-size:17px; font-weight:600; }
+.dashboard .db-section-heading p { margin:0; color:#64748b; font-size:11px; }
+.dashboard .db-two-column { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; }
+.dashboard .db-two-column > *, .dashboard .db-record-heading > *, .dashboard .recorded-map-heading > div { min-width:0; }
+.dashboard .db-two-column .panel { padding:20px; margin:0; }
+.dashboard .db-two-column .panel-head { margin-bottom:16px; align-items:flex-start; }
+.dashboard .db-two-column .panel-head h2, .dashboard .db-current-conditions > .panel > h2 { margin:0; color:#26384d; font-size:15px; }
+.dashboard .db-current-conditions > .weather > h2 { display:flex; align-items:center; gap:6px; margin-bottom:16px; }
+.dashboard .bottom-map { margin-top:0; }
+.dashboard .recorded-map-heading h2 { margin:0 0 7px; color:#26384d; font-size:18px; }
+.dashboard .recorded-map-heading p { max-width:780px; margin:0; color:#64748b; font-size:12px; line-height:1.7; }
+.dashboard .db-map-canvas { height:480px; border:1px solid #dce6f2; border-radius:10px; overflow:hidden; }
+.dashboard .db-map-legend { display:grid; grid-template-columns:1fr 1fr 1.25fr 1.15fr; gap:18px; margin:4px 0 14px; padding:14px; border:1px solid #e1eaf4; border-radius:9px; background:#f8fbff; color:#52647a; font-size:11px; }
+.dashboard .db-legend-category { min-width:0; padding-left:18px; border-left:1px solid #e1e8f1; }
+.dashboard .db-legend-category:first-child { padding-left:0; border-left:0; }
+.dashboard .db-legend-category h3 { margin:0 0 10px; color:#34465e; font-size:11px; font-weight:600; line-height:1.5; }
+.dashboard .db-map-legend ul { display:grid; gap:7px; padding:0; margin:0; list-style:none; }
+.dashboard .db-map-legend li { display:grid; grid-template-columns:20px minmax(0,1fr); align-items:start; gap:7px; line-height:1.6; }
+.dashboard .db-map-legend li > span:last-child { align-self:center; overflow-wrap:break-word; }
+.dashboard .db-map-legend i { justify-self:center; width:9px; height:9px; margin-top:5px; border-radius:50%; }
+.dashboard .db-legend-symbol { display:grid; place-items:center; width:20px; height:20px; border:1px solid #becbdc; border-radius:50%; color:#34465e; font-size:10px; font-weight:600; line-height:1; }
+.dashboard .db-legend-symbol.db-legend-cluster { border-color:#163854; color:white; background:#163854; }
+.dashboard .db-map-legend p { display:block; margin:9px 0 0 27px; color:#64748b; font-size:10px; line-height:1.7; }
+@media (max-width:1100px) {
+  .dashboard .db-map-legend { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 20px; }
+  .dashboard .db-legend-category:nth-child(odd) { padding-left:0; border-left:0; }
+}
+@media (max-width:560px) {
+  .dashboard .db-map-legend { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .dashboard .db-legend-category { padding-left:0; border-left:0; }
+  .dashboard .db-legend-category h3 { margin-bottom:7px; }
+}
+.dashboard .db-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:14px 0; }
+.dashboard .db-summary > div { padding:12px 10px; border:1px solid #e1eaf4; border-radius:9px; background:#f8fbff; }
+.dashboard .db-summary dt { color:#52647a; font-size:10px; line-height:1.6; }
+.dashboard .db-summary dd { margin:5px 0 0; color:#26384d; font-size:21px; font-weight:600; }
+.dashboard .db-summary .success dd { color:#147d58; }.dashboard .db-summary .warning dd { color:#a74b08; }.dashboard .db-summary .danger dd { color:#b42336; }
+.dashboard .db-subheading { margin:18px 0 8px; color:#34465e; font-size:12px; font-weight:600; }
+.dashboard .db-footnote, .dashboard .db-road-panel .db-footnote { margin:8px 0; padding:0; border:0; background:none; color:#64748b; font-size:10px; line-height:1.7; }
+.dashboard .db-source-state { padding:10px 12px; border:1px solid #f1d2b0; border-radius:8px; background:#fff8ef; color:#805319; font-size:11px; line-height:1.6; }
+.dashboard .db-empty { margin:12px 0; padding:14px; border-radius:8px; background:#f5f8fc; color:#64748b; font-size:12px; line-height:1.7; }
+.dashboard .db-record-list > article { padding:12px 0; border-bottom:1px solid #edf1f7; }
+.dashboard .db-record-list > article:first-child { padding-top:4px; }
+.dashboard .db-record-list > article:last-child { margin-bottom:14px; }
+.dashboard .db-record-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.dashboard .db-record-heading h3 { margin:0; color:#34465e; font-size:12px; font-weight:600; overflow-wrap:anywhere; }
+.dashboard .db-record-list p, .dashboard .db-road-panel .db-record-list p { margin:5px 0; padding:0; border:0; background:none; color:#52647a; font-size:11px; line-height:1.7; }
+.dashboard .db-record-list time, .dashboard .db-activity-list time { display:block; margin-top:5px; color:#64748b; font-size:10px; line-height:1.6; }
+.dashboard .db-badge, .dashboard .db-road-panel .db-badge { display:inline-flex; flex-shrink:0; margin:0; padding:4px 8px; border-radius:20px; background:#f1f4f8; color:#52647a; font-size:10px; font-weight:500; text-transform:capitalize; }
+.dashboard .db-badge.success { color:#147d58; background:#e9f7ef; }.dashboard .db-badge.warning { color:#a74b08; background:#fff3e5; }.dashboard .db-badge.danger { color:#b42336; background:#fff0f2; }
+.dashboard .db-road-panel .db-road-disclaimer { margin:14px 0; padding:11px 12px; border:1px solid #d4e2f2; border-radius:8px; background:#f4f8ff; color:#52647a; font-size:11px; line-height:1.7; }
+.dashboard .db-chart-scroll { width:100%; overflow-x:auto; }
+.dashboard .db-chart-scroll .water-chart { min-width:440px; }
+.dashboard .db-activity-list { list-style:none; padding:0; margin:0 0 16px; }
+.dashboard .db-activity-list li { position:relative; padding:12px 0 12px 18px; border-bottom:1px solid #edf1f7; overflow-wrap:anywhere; }
+.dashboard .db-activity-list li::before { content:''; position:absolute; top:17px; left:0; width:6px; height:6px; border-radius:50%; background:#3574c9; }
+.dashboard .db-activity-list strong { color:#34465e; font-size:12px; font-weight:500; text-transform:capitalize; }
+.dashboard .db-activity-list p { margin:5px 0 0; color:#52647a; font-size:11px; line-height:1.6; }
+.dashboard .db-two-column .barangay-list > div { gap:8px; }
+.dashboard .db-two-column .center-list article { padding:13px 10px; }
+.dashboard .db-two-column .recent-list article { padding:13px 4px; }
+@media (max-width:1100px) {
+  .dashboard .db-two-column { grid-template-columns:minmax(0,1fr); gap:16px; }
+  .dashboard .dashboard-main > .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dashboard .db-section-heading { flex-wrap:wrap; gap:6px; }
+  .dashboard .situation-head { flex-wrap:wrap; }
+}
+@media (max-width:560px) {
+  .dashboard .dashboard-main > .stat-grid { grid-template-columns:minmax(0,1fr); }
+  .dashboard .stat-card { min-height:140px; }
+  .dashboard .db-two-column .panel { padding:14px; }
+  .dashboard .db-map-canvas { height:380px; }
+  .dashboard .db-map-legend { padding:10px; }
+  .dashboard .db-section { margin-top:20px; }
+  .dashboard .db-summary > div { padding:10px 7px; }
+  .dashboard .db-record-heading { flex-wrap:wrap; }
+  .dashboard .db-section-heading h2 { font-size:16px; }
+  .dashboard .db-two-column .recent-list time { display:block; }
+  .dashboard .db-two-column .panel-head { flex-wrap:wrap; }
+}
+
+.dashboard .db-road-panel .panel-head p { margin:6px 0 0; padding:0; border:0; border-radius:0; color:#64748b; background:none; font-size:11px; }
+.dashboard .barangay-panel .dashboard-sample-note { padding:7px 9px; border:1px solid #f1ddb0; border-radius:6px; background:#fff9ed; }
+.dashboard .db-two-column .mini-bars { height:145px; padding-bottom:43px; }
+.dashboard .db-two-column .mini-bars i { max-width:48px; bottom:-35px; font-size:9px; line-height:1.4; white-space:normal; text-align:center; }
+@media (max-width:560px) { .dashboard .db-two-column .mini-bars { overflow-x:auto; gap:14px; padding-left:12px; padding-right:12px; } .dashboard .db-two-column .mini-bars span { flex:0 0 25px; } .dashboard .db-two-column .mini-bars i { width:38px; } }
+
+/* System Monitoring presentation only. */
+.dashboard .db-report-panel .db-record-list > article { padding:15px 0; }
+.dashboard .db-report-panel .db-record-list > article:first-child { padding-top:5px; }
+.dashboard .db-report-panel .db-record-heading { align-items:flex-start; gap:12px; }
+.dashboard .db-report-panel .db-report-location { margin:10px 0 7px; color:#34465e; font-size:12px; font-weight:600; line-height:1.6; overflow-wrap:anywhere; }
+.dashboard .db-report-panel .db-water-level { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px 10px; margin:0 0 6px; }
+.dashboard .db-report-panel .db-water-level span { color:#64748b; }
+.dashboard .db-report-panel .db-water-level b { color:#34465e; font-weight:500; }
+.dashboard .db-report-panel .db-badge { text-transform:none; }
+.dashboard :is(.db-report-panel,.db-activity-panel) .db-record-reference { min-width:0; max-width:100%; color:#2055a1; }
+.dashboard :is(.db-report-panel,.db-activity-panel) .db-record-reference summary { display:inline-flex; align-items:center; gap:5px; padding:2px 0; cursor:pointer; list-style:none; font-size:11px; font-weight:500; line-height:1.6; border-radius:3px; }
+.dashboard :is(.db-report-panel,.db-activity-panel) .db-record-reference summary::-webkit-details-marker { display:none; }
+.dashboard :is(.db-report-panel,.db-activity-panel) .db-record-reference summary:hover { color:#1747b8; text-decoration:underline; }
+.dashboard :is(.db-report-panel,.db-activity-panel) .db-record-reference summary:focus-visible { outline:2px solid #2459d977; outline-offset:3px; }
+.dashboard :is(.db-report-panel,.db-activity-panel) .db-record-reference[open] summary svg { transform:rotate(180deg); }
+.dashboard :is(.db-report-panel,.db-activity-panel) .db-full-reference { display:grid; gap:4px; margin:6px 0; padding:8px 10px; border-left:2px solid #bdd5f6; background:#f5f9ff; }
+.dashboard :is(.db-report-panel,.db-activity-panel) .db-full-reference > span { color:#64748b; font-size:10px; }
+.dashboard :is(.db-report-panel,.db-activity-panel) .db-full-reference code { color:#34465e; font-size:10px; line-height:1.7; overflow-wrap:anywhere; user-select:all; }
+.dashboard .db-activity-panel .db-activity-list li { padding-top:15px; padding-bottom:15px; }
+.dashboard .db-activity-panel .db-activity-list li::before { top:21px; }
+.dashboard .db-activity-panel .db-activity-list strong { display:block; font-weight:600; line-height:1.6; text-transform:none; }
+.dashboard .db-activity-panel .db-related-record { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 6px; margin-top:7px; color:#64748b; font-size:11px; }
+.dashboard .db-activity-panel .db-related-record .db-record-reference { flex:0 1 auto; }
+.dashboard .db-activity-panel .db-activity-personnel { display:flex; flex-wrap:wrap; gap:4px 8px; margin-top:7px; }
+.dashboard .db-activity-panel .db-activity-personnel span { color:#64748b; }
+.dashboard .db-activity-panel .db-activity-personnel b { font-weight:400; color:#34465e; }
+.dashboard :is(.db-report-panel,.db-activity-panel) .db-id-missing { color:#64748b; font-size:11px; }
+
+/* Compact activity rows use both sides of the card. */
+.dashboard .db-activity-panel .panel-head { margin-bottom:6px; }
+.dashboard .db-activity-panel .db-activity-list { margin-bottom:14px; }
+.dashboard .db-activity-panel .db-activity-list li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:5px 14px; padding:12px 0 12px 14px; }
+.dashboard .db-activity-panel .db-activity-list li::before { top:18px; }
+.dashboard .db-activity-panel .db-activity-list li > strong { grid-column:1; grid-row:1; min-width:0; }
+.dashboard .db-activity-panel .db-activity-list li > time { grid-column:2; grid-row:1; margin:1px 0 0; text-align:right; }
+.dashboard .db-activity-panel .db-related-record { grid-column:1; grid-row:2; min-width:0; margin:0; gap:2px 5px; }
+.dashboard .db-activity-panel .db-activity-personnel { grid-column:2; grid-row:2; min-width:0; justify-content:flex-end; margin:0; gap:2px 6px; text-align:right; }
+.dashboard .db-activity-panel .db-activity-personnel b { overflow-wrap:anywhere; }
+@media (max-width:560px) {
+  .dashboard .db-activity-panel .db-activity-list li { grid-template-columns:minmax(0,1fr); gap:4px; padding:12px 0 12px 14px; }
+  .dashboard .db-activity-panel .db-activity-list li > strong { grid-column:1; grid-row:1; }
+  .dashboard .db-activity-panel .db-related-record { grid-column:1; grid-row:2; }
+  .dashboard .db-activity-panel .db-activity-personnel { grid-column:1; grid-row:3; justify-content:flex-start; text-align:left; }
+  .dashboard .db-activity-panel .db-activity-list li > time { grid-column:1; grid-row:4; margin:0; text-align:left; }
+}
+
+/* Situation map: wide map with a lengthwise reference panel. */
+.dashboard .db-map-toolbar { gap:8px 12px; padding:12px 0; }
+.dashboard .db-map-toolbar .db-map-count, .dashboard .db-map-toolbar .db-map-sync { color:#64748b; font-size:11px; line-height:1.6; }
+.dashboard .db-map-toolbar .db-map-sync { margin-left:auto; }
+.dashboard .db-map-layout { display:grid; grid-template-columns:minmax(0,7fr) minmax(0,3fr); align-items:stretch; gap:16px; }
+.dashboard .db-map-layout > * { min-width:0; }
+.dashboard .db-map-layout .db-map-canvas { height:auto; min-height:560px; }
+.dashboard .db-map-layout .db-map-legend { grid-template-columns:minmax(0,1fr); align-content:start; gap:10px; margin:0; padding:12px; font-size:10px; }
+.dashboard .db-map-layout .db-legend-category { padding:10px 0 0; border:0; border-top:1px solid #e1e8f1; }
+.dashboard .db-map-layout .db-legend-category:first-child { padding-top:0; border-top:0; }
+.dashboard .db-map-layout .db-legend-category h3 { margin-bottom:6px; }
+.dashboard .db-map-layout .db-map-legend ul { gap:4px; }
+.dashboard .db-map-layout .db-map-legend p { margin-top:6px; }
+@media (max-width:900px) {
+  .dashboard .db-map-layout { grid-template-columns:minmax(0,1fr); }
+  .dashboard .db-map-layout .db-map-canvas { height:440px; min-height:0; }
+  .dashboard .db-map-layout .db-map-legend { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+  .dashboard .db-map-layout .db-legend-category { padding:0; border:0; }
+}
+@media (max-width:560px) {
+  .dashboard .db-map-toolbar .db-map-sync { flex-basis:100%; margin-left:0; }
+  .dashboard .db-map-layout .db-map-canvas { height:380px; }
+  .dashboard .db-map-layout .db-map-legend { grid-template-columns:minmax(0,1fr); gap:10px; }
+  .dashboard .db-map-layout .db-legend-category { padding:10px 0 0; border-top:1px solid #e1e8f1; }
+  .dashboard .db-map-layout .db-legend-category:first-child { padding-top:0; border-top:0; }
+}
+
+.dashboard .trend-panel .panel-head { margin-bottom:12px; }
+.dashboard .trend-panel .db-chart-scroll { margin:0; }
+.dashboard .trend-panel .db-chart-scroll .water-chart { width:100%; height:260px; }
+@media (max-width:560px) { .dashboard .trend-panel .db-chart-scroll .water-chart { height:235px; } }
+
+/* Compact road condition card. */
+.dashboard .db-road-panel .panel-head { margin-bottom:10px; }
+.dashboard .db-road-panel .db-summary { margin:0 0 7px; }
+.dashboard .db-road-panel .db-subheading { margin:16px 0 8px; }
+.dashboard .db-road-panel .db-record-list > article { padding:10px 0; }
+.dashboard .db-road-panel .db-record-list > article:last-child { margin-bottom:0; }
+.dashboard .db-road-panel .db-road-disclaimer { margin:12px 0; padding:0; border:0; border-radius:0; background:none; color:#64748b; font-size:10px; line-height:1.7; }
+
+/* Recent Active Alerts: full-width, compact rows. */
+.dashboard .alerts-panel .panel-head { margin-bottom:6px; }
+.dashboard .alerts-panel .recent-list { gap:0; margin:0 0 12px; }
+.dashboard .alerts-panel .recent-list article { min-height:0; padding:11px 0; border-bottom:1px solid #edf1f7; border-radius:0; background:transparent; }
+.dashboard .alerts-panel .recent-list article:last-child { border-bottom:0; }
+.dashboard .alerts-panel .recent-list article > div { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:5px 12px; min-width:0; }
+.dashboard .alerts-panel .recent-list h3 { grid-column:1; grid-row:1; min-width:0; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.dashboard .alerts-panel .recent-list .dashboard-alert-badge { grid-column:2; grid-row:1; margin:0; align-self:start; white-space:nowrap; }
+.dashboard .alerts-panel .recent-list article p { grid-column:1 / -1; margin:0; font-size:11px; line-height:1.6; }
+.dashboard .alerts-panel .recent-list time { display:block; grid-column:1 / -1; margin:0; font-size:10px; line-height:1.6; text-align:right; }
+@media (max-width:560px) { .dashboard .alerts-panel .recent-list article > div { gap:5px 8px; } .dashboard .alerts-panel .recent-list time { text-align:left; } }
+
+/* A little more breathing room in Weather Conditions. */
+.dashboard .db-current-conditions > .weather .weather-current { min-height:84px; padding-top:16px; padding-bottom:16px; }
+.dashboard .db-current-conditions > .weather .weather-metrics > span { min-height:62px; }
+
+/* Match Current Conditions card heights when displayed side by side. */
+@media (min-width:1101px) {
+  .dashboard .db-current-conditions { align-items:stretch; }
+  .dashboard .db-current-conditions > .weather { display:flex; flex-direction:column; }
+  .dashboard .db-current-conditions > .weather > .dashboard-sample-note { margin-top:auto; padding-top:10px; }
+}
+
+/* Weather overview: larger readings and a balanced 2-by-2 metric grid. */
+.dashboard .db-current-conditions > .weather .weather-current { min-height:152px; gap:20px; flex-wrap:nowrap; padding:24px; }
+.dashboard .db-current-conditions > .weather .weather-current > span { flex-shrink:0; }
+.dashboard .db-current-conditions > .weather .weather-temperature { min-width:0; gap:5px; }
+.dashboard .db-current-conditions > .weather .weather-temperature small { font-size:13px; line-height:1.5; }
+.dashboard .db-current-conditions > .weather .weather-temperature strong { font-size:44px; line-height:1.1; }
+.dashboard .db-current-conditions > .weather .weather-temperature b { font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
+.dashboard .db-current-conditions > .weather .weather-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); grid-auto-rows:1fr; align-items:stretch; gap:10px; padding:12px 0; }
+.dashboard .db-current-conditions > .weather .weather-metrics > span { min-height:76px; gap:3px; padding:8px; }
+.dashboard .db-current-conditions > .weather .weather-metrics small { font-size:11px; line-height:1.4; }
+.dashboard .db-current-conditions > .weather .weather-metrics b { font-size:15px; line-height:1.4; }
+@media (max-width:560px) {
+  .dashboard .db-current-conditions > .weather .weather-current { min-height:136px; gap:12px; padding:20px 14px; }
+  .dashboard .db-current-conditions > .weather .weather-temperature strong { font-size:36px; }
+  .dashboard .db-current-conditions > .weather .weather-temperature b { font-size:13px; }
+  .dashboard .db-current-conditions > .weather .weather-metrics { gap:8px; }
+}
+
+/* Report-source control follows the dashboard's existing blue theme. */
+.dashboard .trend-panel .panel-head { flex-wrap:wrap; }
+.dashboard .trend-panel .panel-head > div { flex:1 1 230px; min-width:0; }
+.dashboard .db-trend-source { display:grid; gap:6px; flex:0 1 210px; width:210px; max-width:100%; margin-left:auto; color:#52647a; font-size:10px; font-weight:500; line-height:1.5; }
+.dashboard .db-trend-source select { appearance:none; -webkit-appearance:none; width:100%; min-width:0; min-height:38px; padding:9px 34px 9px 12px; border:1px solid #c7d8ed; border-radius:9px; background-color:#f4f8ff; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232055a1' stroke-width='1.8' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 11px center; color:#2055a1; font-size:11px; font-weight:500; line-height:1.5; cursor:pointer; }
+.dashboard .db-trend-source select:hover { border-color:#6d9ce3; background-color:#eef5ff; }
+.dashboard .db-trend-source select:focus-visible { outline:3px solid #2459d933; outline-offset:2px; border-color:#3574c9; }
+.dashboard .db-trend-source option { color:#34465e; background:#fff; font-weight:400; }
+@media (max-width:560px) { .dashboard .db-trend-source { flex-basis:100%; width:100%; margin-left:0; } }
+
+/* Keep Emergency Operations cards aligned in the desktop row. */
+@media (min-width:1101px) {
+  .dashboard .db-emergency-operations { align-items:stretch; }
+}
+
+/* Shorter source selector without changing its options. */
+.dashboard .db-trend-source { flex-basis:190px; width:190px; }
+.dashboard .db-trend-source select { padding-left:10px; padding-right:28px; background-position:right 8px center; }
+@media (max-width:560px) { .dashboard .db-trend-source { flex-basis:190px; width:190px; max-width:100%; margin-left:0; } }
+
+/* Compact flood report rows make better use of the card width. */
+.dashboard .db-report-panel .db-record-list > article { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:5px 14px; padding:12px 0; }
+.dashboard .db-report-panel .db-record-list > article:first-child { padding-top:6px; }
+.dashboard .db-report-panel .db-record-heading { grid-column:1 / -1; margin:0; }
+.dashboard .db-report-panel .db-report-location { grid-column:1; margin:0; min-width:0; }
+.dashboard .db-report-panel .db-record-list .db-water-level { grid-column:2; justify-content:flex-end; gap:3px 8px; margin:0; text-align:right; }
+.dashboard .db-report-panel .db-record-list time { grid-column:1 / -1; margin:0; line-height:1.6; }
+@media (max-width:560px) {
+  .dashboard .db-report-panel .db-record-list > article { grid-template-columns:minmax(0,1fr); gap:4px; }
+  .dashboard .db-report-panel .db-report-location, .dashboard .db-report-panel .db-record-list .db-water-level { grid-column:1; }
+  .dashboard .db-report-panel .db-record-list .db-water-level { justify-content:flex-start; text-align:left; }
+}

@@ -1,19 +1,23 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import Dashboard from './Dashboard';
+import { useMonitoringResource } from '../data/useMonitoringResource';
+const mockNavigate = jest.fn();
 import { useDatabaseResource } from '../data/useDatabaseResource';
-jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn(), NavLink: ({ children }) => <span>{children}</span> }));
+jest.mock('react-router-dom', () => ({ useNavigate: () => mockNavigate, useSearchParams: () => [new URLSearchParams()], NavLink: ({ children }) => <span>{children}</span> }));
 jest.mock('./Profile_Overlay', () => () => null);
 jest.mock('./Notification', () => () => null);
-jest.mock('../Components/LiveMap', () => () => null);
+jest.mock('../Components/LiveMap', () => () => <button>Fit visible locations</button>);
+jest.mock('../data/useMonitoringResource', () => ({ useMonitoringResource: jest.fn() }));
 jest.mock('../api/useEmergencyMode', () => ({ useEmergencyMode: () => ({ isEmergencyActive: false, toggleEmergency: jest.fn() }) }));
 jest.mock('../data/useDatabaseResource', () => ({ useDatabaseResource: jest.fn() }));
+beforeEach(() => { mockNavigate.mockClear(); useMonitoringResource.mockReturnValue({ data: {}, loading: false, error: null, refresh: jest.fn() }); });
 const resource = data => ({ data, loading: false, error: null, refresh: jest.fn() });
 test('preview panels are explicitly labeled and missing records never invent occupancy', () => {
  useDatabaseResource.mockImplementation(() => ({ ...resource({}), error: new Error('Offline') }));
  render(<Dashboard />);
  expect(screen.queryByText('Sample chart')).not.toBeInTheDocument();
- expect(screen.getByText(/Sample distribution/)).toBeInTheDocument();
+ expect(screen.getByText('Sample data')).toBeInTheDocument();
  expect(screen.getByText('Weather unavailable')).toBeInTheDocument();
  expect(screen.queryByText('28°C')).not.toBeInTheDocument();
  expect(screen.queryByText(/811|Flood Alert Level: WARNING|July 1, 2026/)).not.toBeInTheDocument();
@@ -49,4 +53,16 @@ test('saved alerts and center records replace sample panels and zero counts rema
  expect(screen.getByText('Recorded center')).toBeInTheDocument();
  expect(screen.getByText('20%')).toBeInTheDocument();
  expect(screen.getByRole('heading',{name:'0'})).toBeInTheDocument();
+});
+
+test('map precedes monitoring sections and dashboard buttons preserve routes',()=>{
+ useDatabaseResource.mockImplementation(path=>resource(path==='audit-logs'?[]:{}));render(<Dashboard/>);const headings=screen.getAllByRole('heading').map(node=>node.textContent);
+ const order=['Flood and Emergency Situation Map','Flood Monitoring','Current Conditions','Emergency Operations'];for(let i=1;i<order.length;i++)expect(headings.indexOf(order[i-1])).toBeLessThan(headings.indexOf(order[i]));
+ expect(screen.getByRole('button',{name:'Fit visible locations'})).toBeInTheDocument();for(const [name,path] of [['Open full map','/Map_Monitoring'],['View Road Map','/Map_Monitoring']]){fireEvent.click(screen.getByRole('button',{name:new RegExp(name)}));expect(mockNavigate).toHaveBeenLastCalledWith(path);}
+});
+test('road unavailable state remains intact after System Monitoring is removed',()=>{
+ useDatabaseResource.mockImplementation(()=>resource({}));render(<Dashboard/>);expect(screen.getByText('Road records are unavailable.')).toBeInTheDocument();
+});
+test('removed cards and their audit request are absent while existing road records remain',()=>{
+ const now='2026-11-08T02:00:00Z';useMonitoringResource.mockReturnValue(resource({syncedAt:now,reports:[{id:'road-a',type:'road',status:'Verified',roadStatus:'Not Passable',roadName:'Saved road',updatedAt:now}],roadConditions:[],reportsAuthoritative:true}));useDatabaseResource.mockImplementation(()=>resource({}));useDatabaseResource.mockClear();render(<Dashboard/>);expect(screen.getByText('Saved road')).toBeInTheDocument();expect(screen.queryByText('Flood Report Overview')).not.toBeInTheDocument();expect(screen.queryByText('Recent System Activities')).not.toBeInTheDocument();expect(screen.queryByText('System Monitoring')).not.toBeInTheDocument();expect(useDatabaseResource.mock.calls.some(([path])=>path==='audit-logs')).toBe(false);
 });

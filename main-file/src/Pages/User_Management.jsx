@@ -1,3 +1,4 @@
+import RefreshButton from '../Components/RefreshButton';
 import React, { useCallback, useMemo, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/FunctionalData.css'
@@ -248,7 +249,7 @@ export default function User_Management() {
         </section>}
 
         {canManage && <section className="um-directory">
-          <div className="um-directory-top"><p><ShieldNoticeIcon className="um-directory-shield" />Staff account directory <span>Residents are managed in the mobile app and do not appear here.</span></p><div><button type="button" onClick={refresh} disabled={accessResource.loading || usersResource.loading}>{usersResource.loading ? 'Refreshing…' : 'Refresh accounts'}</button><button type="button" onClick={exportRows} disabled={!filteredRows.length}>Export CSV</button></div></div>
+          <div className="um-directory-top"><p><ShieldNoticeIcon className="um-directory-shield" />Staff account directory <span>Residents are managed in the mobile app and do not appear here.</span></p><div><RefreshButton label="Refresh accounts" loading={accessResource.loading || usersResource.loading} onClick={refresh} /><button type="button" onClick={exportRows} disabled={!filteredRows.length}>Export CSV</button></div></div>
           {usersResource.error && <p className="data-error" role="alert">{usersResource.error.message || 'Unable to load staff accounts.'}</p>}
           <div className="um-controls">
             <label><SearchIcon /><input type="search" value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} placeholder="Search by name, email, barangay, or account ID…" /></label>

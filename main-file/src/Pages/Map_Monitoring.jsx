@@ -1,3 +1,4 @@
+import RefreshButton from '../Components/RefreshButton';
 import React, { useMemo, useState } from 'react'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import '../Components/Map_Monitoring.css'
@@ -24,10 +25,20 @@ import user from '../Components/Assets/user.png'
 import { useMonitoringResource } from '../data/useMonitoringResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
 import { isPointInBalagtas } from '../data/balagtasBoundary.js'
+import MapMonitoringLegend from '../Components/MapMonitoringLegend.jsx'
+import { mapIssueColor } from '../data/mapIssueColor.js'
+import '../Components/MapMonitoringPolish.css'
 
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 
 
+const readableMapLabel = value => {
+  const text = String(value || 'Unknown').replace(/_/g, ' ').toLowerCase();
+  return text === 'limited' ? 'Limited access' : text.charAt(0).toUpperCase() + text.slice(1);
+}
+const displayPlaceName = value => String(value || '').replace(/\s*\(\s*([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)\s*\)\s*$/, (match, latitude, longitude) => Math.abs(Number(latitude)) <= 90 && Math.abs(Number(longitude)) <= 180 ? '' : match).trim() || 'Location not recorded'
+const layerLabel = { flood: 'Flood report', road: 'Road report', center: 'Evacuation center' }
+const layerSymbol = { flood: 'F', road: 'R', center: 'C' }
 const Map_Monitoring = () => {
   const [selectedMarker, setSelectedMarker] = useState(null)
   const navigate = useNavigate()
@@ -52,19 +63,33 @@ const Map_Monitoring = () => {
       <header className="mm-header"><GlobalSearch className="mm-search" /><div className="mm-header-actions"><button type="button" className={`mm-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt="" /><span><strong>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</strong><small>Mobile App Mode</small></span></button><Notification><button type="button" className="mm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><b>2</b></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} className="mm-avatar" alt="Admin User" /><span className="mm-user"><strong>Admin User</strong><small>System Administrator</small></span></Profile_Overlay></div></header>
       <main className="mm-workspace functional-map">
         <section className="mm-page-intro"><h1>Map Monitoring</h1><p>Reports and centers refresh every 15 seconds while this page is visible. Pins use the submitted location; approved issues highlight the nearby road.</p>
-          <div className="data-toolbar"><input aria-label="Search locations" placeholder="Search location or description" value={query} onChange={e => setQuery(e.target.value)} />
+          <div className="data-toolbar mm-filter-toolbar"><input aria-label="Search locations" placeholder="Search location or description" value={query} onChange={e => setQuery(e.target.value)} />
           <select aria-label="Map layer" value={kind} onChange={e => setKind(e.target.value)}><option value="all">All layers</option><option value="flood">Flood reports (F)</option><option value="road">Roads (R)</option><option value="center">Centers (C)</option></select>
           <select aria-label="Verification" value={review} onChange={e => setReview(e.target.value)}><option value="all">All review statuses</option><option value="verified">Verified</option><option value="pending">Pending</option></select>
-          <button disabled={loading} onClick={refresh}>{loading ? 'Loading…' : 'Refresh'}</button></div>
+          <RefreshButton label="Refresh" loading={loading} onClick={refresh} /></div>
           {error && <p className="data-error" role="alert">{error.message} Previously loaded records may be out of date.</p>}
-          <p className="data-status">{visible.length} matching Balagtas records · {visible.filter(item => item.position).length} mapped · {visible.filter(item => !item.position).length} without coordinates</p>
-          {data.syncedAt && <p className="data-status">Last synchronized: {timestamp(data.syncedAt)}{error ? ' · Showing the last complete update' : ''}</p>}
+          <div className="mm-sync-row"><p className="data-status">{visible.length} matching Balagtas records · {visible.filter(item => item.position).length} mapped · {visible.filter(item => !item.position).length} without coordinates</p>{data.syncedAt && <p className="data-status">Last synchronized: {timestamp(data.syncedAt)}{error ? ' · Showing the last complete update' : ''}</p>}</div>
         </section>
-        <section className="mm-map-panel"><div className="mm-map-card"><LiveMap records={visible} selectedId={selectedMarker} onSelect={setSelectedMarker} municipalityOnly /></div></section>
-        <aside className="mm-feed" aria-label="Location records"><h2>Locations</h2><p>F: flood report · R: road · C: center</p><p>Blue: flooding · Red: not passable · Orange: limited · Green: passable · Gray: no active approval</p><div className="map-records">
-          {!visible.length && !loading && <p>No locations match the filters.</p>}
-          {visible.map(item => <button className="map-record" key={item.id} aria-pressed={selectedMarker === item.id} onClick={() => setSelectedMarker(current => current === item.id ? null : item.id)}><strong>{item.title}</strong><span>{item.kind.toUpperCase()} · {item.status}</span><small>{item.review || 'Evacuation center'}</small><span>{item.description}</span><small>{item.locationSource}</small><small>{item.position ? item.position.map(value => value.toFixed(6)).join(', ') : 'Cannot place on map'}</small></button>)}
-        </div></aside>
+        <section className="mm-map-panel"><div className="mm-map-card">
+          <div className="mm-map-heading"><h2>Balagtas situation map</h2><span>Flood reports, roads and evacuation centers</span></div>
+          <div className="mm-live-canvas"><LiveMap records={visible} selectedId={selectedMarker} onSelect={setSelectedMarker} municipalityOnly /></div>
+          <MapMonitoringLegend />
+        </div></section>
+        <aside className="mm-feed mm-record-panel" aria-label="Location records">
+          <div className="mm-record-panel-heading"><h2>Locations <span>{visible.length}</span></h2><p>Select a record to view its location on the map.</p></div>
+          <div className="map-records">
+            {!visible.length && !loading && <p className="mm-record-empty">No locations match the filters.</p>}
+            {loading && !visible.length && <p className="mm-record-empty" role="status">Loading location records...</p>}
+            {visible.map(item => <button type="button" className="map-record" key={item.id} aria-pressed={selectedMarker === item.id} onClick={() => setSelectedMarker(current => current === item.id ? null : item.id)}>
+              <span className="mm-record-title"><span className="mm-record-symbol" aria-hidden="true">{layerSymbol[item.kind]}</span><strong>{displayPlaceName(item.title)}</strong></span>
+              <span className="mm-record-status"><i style={{background:mapIssueColor(item)}} aria-hidden="true" />{readableMapLabel(item.status)}</span>
+              <span className="mm-record-meta"><span>{layerLabel[item.kind] || item.kind}</span>{item.review && <span>{readableMapLabel(item.review)}</span>}</span>
+              {item.description && <span className="mm-record-description">{item.description}</span>}
+              <span className="mm-record-location"><small>{item.locationSource}</small></span>
+
+            </button>)}
+          </div>
+        </aside>
       </main>
     </div>
   )

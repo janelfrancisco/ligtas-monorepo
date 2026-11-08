@@ -1,3 +1,4 @@
+import RefreshButton from '../Components/RefreshButton';
 import { centerRegistrationPayload } from '../Functions/Register_Centers';
 import LiveMap from '../Components/LiveMap.jsx'
 import { monitoringRecords, centerStatus } from '../data/monitoring.js'
@@ -86,7 +87,7 @@ const Evacuation_Centers = () => {
     <main className="ec-main">
       <section className="ec-title"><div><h1>Evacuation Center Management</h1><p>Monitor and manage evacuation centers across Balagtas</p></div><button className="ec-register-button" type="button" onClick={() => setIsRegisterOpen(true)}><span>+</span> Register New Center</button></section>
       <section className="ec-summary">{summary.map(([label, value, tone]) => <article className={tone} key={label}><span><img src={apartment} alt="" /></span><p>{label}</p><strong>{value}</strong></article>)}</section>
-      {savedMessage && <p role="status" className="data-status">{savedMessage}</p>}{error && <p role="alert" className="data-error">{error.message}</p>}<div className="data-toolbar"><input aria-label="Search shelters" placeholder="Search name or location" value={query} onChange={e => setQuery(e.target.value)} /><button onClick={refreshCenters} disabled={loading}>{loading ? 'Loading…' : 'Refresh centers'}</button></div>
+      {savedMessage && <p role="status" className="data-status">{savedMessage}</p>}{error && <p role="alert" className="data-error">{error.message}</p>}<div className="data-toolbar"><input aria-label="Search shelters" placeholder="Search name or location" value={query} onChange={e => setQuery(e.target.value)} /><RefreshButton label="Refresh centers" loading={loading} onClick={refreshCenters} /></div>
       <section className="ec-layout">
         <section className="ec-directory">
           <header>Shelter Directory</header>
