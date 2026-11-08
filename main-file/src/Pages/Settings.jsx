@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Settings.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
@@ -20,9 +20,13 @@ import exit from '../Components/Assets/exit.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { getPasswordUpdateMessage, isPasswordUpdateValid, updateField } from '../Functions/Settings.js'
-import { databasePaths, getSessionUser, optionalDatabaseRequest } from '../api/client.js'
+import { databasePaths, getSessionUser, setSessionUser, optionalDatabaseRequest } from '../api/client.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import { usePreferences } from '../contexts/PreferencesContext.jsx'
+import { compressProfileImage } from '../data/profileImage.js'
+import { barangayOptions } from '../data/barangays.js'
+import { loadProfile, publishProfileUpdate } from '../data/profileResource.js'
 
 const operationalNavItems = [
   [layout, 'Dashboard', '/Dashboard'],
@@ -35,9 +39,7 @@ const operationalNavItems = [
   [clipboard, 'Audit Logs', '/Audit_Logs'],
 ]
 
-const settingsPlaceholders = {
-  theme: false, autoBackup: true, language: 'English', timezone: 'Asia/Manila (GMT+8)', notifications: { email: true, push: true, critical: true, reports: true },
-}
+const settingsPlaceholders = { autoBackup: true, timezone: 'Asia/Manila (GMT+8)', notifications: { email: true, push: true, critical: true, reports: true } }
 
 const SettingIcon = ({ name }) => {
   const shapes = {
@@ -66,26 +68,32 @@ const Settings = () => {
   const navItems = isSuperAdmin
     ? [[users, 'User Management', '/User_Management']]
     : operationalNavItems
-  const { data: storedSettings } = useDatabaseResource('settings', settingsPlaceholders)
-  const { data: accountProfile, loading: profileLoading, error: profileError, request: profileRequest } = useDatabaseResource('profile', {})
+  const { data: accountProfile, loading: profileLoading, error: profileError, request: profileRequest } = useDatabaseResource('profile', {}, loadProfile)
+  const { preferences, updatePreferences } = usePreferences()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
-  const [profile, setProfile] = useState({ name: '', role: '', email: '', phone: '', address: '' })
+  const [profile, setProfile] = useState({ name: '', role: '', email: '', phone: '', address: '', barangayId: '', photoURL: '' })
   const [password, setPassword] = useState({ current: '', next: '', confirm: '' })
-  const [theme, setTheme] = useState(settingsPlaceholders.theme)
+  const [theme, setTheme] = useState(preferences.theme)
   const [autoBackup, setAutoBackup] = useState(settingsPlaceholders.autoBackup)
-  const [language, setLanguage] = useState(settingsPlaceholders.language)
+  const [language, setLanguage] = useState(preferences.language)
   const [timezone, setTimezone] = useState(settingsPlaceholders.timezone)
   const [notifications, setNotifications] = useState(settingsPlaceholders.notifications)
   const [message, setMessage] = useState('')
+  const [photoChanged, setPhotoChanged] = useState(false)
+  const photoInput = useRef(null)
 
   useEffect(() => {
-    setProfile({ name: accountProfile.name || accountProfile.displayName || '', role: accountProfile.role || '', email: accountProfile.email || '', phone: accountProfile.phone || '', address: accountProfile.address || '' })
-    setTheme(Boolean(storedSettings.theme))
-    setAutoBackup(storedSettings.autoBackup !== false)
-    setLanguage(storedSettings.language || settingsPlaceholders.language)
-    setTimezone(storedSettings.timezone || settingsPlaceholders.timezone)
-    setNotifications(storedSettings.notifications || settingsPlaceholders.notifications)
-  }, [storedSettings, accountProfile])
+    setProfile({ name: accountProfile.name || accountProfile.displayName || '', role: accountProfile.role || '', email: accountProfile.email || '', phone: accountProfile.phone || '', address: accountProfile.address || '', barangayId: accountProfile.barangayId || '', photoURL: accountProfile.photoURL || accountProfile.photoUrl || '' })
+    setPhotoChanged(false)
+  }, [accountProfile])
+
+  useEffect(() => {
+    setTheme(Boolean(preferences.theme))
+    setAutoBackup(preferences.autoBackup !== false)
+    setLanguage(preferences.language || 'English')
+    setTimezone(preferences.timezone || settingsPlaceholders.timezone)
+    setNotifications(preferences.notifications || settingsPlaceholders.notifications)
+  }, [preferences])
 
   const notify = (text) => {
     setMessage(text)
@@ -94,17 +102,23 @@ const Settings = () => {
 
   const updateProfile = (field) => (event) => setProfile((current) => updateField(current, field, event.target.value))
   const updatePassword = (field) => (event) => setPassword((current) => updateField(current, field, event.target.value))
-  const persistPreference = (changes) => optionalDatabaseRequest(databasePaths.settings, { method: 'PATCH', body: changes }).catch(() => {})
-  const toggleTheme = () => setTheme((current) => { const next = !current; persistPreference({ theme: next }); return next })
-  const toggleAutoBackup = () => setAutoBackup((current) => { const next = !current; persistPreference({ autoBackup: next }); return next })
-  const toggleNotification = (name) => setNotifications((current) => { const next = { ...current, [name]: !current[name] }; persistPreference({ notifications: next }); return next })
-  const updateLanguage = (event) => { const next = event.target.value; setLanguage(next); persistPreference({ language: next }) }
-  const updateTimezone = (event) => { const next = event.target.value; setTimezone(next); persistPreference({ timezone: next }) }
+  const persistPreference = (changes) => updatePreferences(changes).catch(error => notify(error.message || 'Unable to save settings.'))
+  const toggleTheme = () => { const next = !theme; setTheme(next); void persistPreference({ theme: next }) }
+  const toggleAutoBackup = () => { const next = !autoBackup; setAutoBackup(next); void persistPreference({ autoBackup: next }) }
+  const toggleNotification = (name) => { const next = { ...notifications, [name]: !notifications[name] }; setNotifications(next); void persistPreference({ notifications: next }) }
+  const updateLanguage = (event) => { const next = event.target.value; setLanguage(next); void persistPreference({ language: next }) }
+  const updateTimezone = (event) => { const next = event.target.value; setTimezone(next); void persistPreference({ timezone: next }) }
 
   const saveProfile = async () => {
     try {
-      const updated = await profileRequest('', { method: 'PATCH', body: { name: profile.name, phone: profile.phone, address: profile.address } })
+      const body = { name: profile.name, email: profile.email, phone: profile.phone, address: profile.address, barangayId: profile.barangayId || null }
+      if (photoChanged) body.photoURL = profile.photoURL || null
+      const updated = await profileRequest('', { method: 'PATCH', body })
       setProfile(current => ({ ...current, ...updated }))
+      setPhotoChanged(false)
+      const sessionUser = getSessionUser()
+      if (sessionUser) setSessionUser({ ...sessionUser, ...updated })
+      publishProfileUpdate(updated)
       notify('Profile changes saved.')
     } catch (error) { notify(error.message || 'Unable to save profile changes.') }
   }
@@ -120,6 +134,15 @@ const Settings = () => {
   const downloadBackup = async () => {
     await optionalDatabaseRequest(databasePaths.settings + '/backup', { method: 'POST' })
     notify('Backup download is ready.')
+  }
+  const choosePhoto = async event => {
+    const [file] = event.target.files
+    if (!file) return
+    try {
+      const photoURL = await compressProfileImage(file)
+      setProfile(current => ({ ...current, photoURL }))
+      setPhotoChanged(true)
+    } catch (error) { notify(error.message || 'Unable to process the selected image.') }
   }
 
   return (
@@ -157,8 +180,10 @@ const Settings = () => {
                 {profileError && <p className='settings-wide' role='alert'>Unable to load your account profile. {profileError.message}</p>}
                 <label>Full Name<input value={profile.name} onChange={updateProfile('name')} placeholder={profileLoading ? 'Loading profile…' : 'Your name'} /></label>
                 <label>Role<input value={profile.role.replaceAll('_', ' ')} readOnly /></label>
-                <label className='settings-wide'>Email Address<input type='email' value={profile.email} readOnly /></label>
+                <label className='settings-wide'>Email Address<input type='email' value={profile.email} onChange={updateProfile('email')} placeholder='Your email address' /></label>
                 <label className='settings-wide'>Phone Number<input type='tel' value={profile.phone} onChange={updateProfile('phone')} placeholder='Add a phone number' /></label>
+                <label>Barangay<select value={profile.barangayId} onChange={event => setProfile(current => ({ ...current, barangayId: event.target.value }))} required={profile.role === 'BARANGAY_OFFICIAL'}><option value=''>No barangay assignment</option>{barangayOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+                <div className='settings-profile-picture'><img src={profile.photoURL || user} alt={profile.name ? `${profile.name} profile` : 'Profile'} /><input ref={photoInput} type='file' accept='image/*' onChange={choosePhoto} /><button type='button' className='settings-outline-button' onClick={() => photoInput.current?.click()}>Change profile picture</button></div>
               </div>
               <div className='settings-card-action'><button type='button' className='settings-primary-button' onClick={saveProfile}>Save Changes</button></div>
             </section>

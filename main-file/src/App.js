@@ -14,9 +14,11 @@ import Support from './Pages/Support.jsx';
 import Settings from './Pages/Settings.jsx';
 import Reports_Analytics from './Pages/Reports_Analytics.jsx';
 import './Components/UiConsistency.css';
+import { PreferencesProvider } from './contexts/PreferencesContext.jsx';
+import './Components/Theme.css';
 
 function RequireSession() {
-  return getAccessToken() ? <Outlet /> : <Navigate to="/Login" replace />;
+  return getAccessToken() ? <PreferencesProvider><Outlet /></PreferencesProvider> : <Navigate to="/Login" replace />;
 }
 
 function RequireOperationalRole() {

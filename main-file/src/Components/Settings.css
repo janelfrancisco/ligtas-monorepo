@@ -56,6 +56,11 @@
 .settings-form-grid input, .settings-select-label select { width: 100%; height: 37px; padding: 0 11px; border: 1px solid #d5dfe8; border-radius: 6px; outline: none; color: #26384b; background: #fff; font-size: 12px; transition: border-color .15s, box-shadow .15s; }
 .settings-form-grid input::placeholder { color: #a8b1bc; }
 .settings-form-grid input:focus, .settings-select-label select:focus { border-color: #4385ec; box-shadow: 0 0 0 3px rgba(31, 88, 233, .11); }
+.settings-form-grid select { width: 100%; height: 37px; padding: 0 11px; border: 1px solid #d5dfe8; border-radius: 6px; color: #26384b; background: #fff; font-size: 12px; }
+.settings-profile-picture { display:flex; align-items:center; gap:11px; align-self:center; }
+.settings-profile-picture img { width:48px; height:48px; border:2px solid #d9e8f7; border-radius:50%; object-fit:cover; }
+.settings-profile-picture input { position:absolute; width:1px; height:1px; overflow:hidden; opacity:0; pointer-events:none; }
+.settings-profile-picture .settings-outline-button { width:auto; padding:0 12px; }
 .settings-card-action { display: flex; justify-content: flex-end; margin-top: 19px; }
 .settings-primary-button { min-width: 119px; height: 35px; padding: 0 15px; border: 1px solid #1756e8; border-radius: 7px; color: #fff; background: #1f5ee9; box-shadow: 0 2px 4px rgba(31, 88, 233, .22); font-size: 11px; font-weight: 600; }
 .settings-primary-button:hover { background: #124de0; }

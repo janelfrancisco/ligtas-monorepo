@@ -22,6 +22,7 @@ export const formatUserDetail = (row) => {
     avatar: source.role === 'SUPER_ADMIN' || source.role === 'LGU_ADMIN' ? 'administrator' : 'responder',
     joined: timestamp(source.createdAt || source.created_at || source.joinedAt),
     phone: source.phone || source.phoneNumber || 'Not recorded',
+    photoURL: source.photoURL || source.photoUrl || '',
   };
 };
 

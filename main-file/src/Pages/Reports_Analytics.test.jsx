@@ -25,3 +25,15 @@ test('empty results keep actual zeros and descriptive evacuation empty states',(
 test('missing evacuation sources remain unavailable while flood charts still render',()=>{
  const data={...populated,overview:{...populated.overview,evacuation:{...populated.overview.evacuation,activeAvailable:false,centersAvailable:false,byBarangay:[],utilization:[]}}};useDatabaseResource.mockReturnValue(resource(data));render(<ReportsAnalytics/>);expect(screen.getByText('Current evacuation check-ins are unavailable.')).toBeInTheDocument();expect(screen.getByText('Evacuation center records are unavailable.')).toBeInTheDocument();expect(screen.getByRole('heading',{name:'Monthly Report Trends'})).toBeInTheDocument();
 });
+
+test('the original page headings, sections and export labels are preserved without new controls', () => {
+  useDatabaseResource.mockReturnValue(resource(populated));
+  render(<ReportsAnalytics />);
+  expect(screen.getByRole('heading', {name:'Reports & Analytics'})).toBeInTheDocument();
+  expect(screen.getByRole('heading', {name:'Most Affected Roads'})).toBeInTheDocument();
+  expect(screen.getByRole('heading', {name:'Most Reported Barangays'})).toBeInTheDocument();
+  expect(screen.getByRole('button', {name:'Export CSV'})).toBeEnabled();
+  expect(screen.getByRole('button', {name:'Export PDF'})).toBeEnabled();
+  expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', {name:/Refresh analytics/})).not.toBeInTheDocument();
+});
