@@ -82,6 +82,7 @@ function makeUserRow(account) {
     disabled ? 'Inactive' : 'Active',
     displayTimestamp(account.lastActiveAt || account.lastLoginAt),
     account.id,
+    account.displayId || '',
   ]
   row.source = account
   return row
@@ -124,7 +125,7 @@ export default function User_Management() {
   const filteredRows = useMemo(() => {
     const query = search.trim().toLowerCase()
     return rows.filter(row => {
-      const matchesQuery = !query || row.slice(0, 6).join(' ').toLowerCase().includes(query) || String(row[6]).toLowerCase().includes(query)
+      const matchesQuery = !query || row.slice(0, 6).join(' ').toLowerCase().includes(query) || String(row[6]).toLowerCase().includes(query) || String(row[7]).toLowerCase().includes(query)
       return matchesQuery
         && (roleFilter === 'All Roles' || row[2] === roleFilter)
         && (statusFilter === 'All Status' || row[4] === statusFilter)
@@ -198,8 +199,8 @@ export default function User_Management() {
     await refresh()
   }
   const exportRows = () => downloadCsv('ligtas-staff-accounts.csv', [
-    ['Name', 'Email', 'Role', 'Barangay', 'Status', 'Last active'],
-    ...filteredRows.map(row => row.slice(0, 6)),
+    ['User ID', 'Name', 'Email', 'Role', 'Barangay', 'Status', 'Last active'],
+    ...filteredRows.map(row => [row[7] || row[6], ...row.slice(0, 6)]),
   ])
   const changeSort = key => setSort(current => ({
     key,
@@ -274,12 +275,12 @@ export default function User_Management() {
               const person = formatUserDetail(row)
               const roleClass = person.backendRole.toLowerCase().replaceAll('_', '-')
               return <tr key={person.id}>
-                <td><div className="um-person"><i>{person.photoURL ? <img src={person.photoURL} alt={person.name + ' profile'} /> : initials(person.name)}</i><span><b>{person.name}</b><small>{person.id}</small></span></div></td>
-                <td>{person.email}</td>
+                <td><div className="um-person"><i>{person.photoURL ? <img src={person.photoURL} alt={person.name + ' profile'} /> : initials(person.name)}</i><span><b data-no-translate>{person.name}</b><small data-no-translate>{person.displayId || person.id}</small></span></div></td>
+                <td data-no-translate>{person.email}</td>
                 <td><em className={'role ' + roleClass}>{person.role}</em></td>
-                <td>{person.location}</td>
+                <td data-no-translate>{person.location}</td>
                 <td><em className={'status ' + person.status.toLowerCase()}>{person.status}</em></td>
-                <td>{person.lastActive}</td>
+                <td data-no-translate>{person.lastActive}</td>
                 <td><div className="um-actions">
                   <button type="button" aria-label={'View ' + person.name} title="View account" onClick={() => setDetail({ mode: 'view', person })}><EyeIcon /></button>
                   <button type="button" className="edit" aria-label={'Edit ' + person.name} title="Edit account" onClick={() => setDetail({ mode: 'edit', person })}><EditIcon /></button>

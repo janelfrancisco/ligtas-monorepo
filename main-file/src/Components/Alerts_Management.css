@@ -84,6 +84,7 @@
 .history-alert.information .history-heading strong { color: #3978b7; }
 .history-alert p { margin: 5px 0; color: #3c4a5b; font-size: 10px; }
 .history-alert small { color: #687788; font-size: 8px; }
+.history-alert .alert-record-id { display: block; margin: 5px 0 2px; font-weight: 800; letter-spacing: .04em; }
 
 .alerts-right-column { position: sticky; top: 96px; }
 .alerts-side-card { padding: 18px 19px; }

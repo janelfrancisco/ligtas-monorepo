@@ -55,7 +55,7 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
     <div className="reports-window-backdrop">
       <section className="reports-window" role="dialog" aria-modal="true" aria-labelledby="reports-window-title">
         <header className="reports-window__header">
-          <div className="reports-window__heading"><i><WindowIcon name="report" /></i><span><small>REPORT DETAILS</small><h2 id="reports-window-title">{report.id}</h2></span></div>
+          <div className="reports-window__heading"><i><WindowIcon name="report" /></i><span><small>REPORT DETAILS</small><h2 id="reports-window-title" data-no-translate>{report.displayId || report.id}</h2></span></div>
           <div className="reports-window__header-actions"><b className={`reports-window__level ${report.level}`}>{toTitleCase(report.level)}</b><button ref={closeButtonRef} type="button" onClick={onClose} disabled={saving} aria-label="Close report details"><WindowIcon name="close" /></button></div>
         </header>
 
@@ -66,14 +66,14 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
           </section>
 
           <section className="reports-window__details" aria-label="Report information">
-            <article><i className="blue"><WindowIcon name="report" /></i><span><small>REPORT ID</small><b>{report.id}</b></span></article>
-            <article><i className="purple"><WindowIcon name="user" /></i><span><small>SUBMITTED BY</small><b>{report.name}</b></span></article>
-            <article><i className="rose"><WindowIcon name="pin" /></i><span><small>LOCATION</small><b>{report.location}</b></span></article>
-            <article><i className="amber"><WindowIcon name="calendar" /></i><span><small>DATE &amp; TIME</small><b>{report.time}</b></span></article>
-            <article><i className="cyan"><WindowIcon name="drop" /></i><span><small>{metric.label}</small><b>{metric.value}</b></span></article>
+            <article><i className="blue"><WindowIcon name="report" /></i><span><small>DISPLAY ID</small><b data-no-translate>{report.displayId || report.id}</b></span></article>
+            <article><i className="purple"><WindowIcon name="user" /></i><span><small>SUBMITTED BY</small><b data-no-translate>{report.name}</b></span></article>
+            <article><i className="rose"><WindowIcon name="pin" /></i><span><small>LOCATION</small><b data-no-translate>{report.location}</b></span></article>
+            <article><i className="amber"><WindowIcon name="calendar" /></i><span><small>DATE &amp; TIME</small><b data-no-translate>{report.time}</b></span></article>
+            <article><i className="cyan"><WindowIcon name="drop" /></i><span><small>{metric.label}</small><b data-no-translate>{metric.value}</b></span></article>
           </section>
 
-          <section className="reports-window__description"><h3>DESCRIPTION</h3><p>{report.summary}</p></section>
+          <section className="reports-window__description"><h3>DESCRIPTION</h3><p data-no-translate>{report.summary}</p></section>
 
           <section className="reports-window__summary-cards">
             <article><small>STATUS</small><b className={`reports-window__status ${report.status}`}>{toTitleCase(report.status)}</b></article>

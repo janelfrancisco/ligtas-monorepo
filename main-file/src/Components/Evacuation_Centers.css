@@ -106,3 +106,5 @@
  .evacuation-page .sidebar .brand { justify-content:center; padding-right:0; padding-left:0; }
  .evacuation-page .sidebar .sidebar-footer :is(a,button) { justify-content:center; padding-right:0; padding-left:0; font-size:0; }
 }
+
+.ec-center-head p.ec-record-id { min-height:0; margin-top:4px; color:#526b86; font-size:9px; font-weight:700; letter-spacing:.04em; }

@@ -19,3 +19,12 @@ test('table paginates, sorts and opens the selected report', () => {
 test('clean table locations remain linked to the unchanged report for details',()=>{
  const report=Object.freeze({id:'saved',name:'Recorded reporter',location:'Pinned location, Balagtas, Bulacan (14.815531, 120.910252)',status:'approved',level:'high',time:'Recorded time'});const view=jest.fn();render(<ReportTable reports={[report]} onView={view}/>);expect(screen.getByText('Balagtas, Bulacan')).toBeInTheDocument();expect(screen.queryByText(/14\.815531/)).not.toBeInTheDocument();expect(screen.queryByText(/Pinned location/)).not.toBeInTheDocument();expect(screen.getByText('Verified')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'View report'}));expect(view).toHaveBeenCalledWith(report);expect(report.location).toBe('Pinned location, Balagtas, Bulacan (14.815531, 120.910252)');
 });
+
+test('displays a readable report ID while opening the original Firestore record', () => {
+  const report = { id: 'firestore-report-id', displayId: 'RPT0007', name: 'Reporter', location: 'Wawa', status: 'pending', level: 'high', time: 'Today' };
+  const view = jest.fn();
+  render(<ReportTable reports={[report]} onView={view} />);
+  expect(screen.getByText('RPT0007')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'View report' }));
+  expect(view).toHaveBeenCalledWith(report);
+});

@@ -43,13 +43,12 @@ const Evacuation_Centers = () => {
   const { data: centerBackendData, request: saveCenter, refresh: refreshCenters, loading, error } = useDatabaseResource('evacuation-centers', centers)
 
   const transformCenter = (item) => {
-    if (Array.isArray(item)) return item
+    if (Array.isArray(item)) return [...item.slice(0, 9), item[9] || item[8] || '']
     const capacity = Number(item.capacity ?? item.maxCapacity ?? 0)
     const occupancy = Number(item.occupied ?? item.currentOccupancy ?? item.occupancyCount ?? 0)
-    const percent = capacity ? Math.round((occupancy / capacity) * 100) : 0
     const status = centerStatus(item)
     const tone = status === 'AVAILABLE' ? 'available' : status === 'NEARLY FULL' ? 'nearly-full' : 'full'
-    return [item.name || 'Unnamed center', item.locationText || item.address || 'Not specified', capacity, occupancy, status, tone, Array.isArray(item.facilities) ? item.facilities : [], {person: item.contactPerson || 'Not recorded', phone: item.contactNumber || 'Not recorded'}, item.id || null]
+    return [item.name || 'Unnamed center', item.locationText || item.address || 'Not specified', capacity, occupancy, status, tone, Array.isArray(item.facilities) ? item.facilities : [], {person: item.contactPerson || 'Not recorded', phone: item.contactNumber || 'Not recorded'}, item.id || null, item.displayId || item.id || '']
   }
   const allCenters = (Array.isArray(centerBackendData) ? centerBackendData : centers).map(transformCenter)
 
@@ -58,7 +57,7 @@ const Evacuation_Centers = () => {
   const incomingSearch = searchParams.get('search') || ''
   useEffect(() => { if (incomingSearch) setQuery(incomingSearch) }, [incomingSearch])
   const [selectedMapId, setSelectedMapId] = useState(null)
-  const centerDirectory = allCenters.filter(row => (row[0] + ' ' + row[1]).toLowerCase().includes(query.trim().toLowerCase()))
+  const centerDirectory = allCenters.filter(row => `${row[0]} ${row[1]} ${row[9] || ''}`.toLowerCase().includes(query.trim().toLowerCase()))
   const mapRecords = useMemo(() => monitoringRecords({evacuationCenters: centerBackendData}).filter(item => (item.title + ' ' + item.description).toLowerCase().includes(query.trim().toLowerCase())), [centerBackendData, query])
   const summary = [['Total Centers', allCenters.length, 'blue'], ['Available', allCenters.filter(row => row[4] === 'AVAILABLE').length, 'green'], ['Nearly Full', allCenters.filter(row => row[4] === 'NEARLY FULL').length, 'yellow'], ['Full / Closed', allCenters.filter(row => ['FULL','CLOSED'].includes(row[4])).length, 'red']]
 
@@ -91,14 +90,14 @@ const Evacuation_Centers = () => {
       <section className="ec-layout">
         <section className="ec-directory">
           <header>Shelter Directory</header>
-          <div>{!centerDirectory.length && <p className="data-status">No centers match your search.</p>}{centerDirectory.map(([name, location, capacity, occupancy, status, tone, services, contact, id], index) => {
+          <div>{!centerDirectory.length && <p className="data-status">No centers match your search.</p>}{centerDirectory.map(([name, location, capacity, occupancy, status, tone, services, contact, id, displayId], index) => {
             const percent = getOccupancyPercentage(occupancy, capacity)
             return (
               <article key={name + '-' + index}>
-                <div className="ec-center-head"><div><h2>{name}</h2><p><img src={marker} alt="" />{location}</p></div><b className={tone}>{status}</b></div>
+                <div className="ec-center-head"><div><h2 data-no-translate>{name}</h2><p className="ec-record-id" data-no-translate>{displayId || id || 'ID not assigned'}</p><p><img src={marker} alt="" /><span data-no-translate>{location}</span></p></div><b className={tone}>{status}</b></div>
                 <div className="ec-metrics"><span><small>Capacity</small><b>{capacity}</b></span><span><small>Current Occupancy</small><b>{occupancy}</b></span><span><small>Available Space</small><b>{status === 'CLOSED' ? 0 : Math.max(0, capacity - occupancy)}</b></span></div>
                 <div className="ec-bar"><p><small>Occupancy</small><small>{percent}%</small></p><i><i className={tone} style={{ width: percent + '%' }} /></i></div>
-                <footer><div>{services.map((service, serviceIndex) => <span key={service + serviceIndex}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter([name, location, capacity, occupancy, status, tone, services, contact, id])}><img src={eyePrivate} alt="" />View Details</button></footer>
+                <footer><div>{services.map((service, serviceIndex) => <span data-no-translate key={service + serviceIndex}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter([name, location, capacity, occupancy, status, tone, services, contact, id, displayId])}><img src={eyePrivate} alt="" />View Details</button></footer>
               </article>
             )
           })}</div>

@@ -8,6 +8,7 @@ export const formatUserDetail = (row) => {
   const source = row.source || {};
   return {
     id: source.id || row.uid || id || '',
+    displayId: source.displayId || '',
     name,
     email,
     role: roleLabels[source.role] || role,

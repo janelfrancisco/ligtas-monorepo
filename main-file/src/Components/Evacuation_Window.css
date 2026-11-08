@@ -348,3 +348,5 @@
   font-weight: 600;
   line-height: 1.2;
 }
+
+.evacuation-window__record-id{margin:0 0 6px;color:#dbe5ff;font-size:10px;font-weight:700;letter-spacing:.05em}

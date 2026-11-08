@@ -86,7 +86,7 @@ export function FloodReportOverview({ overview, resource, formatDate, onReports 
     <div className="db-record-list">{overview.recent.map(item => {
       const status = reviewStatus(item);
       const label = status.charAt(0).toUpperCase() + status.slice(1);
-      return <article key={item.id}>
+      return <article key={item.id} data-no-translate>
         <div className="db-record-heading"><RecordReference id={item.id} kind="report" /><span className={'db-badge ' + tone(status)}>{label}</span></div>
         <h3 className="db-report-location">{item.barangayName || item.barangay || item.location || item.address || 'Location not recorded'}</h3>
         <p className="db-water-level"><span>Reported water level</span><b>{item.waterLevel || 'Not recorded'}</b></p>
@@ -104,7 +104,7 @@ export function ActivityOverview({ activities, resource, formatDate, onLogs, rep
     <SourceState resource={resource} ready={ready && activities.length > 0} label="Activity logs" />
     <ol className="db-activity-list">{activities.map(item => {
       const kind = relatedRecordLabel(item.targetType);
-      return <li key={item.id}>
+      return <li key={item.id} data-no-translate>
         <strong>{activityLabel(item, reports)}</strong>
         {(item.targetType || item.targetId) && <div className="db-related-record"><span>Related {kind}:</span><RecordReference id={item.targetId} kind={kind} /></div>}
         <p className="db-activity-personnel"><span>Personnel</span><b>{typeof item.actorName === 'string' && item.actorName.trim() ? item.actorName.trim() : 'Not recorded.'}</b></p>

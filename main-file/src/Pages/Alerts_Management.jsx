@@ -49,9 +49,10 @@ const formatAlertMeta = (value) => {
   return timestamp(value)
 }
 const transformAlert = (item) => {
-  if (item.severity) return item
+  if (item.severity) return { ...item, displayId: item.displayId || item.id }
   return {
     id: item.id,
+    displayId: typeof item.displayId === 'string' && item.displayId ? item.displayId : item.id,
     title: item.title || 'Untitled Alert',
     type: item.category || item.alertType || 'Custom Alert',
     severity: severityFromPriority[item.priority] || 'Information',
@@ -63,7 +64,7 @@ const { data: historyBackendData, request: saveAlert, refresh: refreshAlerts, lo
 const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyHistory).map(transformAlert)
   const visibleHistory = useMemo(() => {
     const query = historyQuery.trim().toLowerCase()
-    return history.filter(alert => `${alert.title} ${alert.type} ${alert.severity} ${alert.message} ${alert.meta}`.toLowerCase().includes(query))
+    return history.filter(alert => `${alert.displayId || ''} ${alert.id || ''} ${alert.title} ${alert.type} ${alert.severity} ${alert.message} ${alert.meta}`.toLowerCase().includes(query))
   }, [history, historyQuery])
   const automation = useDatabaseResource('alerts/automation', emptyAutomation)
   const [formNotice, setFormNotice] = useState('')
@@ -134,7 +135,7 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
             <fieldset className="target-field"><legend>Target Areas <b>*</b></legend><div className="target-grid">{barangays.map((barangay) => <label className="target-option" key={barangay}><input type="checkbox" checked={form.targets.includes(barangay)} onChange={() => toggleTarget(barangay)} /><span>{barangay}</span></label>)}<label className="target-option target-all"><input type="checkbox" checked={form.targets.length === barangays.length} onChange={() => toggleTarget('all')} /><span>All Barangays</span></label></div></fieldset>
             <div className="alert-form-actions"><button type="submit" className="send-alert-button" disabled={submitting} aria-busy={submitting}><span aria-hidden="true">➤</span>{submitting ? 'Sending…' : 'Send Alert'}</button><button type="button" className="clear-alert-button" disabled={submitting} onClick={clearForm}>Clear Form</button>{formNotice && <p className={formNotice.startsWith('Alert sent') ? 'form-notice success' : 'form-notice'} role="status">{formNotice}</p>}</div>
           </form>
-          <section className="alert-history-card"><h2><span aria-hidden="true">↻</span>Alert History</h2><div className="alert-history-list">{visibleHistory.length ? visibleHistory.map((alert, index) => <article className={'history-alert ' + alert.severity.toLowerCase()} key={alert.id || alert.title + index}><div className="history-heading"><h3>{alert.title}</h3><em>{alert.type}</em><strong>{alert.severity === 'Information' ? 'INFO' : alert.severity.toUpperCase()}</strong></div><p>{alert.message}</p><small>{alert.meta}</small></article>) : <p className="data-status">No alerts match “{historyQuery}”.</p>}</div></section>
+          <section className="alert-history-card"><h2><span aria-hidden="true">↻</span>Alert History</h2><div className="alert-history-list">{visibleHistory.length ? visibleHistory.map((alert, index) => <article className={'history-alert ' + alert.severity.toLowerCase()} key={alert.id || alert.title + index}><div className="history-heading"><h3 data-no-translate>{alert.title}</h3><em data-no-translate>{alert.type}</em><strong>{alert.severity === 'Information' ? 'INFO' : alert.severity.toUpperCase()}</strong></div><p data-no-translate>{alert.message}</p><small className="alert-record-id" data-no-translate>{alert.displayId || alert.id || 'ID not assigned'}</small><small data-no-translate>{alert.meta}</small></article>) : <p className="data-status">No alerts match “{historyQuery}”.</p>}</div></section>
         </div>
         <aside className="alerts-right-column">
           <section className="alerts-side-card map-card"><h2><img src={marker} alt="" />Balagtas Map</h2><div style={{height: 380}}><LiveMap records={targetRecords} onSelect={toggleTarget} municipalityOnly /></div><p className="data-status">{form.targets.length} of {barangays.length} target areas selected. Click a marker or checkbox to select an area.</p><small>Marker labels: B1 Borol 1st · B2 Borol 2nd · D Dalig · L Longos · P Panginay · PG Pulong Gubat · SJ San Juan · S Santol · W Wawa. Pins show barangay reference points, not incident locations; blue markers are selected.</small></section>

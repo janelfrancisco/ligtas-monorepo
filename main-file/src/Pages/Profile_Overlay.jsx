@@ -87,7 +87,7 @@ export default function Profile_Overlay({ children, onLogout }) {
     >
       {Children.map(children, child => {
         if (!isValidElement(child)) return child
-        if (child.type === 'span') return cloneElement(child, {}, <><b>{loading && !profile.name ? 'Loading…' : profile.name || 'Account'}</b><small>{roleLabel || 'Role not set'}</small></>)
+        if (child.type === 'span') return cloneElement(child, {}, <><b data-no-translate>{loading && !profile.name ? 'Loading…' : profile.name || 'Account'}</b><small>{roleLabel || 'Role not set'}</small></>)
         if (child.type === 'img') return cloneElement(child, { src: photoURL, alt: profile.name || 'Profile picture' })
         return child
       })}
@@ -97,12 +97,12 @@ export default function Profile_Overlay({ children, onLogout }) {
         {error && <p role="alert">Unable to load profile. Please refresh.</p>}
         <div className="profile-overlay__identity">
           <img src={photoURL} alt={profile.name || 'Profile picture'} />
-          <span><b>{profile.name || 'Name not set'}</b><small>{roleLabel || 'Role not set'}</small></span>
+          <span><b data-no-translate>{profile.name || 'Name not set'}</b><small>{roleLabel || 'Role not set'}</small></span>
         </div>
         <div className="profile-overlay__contact-list">
-          <p><ProfileIcon name="mail" /><span>{contactFallback(profile.email)}</span></p>
-          <p><ProfileIcon name="phone" /><span>{contactFallback(profile.phone)}</span></p>
-          <p><ProfileIcon name="shield" /><span>{barangay || (profile.role === 'SUPER_ADMIN' ? 'Municipality-wide' : 'No barangay assignment')}</span></p>
+          <p><ProfileIcon name="mail" /><span>{profile.email ? <span data-no-translate>{profile.email}</span> : contactFallback(profile.email)}</span></p>
+          <p><ProfileIcon name="phone" /><span>{profile.phone ? <span data-no-translate>{profile.phone}</span> : contactFallback(profile.phone)}</span></p>
+          <p><ProfileIcon name="shield" /><span>{barangay ? <span data-no-translate>{barangay}</span> : (profile.role === 'SUPER_ADMIN' ? 'Municipality-wide' : 'No barangay assignment')}</span></p>
         </div>
       </div>
       <div className="profile-overlay__actions">

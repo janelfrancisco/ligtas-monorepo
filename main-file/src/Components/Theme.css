@@ -43,3 +43,24 @@ html[data-theme='dark'] :is(.ec-map, .leaflet-popup-content-wrapper, .leaflet-po
 html[data-theme='dark'] .leaflet-bar a { color: #eaf1fc !important; background: #1a2a3d !important; }
 html[data-theme='dark'] .map-popup, html[data-theme='dark'] .live-issue-tooltip { color: #eaf1fc; border-color: #40526b; background: #1a2a3d; }
 html[data-theme='dark'] .map-popup strong, html[data-theme='dark'] .map-popup span { color: #eaf1fc; }
+html[data-theme='dark'] :is([role='dialog'], .profile-window, .evacuation-window, .register-centers-modal, .notification-window, .rw-window) {
+  color: #edf3fc;
+  border-color: #34445a;
+  background-color: #172334;
+}
+html[data-theme='dark'] :is(.profile-window, .evacuation-window, .register-centers-modal, .notification-window, .rw-window, .udw-window, .reports-window) :is(p, small, label, span, em) { color: #b5c1d2; }
+html[data-theme='dark'] :is(.profile-window, .evacuation-window, .register-centers-modal, .notification-window, .rw-window, .udw-window, .reports-window) :is(h1, h2, h3, h4, b, strong) { color: #edf3fc; }
+html[data-theme='dark'] :is([role='dialog'], .register-centers-modal, .notification-window, .rw-window) :is(input, select, textarea) {
+  color: #edf3fc;
+  border-color: #465773;
+  background-color: #101b2a;
+}
+html[data-theme='dark'] .profile-window__body,
+html[data-theme='dark'] .evacuation-window__section,
+html[data-theme='dark'] .evacuation-window__metric,
+html[data-theme='dark'] .notification-window__body,
+html[data-theme='dark'] .rw-details { color: #edf3fc; border-color: #34445a; background-color: #172334; }
+html[data-theme='dark'] .profile-window__activity article > span,
+html[data-theme='dark'] .evacuation-window__occupant-household,
+html[data-theme='dark'] .evacuation-window__facility { color: #eaf1fc; border-color: #34445a; background-color: #1c2a3d; }
+html[data-theme='dark'] :is(.profile-window__details, .profile-window__activity article > span, .evacuation-window__occupant-household, .evacuation-window__facility) { border-color: #34445a; }

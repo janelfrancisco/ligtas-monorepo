@@ -111,6 +111,7 @@ const Evacuation_Window = ({ center, onClose }) => {
               Evacuation Center
             </p>
             <h2 id="evacuation-window-title">{details.name}</h2>
+            <p className="evacuation-window__record-id" data-no-translate>{details.displayId || details.id || 'ID not assigned'}</p>
             <p className="evacuation-window__location">
               <WindowIcon name="pin" />
               {details.location}
@@ -171,7 +172,7 @@ const Evacuation_Window = ({ center, onClose }) => {
             <h3>Facilities</h3>
             <div className="evacuation-window__facilities">
               {details.facilities.map((facility) => (
-                <span className="evacuation-window__facility" key={facility}>
+                <span className="evacuation-window__facility" data-no-translate key={facility}>
                   <WindowIcon name={facilityIcons[facility] || 'building'} />
                   {facility}
                 </span>
@@ -184,7 +185,7 @@ const Evacuation_Window = ({ center, onClose }) => {
             {occupantsLoading ? <p className="evacuation-window__occupant-note">Loading current check-ins…</p> : null}
             {occupantsError ? <p role="alert" className="evacuation-window__occupant-note">{occupantsError}</p> : null}
             {!occupantsLoading && !occupantsError && !occupants.length ? <p className="evacuation-window__occupant-note">No active household check-ins recorded.</p> : null}
-            <div className="evacuation-window__occupant-list">{occupants.map((household) => <article className="evacuation-window__occupant-household" key={household.id}>
+            <div className="evacuation-window__occupant-list">{occupants.map((household) => <article className="evacuation-window__occupant-household" data-no-translate key={household.id}>
               <strong>{household.household}</strong>
               {household.members.map((member, index) => <div className="evacuation-window__occupant-person" key={household.id + '-' + index}><span>{member.name}</span><small>{member.relationship}</small></div>)}
             </article>)}</div>
