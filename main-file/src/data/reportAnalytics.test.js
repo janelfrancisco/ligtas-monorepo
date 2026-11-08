@@ -13,3 +13,5 @@ test('the loader forwards cancellation and returns the backend presentation unch
   await expect(loadReportAnalytics('analytics/reports',options)).resolves.toBe(populated);
   expect(apiRequest).toHaveBeenLastCalledWith('analytics/reports',options);
 });
+
+test('the new overview contract rejects an old backend rather than inventing evacuation data',async()=>{const legacy={...populated};delete legacy.overview;apiRequest.mockResolvedValue(legacy);await expect(loadReportAnalytics('analytics/reports')).rejects.toThrow('Update and restart the backend');});

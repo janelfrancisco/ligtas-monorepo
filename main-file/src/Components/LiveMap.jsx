@@ -266,7 +266,7 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
     else map.setView([14.8167, 120.9083], 13);
   };
   return <div className="live-map-wrap">
-    <button type="button" className="map-fit" onClick={fit}>Fit visible locations</button>
+    <button type="button" className="map-fit map-fit-icon" onClick={fit} aria-label="Fit visible locations" title="Fit visible locations"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5" /></svg></button>
     {selectedId && <button type="button" className="map-clear-selection" onClick={() => { instance.current?.closePopup(); onSelectRef.current?.(null); }}>Clear selection</button>}
     <div className="live-map" ref={container} aria-label="Interactive location map" />
     {tileError && <p className="map-message" role="status">Map tiles could not load. Check your internet connection. <button type="button" onClick={() => { setTileError(false); tileLayer.current?.redraw(); }}>Retry map tiles</button></p>}

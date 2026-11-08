@@ -164,3 +164,12 @@
     width: min(286px, calc(100vw - 24px));
   }
 }
+/* Keep the header avatar compact across page-specific header styles. */
+.profile-overlay .profile-overlay__trigger > img {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  object-fit: cover;
+}

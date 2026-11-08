@@ -1,80 +1,27 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
-import ReportsAnalytics from './Reports_Analytics';
-import { useDatabaseResource } from '../data/useDatabaseResource';
-import { downloadCsv } from '../data/table';
-import { populated, empty } from '../data/reportAnalytics.fixture.json';
-
-jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn(), NavLink: ({ children }) => <span>{children}</span> }));
-jest.mock('./Profile_Overlay', () => () => null);
-jest.mock('./Notification', () => () => null);
-jest.mock('../api/useEmergencyMode', () => ({ useEmergencyMode: () => ({ isEmergencyActive: false, toggleEmergency: jest.fn() }) }));
-jest.mock('../data/useDatabaseResource', () => ({ useDatabaseResource: jest.fn() }));
-jest.mock('../data/table', () => ({ downloadCsv: jest.fn() }));
-const resource = (data, overrides = {}) => ({ data, loading: false, error: null, refresh: jest.fn(), ...overrides });
-beforeEach(() => { useDatabaseResource.mockReset(); downloadCsv.mockClear(); });
-
-test('the original page headings, sections and export labels are preserved without new controls', () => {
-  useDatabaseResource.mockReturnValue(resource(populated));
-  render(<ReportsAnalytics />);
-  expect(screen.getByRole('heading', {name:'Reports & Analytics'})).toBeInTheDocument();
-  expect(screen.getByRole('heading', {name:'Most Affected Roads'})).toBeInTheDocument();
-  expect(screen.getByRole('heading', {name:'Most Reported Barangays'})).toBeInTheDocument();
-  expect(screen.getByRole('button', {name:'Export CSV'})).toBeEnabled();
-  expect(screen.getByRole('button', {name:'Export PDF'})).toBeEnabled();
-  expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', {name:/Refresh analytics/})).not.toBeInTheDocument();
+import {fireEvent,render,screen,within} from '@testing-library/react';
+import ReportsAnalytics from './Reports_Analytics';import {useDatabaseResource} from '../data/useDatabaseResource';import {downloadCsv} from '../data/table';import {populated,empty} from '../data/reportAnalytics.fixture.json';
+jest.mock('react-router-dom',()=>({useNavigate:()=>jest.fn(),useSearchParams:()=>[new URLSearchParams()],NavLink:({children})=><span>{children}</span>}));
+jest.mock('./Profile_Overlay',()=>()=>null);jest.mock('./Notification',()=>()=>null);jest.mock('../api/useEmergencyMode',()=>({useEmergencyMode:()=>({isEmergencyActive:false,toggleEmergency:jest.fn()})}));jest.mock('../data/useDatabaseResource',()=>({useDatabaseResource:jest.fn()}));jest.mock('../data/table',()=>({downloadCsv:jest.fn()}));
+const resource=(data,overrides={})=>({data,loading:false,error:null,refresh:jest.fn(),...overrides});beforeEach(()=>{useDatabaseResource.mockReset();downloadCsv.mockClear();});
+test('analytics follows the five requested rows and removes peak and resolution panels',()=>{
+ useDatabaseResource.mockReturnValue(resource(populated));render(<ReportsAnalytics/>);const headings=screen.getAllByRole('heading').map(node=>node.textContent);const ordered=['Monthly Report Trends','Report Status Distribution','Most Reported Barangays','Most Affected Roads','Evacuees by Barangay','Evacuation Center Utilization','Average Verification Time'];for(let i=1;i<ordered.length;i++)expect(headings.indexOf(ordered[i-1])).toBeLessThan(headings.indexOf(ordered[i]));expect(screen.queryByText('Peak Reporting Time')).not.toBeInTheDocument();expect(screen.queryByText('Average Resolution Time')).not.toBeInTheDocument();const summary=screen.getByRole('region',{name:'Summary metrics'});expect(within(summary).getAllByRole('article')).toHaveLength(4);for(const [,label,value] of populated.overview.metrics){const card=within(summary).getByText(label).closest('article');expect(within(card).getByRole('heading',{name:value})).toBeInTheDocument();}
 });
-
-test('the page binds backend-prepared cards, rankings and chart paths directly', () => {
-  useDatabaseResource.mockReturnValue(resource(populated));
-  const {container}=render(<ReportsAnalytics />);
-  expect(screen.getByRole('heading',{name:'66.7%'})).toBeInTheDocument();
-  expect(screen.getByText('2 of 3 verified or resolved')).toBeInTheDocument();
-  expect(screen.getAllByText('45m').length).toBeGreaterThan(0);
-  expect(container.querySelector('.ra-peak-line')).toHaveAttribute('d',populated.presentation.charts.peak.line);
-  expect(container.querySelector('.ra-approved-line')).toHaveAttribute('d',populated.presentation.charts.trend.approved);
-  expect(container.querySelector('.ra-status-donut')).toHaveAttribute('aria-label','2 Approved, 1 Pending, 0 Denied');
-  expect(screen.queryByText('247')).not.toBeInTheDocument();
-  expect(useDatabaseResource.mock.calls.at(-1)[0]).toBe('analytics/reports');
-  expect(useDatabaseResource.mock.calls.at(-1)[1]).toBeNull();
+test('charts bind prepared flood observations, canonical status counts and current evacuation data',()=>{
+ useDatabaseResource.mockReturnValue(resource(populated));const {container}=render(<ReportsAnalytics/>);expect(container.querySelector('.ra-approved-line')).toHaveAttribute('d',populated.overview.charts.trend.approved);expect(screen.getByRole('img',{name:populated.overview.statusDescription})).toBeInTheDocument();expect(screen.getByRole('img',{name:/Current evacuees by barangay: Wawa: 3, Santol: 1/})).toBeInTheDocument();expect(screen.getByText('30%')).toBeInTheDocument();expect(screen.getByText('25%')).toBeInTheDocument();expect(screen.getAllByText('45m').length).toBeGreaterThan(0);expect(useDatabaseResource.mock.calls.at(-1)[0]).toBe('analytics/reports');
 });
-
-test('original export buttons use the same backend dataset and retain PDF printing', () => {
-  useDatabaseResource.mockReturnValue(resource(populated));
-  const print=jest.spyOn(window,'print').mockImplementation(()=>{});
-  render(<ReportsAnalytics />);
-  fireEvent.click(screen.getByRole('button',{name:'Export CSV'}));
-  expect(downloadCsv).toHaveBeenCalledWith('ligtas-analytics.csv',populated.presentation.csvRows);
-  fireEvent.click(screen.getByRole('button',{name:'Export PDF'}));
-  expect(print).toHaveBeenCalledTimes(1); print.mockRestore();
+test('CSV exports the visible flood and evacuation dataset while PDF retains printing',()=>{
+ useDatabaseResource.mockReturnValue(resource(populated));const print=jest.spyOn(window,'print').mockImplementation(()=>{});render(<ReportsAnalytics/>);fireEvent.click(screen.getByRole('button',{name:'Export CSV'}));expect(downloadCsv).toHaveBeenCalledWith('ligtas-analytics.csv',populated.overview.csvRows);fireEvent.click(screen.getByRole('button',{name:'Export PDF'}));expect(print).toHaveBeenCalledTimes(1);print.mockRestore();
 });
-
-test('loading and failed requests never fall back to the original sample numbers', () => {
-  useDatabaseResource.mockReturnValue(resource(null,{loading:true}));
-  const {rerender}=render(<ReportsAnalytics />);
-  expect(screen.queryByText('247')).not.toBeInTheDocument();
-  expect(screen.queryByText('1h 24m')).not.toBeInTheDocument();
-  expect(screen.getByRole('button',{name:'Export CSV'})).toBeDisabled();
-  useDatabaseResource.mockReturnValue(resource(null,{error:new Error('Backend offline')}));
-  rerender(<ReportsAnalytics />);
-  expect(screen.getByRole('alert')).toHaveTextContent('Backend offline');
-  expect(screen.getByRole('button',{name:'Export PDF'})).toBeDisabled();
+test('loading and failed analytics never display sample metrics',()=>{
+ useDatabaseResource.mockReturnValue(resource(null,{loading:true}));const {rerender}=render(<ReportsAnalytics/>);expect(screen.queryByText('247')).not.toBeInTheDocument();expect(screen.getByRole('button',{name:'Export CSV'})).toBeDisabled();useDatabaseResource.mockReturnValue(resource(null,{error:new Error('Backend offline')}));rerender(<ReportsAnalytics/>);expect(screen.getByRole('alert')).toHaveTextContent('Backend offline');expect(screen.getByRole('button',{name:'Export PDF'})).toBeDisabled();
 });
-
-test('a failed update retains the last response with a visible status and disables exports', () => {
-  useDatabaseResource.mockReturnValue(resource(populated,{error:new Error('Connection lost')}));
-  render(<ReportsAnalytics />);
-  expect(screen.getByRole('heading',{name:'66.7%'})).toBeInTheDocument();
-  expect(screen.getByRole('alert')).toHaveTextContent('Showing the last successfully loaded records');
-  expect(screen.getByRole('button',{name:'Export CSV'})).toBeDisabled();
+test('failed updates retain the previous analytics with a visible warning',()=>{
+ useDatabaseResource.mockReturnValue(resource(populated,{error:new Error('Connection lost')}));render(<ReportsAnalytics/>);expect(screen.getByRole('alert')).toHaveTextContent('Showing the last successfully loaded records');expect(screen.getByRole('img',{name:populated.overview.statusDescription})).toBeInTheDocument();expect(screen.getByRole('button',{name:'Export CSV'})).toBeDisabled();
 });
-
-test('empty backend results keep zero totals and unrecorded durations in the original cards', () => {
-  useDatabaseResource.mockReturnValue(resource(empty));
-  render(<ReportsAnalytics />);
-  expect(screen.getByRole('heading',{name:'0'})).toBeInTheDocument();
-  expect(screen.getAllByText('Not recorded').length).toBeGreaterThan(0);
-  expect(screen.queryByText('NaN%')).not.toBeInTheDocument();
-  expect(screen.queryByText('247')).not.toBeInTheDocument();
+test('empty results keep actual zeros and descriptive evacuation empty states',()=>{
+ useDatabaseResource.mockReturnValue(resource(empty));render(<ReportsAnalytics/>);const summary=screen.getByRole('region',{name:'Summary metrics'});expect(within(summary).getAllByRole('heading',{name:'0'})).toHaveLength(4);expect(screen.getByText('No active evacuees recorded.')).toBeInTheDocument();expect(screen.getByText('No evacuation centers recorded.')).toBeInTheDocument();expect(screen.queryByText('NaN%')).not.toBeInTheDocument();
+});
+test('missing evacuation sources remain unavailable while flood charts still render',()=>{
+ const data={...populated,overview:{...populated.overview,evacuation:{...populated.overview.evacuation,activeAvailable:false,centersAvailable:false,byBarangay:[],utilization:[]}}};useDatabaseResource.mockReturnValue(resource(data));render(<ReportsAnalytics/>);expect(screen.getByText('Current evacuation check-ins are unavailable.')).toBeInTheDocument();expect(screen.getByText('Evacuation center records are unavailable.')).toBeInTheDocument();expect(screen.getByRole('heading',{name:'Monthly Report Trends'})).toBeInTheDocument();
 });

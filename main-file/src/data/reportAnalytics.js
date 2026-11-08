@@ -10,5 +10,9 @@ export async function loadReportAnalytics(path, options) {
       !view.charts?.peak || !view.charts?.trend) {
     throw new Error('Update and restart the backend to load report analytics, then refresh this page.');
   }
+  const overview = data?.overview;
+  if (overview?.version !== 1 || !Array.isArray(overview.metrics) || overview.metrics.length !== 4 || !overview.evacuation || !overview.charts?.trend) {
+    throw new Error('Update and restart the backend to load flood and evacuation analytics, then refresh this page.');
+  }
   return data;
 }

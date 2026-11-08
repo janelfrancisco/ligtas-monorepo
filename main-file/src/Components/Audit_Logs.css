@@ -82,3 +82,78 @@
 .al-directory tbody tr:nth-child(even){background:#fafcff}
 .al-directory tbody tr:hover{background:#f3f8ff}
 .al-directory th{height:44px}
+/* Audit Logs: page-scoped type scale, table rhythm and responsive controls. */
+.audit-logs-page .al-main { background:#dbeafe; padding:102px 22px 30px; font-size:12px; line-height:1.6; }
+.audit-logs-page .al-heading { gap:16px; margin-bottom:18px; }
+.audit-logs-page .al-heading h1 { font-size:24px; font-weight:600; line-height:1.35; letter-spacing:-.4px; }
+.audit-logs-page .al-heading p { color:#64748b; font-size:12px; line-height:1.6; }
+.audit-logs-page .al-export { min-height:38px; padding:9px 13px; border:1px solid #2459d9; border-radius:8px; background:#2459d9; font-size:12px; font-weight:500; line-height:1.5; white-space:nowrap; box-shadow:none; }
+.audit-logs-page .al-summary { gap:14px; margin-bottom:4px; }
+.audit-logs-page .al-summary article { min-height:128px; padding:15px; border-color:#dbe5f0; border-radius:12px; box-shadow:0 1px 2px #183c6510; }
+.audit-logs-page .al-summary i { width:34px; height:34px; }
+.audit-logs-page .al-summary p { margin:10px 0 5px; color:#52647a; font-size:12px; font-weight:400; letter-spacing:0; text-transform:none; }
+.audit-logs-page .al-summary b { font-size:26px; font-weight:600; line-height:1.2; }
+.audit-logs-page .al-main > .data-toolbar { gap:10px; padding:14px 0 18px; }
+.audit-logs-page .al-main > .data-toolbar > button:not(.refresh-icon-button) { min-height:38px; padding:8px 12px; border-color:#ccd9e9; border-radius:8px; color:#2055a1; font-size:12px; font-weight:500; }
+.audit-logs-page .al-directory { border-color:#dbe5f0; border-radius:12px; box-shadow:0 1px 2px #183c6510; }
+.audit-logs-page .al-controls { grid-template-columns:minmax(0,1fr) 16px 150px 135px; min-height:72px; gap:10px; padding:16px; }
+.audit-logs-page .al-controls label { height:38px; border-color:#ccd9e9; border-radius:8px; }
+.audit-logs-page .al-controls :is(input,select) { font-size:12px; font-weight:400; }
+.audit-logs-page .al-controls select { min-width:0; height:38px; padding:7px 10px; border-color:#ccd9e9; cursor:pointer; }
+.audit-logs-page .al-directory table { min-width:900px; }
+.audit-logs-page .al-directory th { height:44px; padding:10px 14px; color:#52647a; background:#f5f8fc; font-size:11px; font-weight:500; letter-spacing:0; text-transform:none; }
+.audit-logs-page .al-directory th .sort-button { padding:0; font-size:inherit; font-weight:inherit; line-height:1.6; text-align:left; }
+.audit-logs-page .al-directory td { padding:14px; border-top-color:#e9eff6; color:#52647a; font-size:12px; line-height:1.65; }
+.audit-logs-page .al-directory :is(th,td):first-child { width:17%; padding-left:16px; }
+.audit-logs-page .al-directory :is(th,td):nth-child(2) { width:21%; }
+.audit-logs-page .al-directory :is(th,td):nth-child(3) { width:13%; }
+.audit-logs-page .al-directory :is(th,td):nth-child(4) { width:20%; }
+.audit-logs-page .al-directory :is(th,td):nth-child(5) { width:29%; }
+.audit-logs-page .al-date { color:#34465e; font-size:12px; font-weight:400; }
+.audit-logs-page .al-time { margin-top:3px; color:#64748b; font-size:10px; }
+.audit-logs-page .al-person { gap:5px; }
+.audit-logs-page .al-person > b { color:#26384d; font-size:12px; font-weight:500; }
+.audit-logs-page .al-person > small { color:#64748b; font-size:10px; line-height:1.6; overflow-wrap:anywhere; }
+.audit-logs-page :is(.al-person em,.al-category-chip) { min-height:23px; gap:5px; padding:4px 7px; border-radius:5px; font-size:10px; font-weight:400; line-height:1.5; }
+.audit-logs-page .al-person em { color:#52647a; background:#eef3f8; }
+.audit-logs-page .al-person em.admin { color:#7e3b9d; background:#f5eafd; }
+.audit-logs-page .al-person em.responder { color:#2055a1; background:#e5efff; }
+.audit-logs-page .al-person em.resident { color:#18703f; background:#e2f7e9; }
+.audit-logs-page .al-directory .al-action-cell { color:#34465e!important; font-size:12px!important; font-weight:400; }
+.audit-logs-page .al-detail-preview { font-size:11px; line-height:1.7; }
+.audit-logs-page .al-details-link { margin-top:5px; font-size:11px; font-weight:500; }
+.audit-logs-page .al-record-details dl { margin-top:10px; padding:10px; border-color:#e1e9f2; }
+.audit-logs-page .al-record-details dt { font-size:10px; font-weight:500; letter-spacing:0; text-transform:none; }
+.audit-logs-page .al-record-details dd { font-size:11px; }
+.audit-logs-page .al-directory tbody tr:nth-child(even) { background:#fcfdff; }
+.audit-logs-page .al-directory tbody tr:hover { background:#f3f7fd; }
+.audit-logs-page .al-directory footer { gap:12px; padding:14px 16px; color:#64748b; font-size:11px; }
+.audit-logs-page .al-pagination { flex-wrap:wrap; gap:5px; }
+.audit-logs-page .al-pagination button { min-width:32px; height:32px; padding:0 9px; border-radius:6px; font-size:11px; font-weight:400; }
+.audit-logs-page .al-empty { padding:30px 16px; font-size:12px; }
+.audit-logs-page .al-main :is(button,input,select):focus-visible { outline:2px solid #3574c9; outline-offset:2px; }
+@media(max-width:1100px) {
+ .audit-logs-page .al-controls { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+ .audit-logs-page .al-controls label { grid-column:1/-1; }
+ .audit-logs-page .al-controls > svg { display:none; }
+}
+@media(max-width:820px) {
+ .audit-logs-page .al-main { margin-left:72px; padding:100px 16px 28px; }
+ .audit-logs-page .sidebar .brand > div { display:none; }
+ .audit-logs-page .sidebar .brand { justify-content:center; padding-right:0; padding-left:0; }
+ .audit-logs-page .sidebar .sidebar-footer :is(a,button) { justify-content:center; padding-right:0; padding-left:0; font-size:0; }
+}
+@media(max-width:640px) {
+ .audit-logs-page .al-main { padding:82px 12px 24px; }
+ .audit-logs-page .al-heading { flex-wrap:wrap; gap:12px; }
+ .audit-logs-page .al-heading h1 { font-size:22px; }
+ .audit-logs-page .al-heading p { max-width:none; font-size:11px; }
+ .audit-logs-page .al-export { width:auto; font-size:12px; }
+ .audit-logs-page .al-summary { gap:10px; }
+ .audit-logs-page .al-summary article { min-height:120px; padding:12px; }
+ .audit-logs-page .al-summary p { font-size:11px; }
+ .audit-logs-page .al-controls { gap:8px; padding:12px; }
+ .audit-logs-page .al-controls :is(input,select) { font-size:11px; }
+ .audit-logs-page .al-directory footer { align-items:flex-start; }
+ .audit-logs-page .al-pagination { justify-content:flex-start; }
+}

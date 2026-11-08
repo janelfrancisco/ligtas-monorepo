@@ -37,6 +37,8 @@ const readableMapLabel = value => {
   return text === 'limited' ? 'Limited access' : text.charAt(0).toUpperCase() + text.slice(1);
 }
 const displayPlaceName = value => String(value || '').replace(/\s*\(\s*([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)\s*\)\s*$/, (match, latitude, longitude) => Math.abs(Number(latitude)) <= 90 && Math.abs(Number(longitude)) <= 180 ? '' : match).trim() || 'Location not recorded'
+const mapBadgeTone = item => ({ '#0284c7':'information', '#16a34a':'success', '#147d58':'success', '#f59e0b':'warning', '#dc2626':'danger' })[mapIssueColor(item)] || 'neutral'
+const reviewBadgeTone = value => ({ verified:'success', approved:'success', pending:'warning', rejected:'danger', denied:'danger', resolved:'information' })[String(value || '').toLowerCase()] || 'neutral'
 const layerLabel = { flood: 'Flood report', road: 'Road report', center: 'Evacuation center' }
 const layerSymbol = { flood: 'F', road: 'R', center: 'C' }
 const Map_Monitoring = () => {
@@ -82,10 +84,10 @@ const Map_Monitoring = () => {
             {loading && !visible.length && <p className="mm-record-empty" role="status">Loading location records...</p>}
             {visible.map(item => <button type="button" className="map-record" key={item.id} aria-pressed={selectedMarker === item.id} onClick={() => setSelectedMarker(current => current === item.id ? null : item.id)}>
               <span className="mm-record-title"><span className="mm-record-symbol" aria-hidden="true">{layerSymbol[item.kind]}</span><strong>{displayPlaceName(item.title)}</strong></span>
-              <span className="mm-record-status"><i style={{background:mapIssueColor(item)}} aria-hidden="true" />{readableMapLabel(item.status)}</span>
-              <span className="mm-record-meta"><span>{layerLabel[item.kind] || item.kind}</span>{item.review && <span>{readableMapLabel(item.review)}</span>}</span>
+              <span className={'mm-record-status mm-status-' + mapBadgeTone(item)}><i style={{background:mapIssueColor(item)}} aria-hidden="true" />{readableMapLabel(item.status)}</span>
+              <span className="mm-record-meta"><span>{layerLabel[item.kind] || item.kind}</span>{item.review && <span className={'mm-record-review mm-status-' + reviewBadgeTone(item.review)} title="Review status">{readableMapLabel(item.review)}</span>}</span>
               {item.description && <span className="mm-record-description">{item.description}</span>}
-              <span className="mm-record-location"><small>{item.locationSource}</small></span>
+              {item.locationSource && item.locationSource !== 'Recorded incident pin' && <span className="mm-record-location"><small>{item.locationSource}</small></span>}
 
             </button>)}
           </div>

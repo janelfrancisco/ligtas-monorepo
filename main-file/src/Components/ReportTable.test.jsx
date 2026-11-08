@@ -15,3 +15,7 @@ test('table paginates, sorts and opens the selected report', () => {
   fireEvent.click(screen.getAllByRole('button',{name:'View report'})[0]);
   expect(view).toHaveBeenLastCalledWith(reports[11]);
 });
+
+test('clean table locations remain linked to the unchanged report for details',()=>{
+ const report=Object.freeze({id:'saved',name:'Recorded reporter',location:'Pinned location, Balagtas, Bulacan (14.815531, 120.910252)',status:'approved',level:'high',time:'Recorded time'});const view=jest.fn();render(<ReportTable reports={[report]} onView={view}/>);expect(screen.getByText('Balagtas, Bulacan')).toBeInTheDocument();expect(screen.queryByText(/14\.815531/)).not.toBeInTheDocument();expect(screen.queryByText(/Pinned location/)).not.toBeInTheDocument();expect(screen.getByText('Verified')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'View report'}));expect(view).toHaveBeenCalledWith(report);expect(report.location).toBe('Pinned location, Balagtas, Bulacan (14.815531, 120.910252)');
+});

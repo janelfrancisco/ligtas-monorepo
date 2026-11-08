@@ -12,25 +12,24 @@ jest.mock('../data/table',()=>({...jest.requireActual('../data/table'),downloadC
 const save=jest.fn(),refresh=jest.fn();
 beforeEach(()=>{jest.clearAllMocks();useDatabaseResource.mockImplementation(path=>({data:path==='alerts'?[{id:'alert-1',title:'Saved alert',message:'Message',status:'active'}]:[{id:'road-1',type:'road',location:'Wawa',verification:'Verified',status:'passable',submittedAt:'2026-10-01T00:00:00Z'},{id:'road-2',type:'road',location:'Dalig',status:'Pending'},{id:'evac-1',type:'evacuation',location:'Hall',status:'Pending'}],request:save,refresh,loading:false,error:null}));});
 test('admin retains road filters, cards and CSV while resident report decisions are view-only',()=>{
- render(<Reports/>);fireEvent.click(screen.getByRole('button',{name:/Roads Conditions Reports/}));
+ render(<Reports/>);fireEvent.change(screen.getByRole('combobox',{name:'Report category'}),{target:{value:'road'}});
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'approved'}});
  expect(screen.getAllByRole('button',{name:'View report'})).toHaveLength(1);
  fireEvent.click(screen.getByRole('button',{name:'Export CSV'}));expect(downloadCsv.mock.calls[0][1][1][0]).toBe('road-1');
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'pending'}});
- fireEvent.click(screen.getByRole('button',{name:'Cards'}));fireEvent.click(screen.getByRole('button',{name:'View'}));
+ expect(screen.getByRole('button',{name:'View as list'})).toHaveAttribute('aria-pressed','true');fireEvent.click(screen.getByRole('button',{name:'View as cards'}));expect(screen.getByRole('button',{name:'View as cards'})).toHaveAttribute('aria-pressed','true');expect(screen.getByRole('button',{name:'View as list'})).toHaveAttribute('aria-pressed','false');fireEvent.click(screen.getByRole('button',{name:'View'}));
  expect(screen.queryByRole('button',{name:'Approve Report'})).not.toBeInTheDocument();
  expect(screen.queryByRole('button',{name:'Deny Report'})).not.toBeInTheDocument();
  expect(screen.getByText(/assigned Barangay Official/)).toBeInTheDocument();
  expect(save).not.toHaveBeenCalled();
 });
-test('alert history loads actual alerts and cannot approve them as reports; evacuation tab uses records',()=>{
- render(<Reports/>);fireEvent.click(screen.getByRole('button',{name:/Announcement\/Alert History/}));fireEvent.click(screen.getByRole('button',{name:'View report'}));
- expect(screen.queryByRole('button',{name:'Approve Report'})).not.toBeInTheDocument();expect(screen.queryByRole('button',{name:'Deny Report'})).not.toBeInTheDocument();
- expect(within(screen.getByRole('dialog')).getByText('Saved alert — Message')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Close report details'}));
- fireEvent.click(screen.getByRole('button',{name:/Evacuation Reports/}));expect(screen.getAllByRole('button',{name:'View report'})).toHaveLength(1);
+test('only flood and road categories appear between search and review status, replacing the four tabs',()=>{
+ render(<Reports/>);const category=screen.getByRole('combobox',{name:'Report category'});expect(within(category).getAllByRole('option').map(option=>option.textContent)).toEqual(['Flood Reports','Road Conditions Reports']);expect(screen.queryByRole('navigation',{name:'Report categories'})).not.toBeInTheDocument();const search=screen.getByPlaceholderText('Search by name, location, or report ID...');expect(search.closest('label').nextElementSibling.contains(category)).toBe(true);expect(category.closest('label').nextElementSibling.contains(screen.getByRole('combobox',{name:'Report status'}))).toBe(true);expect(useDatabaseResource.mock.calls.some(([path])=>path==='alerts')).toBe(false);
+ fireEvent.change(search,{target:{value:'old query'}});fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'pending'}});fireEvent.change(category,{target:{value:'road'}});expect(search).toHaveValue('');expect(screen.getByRole('combobox',{name:'Report status'})).toHaveValue('all');expect(screen.getAllByRole('button',{name:'View report'})).toHaveLength(2);
 });
+
 test('viewing and closing resident reports never sends a status mutation',()=>{
- render(<Reports/>);fireEvent.click(screen.getByRole('button',{name:/Roads Conditions Reports/}));
+ render(<Reports/>);fireEvent.change(screen.getByRole('combobox',{name:'Report category'}),{target:{value:'road'}});
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'pending'}});fireEvent.click(screen.getByRole('button',{name:'View report'}));
  fireEvent.click(screen.getByRole('button',{name:'Close report details'}));
  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();expect(save).not.toHaveBeenCalled();
@@ -47,7 +46,7 @@ test('an open report reflects later mobile review changes', () => {
  expect(within(screen.getByRole('dialog')).queryByText('Pending')).not.toBeInTheDocument();
 });
 test('LGU can resolve approved reports without approving or rejecting them',async()=>{
- render(<Reports/>);fireEvent.click(screen.getByRole('button',{name:/Roads Conditions Reports/}));
+ render(<Reports/>);fireEvent.change(screen.getByRole('combobox',{name:'Report category'}),{target:{value:'road'}});
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'approved'}});
  fireEvent.click(screen.getByRole('button',{name:'View report'}));
  expect(screen.queryByRole('button',{name:'Approve Report'})).not.toBeInTheDocument();
@@ -60,4 +59,20 @@ test('resolved status takes precedence over a legacy verification flag and preve
  useDatabaseResource.mockImplementation(path=>({data:path==='reports'?[{id:'done',type:'flood',location:'Wawa',status:'Resolved',verification:'Verified'}]:[],request:save,refresh,loading:false,error:null}));
  render(<Reports/>);fireEvent.click(screen.getByRole('button',{name:'View report'}));
  expect(within(screen.getByRole('dialog')).getByText('Resolved')).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Mark Resolved'})).not.toBeInTheDocument();
+});
+
+test('four summary cards count only flood reports using current review statuses and ignore table filters',()=>{
+ const reports=[{id:'p',type:'flood',status:'Pending'},{id:'v',type:'flood',status:'Verified'},{id:'x',type:'flood',status:'Rejected',verification:'Verified'},{id:'r',type:'flood',status:'Resolved',verification:'Verified'},{id:'u',type:'flood',status:'Unknown'},{id:'road',type:'road',status:'Verified'}];
+ useDatabaseResource.mockImplementation(path=>({data:path==='reports'?reports:[],request:save,refresh,loading:false,error:null}));render(<Reports/>);
+ const summary=screen.getByRole('region',{name:'Flood report summary'});const value=title=>within(within(summary).getByRole('heading',{name:title}).closest('article')).getByText(title==='Total Reports'?'5':'1');
+ for(const title of ['Total Reports','Pending Verification','Verified Reports','Rejected Reports'])expect(value(title)).toBeInTheDocument();
+ fireEvent.change(screen.getByRole('combobox',{name:'Report category'}),{target:{value:'road'}});fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'pending'}});fireEvent.change(screen.getByPlaceholderText('Search by name, location, or report ID...'),{target:{value:'no match'}});
+ for(const title of ['Total Reports','Pending Verification','Verified Reports','Rejected Reports'])expect(value(title)).toBeInTheDocument();expect(screen.queryByText(/Resolved and other review statuses are included in Total Reports/)).not.toBeInTheDocument();
+});
+test('summary distinguishes initial loading and unavailable data from genuine zero reports',()=>{
+ let reportState={data:[],request:save,refresh,loading:true,error:null};useDatabaseResource.mockImplementation(path=>path==='reports'?reportState:{data:[],request:save,refresh,loading:false,error:null});const {rerender}=render(<Reports/>);
+ const cards=()=>within(screen.getByRole('region',{name:'Flood report summary'}));expect(cards().getAllByText('\u2014')).toHaveLength(4);
+ reportState={...reportState,loading:false,error:new Error('Offline')};rerender(<Reports/>);expect(cards().getAllByText('\u2014')).toHaveLength(4);
+ reportState={...reportState,error:null};rerender(<Reports/>);expect(cards().getAllByText('0')).toHaveLength(4);
+ reportState={...reportState,error:new Error('Refresh failed')};rerender(<Reports/>);expect(cards().getAllByText('0')).toHaveLength(4);expect(screen.getByText(/Showing the last successfully loaded totals/)).toBeInTheDocument();
 });
