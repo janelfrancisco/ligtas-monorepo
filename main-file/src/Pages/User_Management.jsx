@@ -171,7 +171,6 @@ export default function User_Management() {
       method: 'PATCH',
       body: {
         name: updated.name,
-        email: updated.email,
         phone: updated.phone,
         photoURL: updated.photoURL,
         role: updated.backendRole,
@@ -188,11 +187,16 @@ export default function User_Management() {
     await refresh()
   }
   const deleteUser = async () => {
-    if (!detail?.id) return
-    await usersResource.request('/' + encodeURIComponent(detail.id), { method: 'DELETE' })
+    const userId = detail?.person?.id
+    if (!userId) return
+    await usersResource.request('/' + encodeURIComponent(userId), { method: 'DELETE' })
     setNotice('Staff account deleted.')
     setDetail(null)
     await refresh()
+  }
+  const requestPasswordReset = async person => {
+    await usersResource.request('/' + encodeURIComponent(person.id) + '/password-reset', { method: 'POST' })
+    setNotice(`Password reset instructions sent to ${person.email}.`)
   }
   const exportRows = () => downloadCsv('ligtas-staff-accounts.csv', [
     ['Display ID', 'Name', 'Email', 'Role', 'Barangay', 'Status', 'Last active', 'Last login'],
@@ -296,6 +300,7 @@ export default function User_Management() {
         onModeChange={mode => setDetail(current => ({ ...current, mode }))}
         onSave={saveUser}
         onDelete={deleteUser}
+        onPasswordReset={requestPasswordReset}
       />}
     </div>
   )

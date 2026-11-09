@@ -43,6 +43,7 @@
 .settings-page-heading h1 { margin: 0; color: #182334; font-size: 26px; font-weight: 700; letter-spacing: -.55px; line-height: 1.18; }
 .settings-page-heading p { margin: 5px 0 0; color: #566171; font-size: 13px; }
 .settings-feedback { position: fixed; top: 91px; right: 38px; z-index: 30; padding: 10px 14px; border: 1px solid #a5dfbd; border-radius: 8px; color: #176b3c; background: #ecfff3; box-shadow: 0 4px 12px rgba(21, 73, 43, .12); font-size: 12px; font-weight: 500; }
+.settings-feedback.is-error { border-color: #f0aaaa; color: #9d2525; background: #fff0f0; box-shadow: 0 4px 12px rgba(112, 28, 28, .12); }
 .settings-layout { display: grid; grid-template-columns: minmax(0, 2.04fr) minmax(315px, 1fr); align-items: start; gap: 20px; margin-top: 23px; }
 .settings-primary-column, .settings-secondary-column { display: grid; align-content: start; gap: 20px; }
 .settings-card { padding: 20px; border: 1px solid #dfe5eb; border-radius: 13px; background: #fff; box-shadow: 0 2px 4px rgba(38, 61, 86, .15); }
@@ -64,6 +65,12 @@
 .settings-card-action { display: flex; justify-content: flex-end; margin-top: 19px; }
 .settings-primary-button { min-width: 119px; height: 35px; padding: 0 15px; border: 1px solid #1756e8; border-radius: 7px; color: #fff; background: #1f5ee9; box-shadow: 0 2px 4px rgba(31, 88, 233, .22); font-size: 11px; font-weight: 600; }
 .settings-primary-button:hover { background: #124de0; }
+.settings-primary-button:disabled, .settings-outline-button:disabled { cursor: wait; opacity: .65; }
+.settings-account-note { margin: 11px 0 0; color: #657286; font-size: 11px; line-height: 1.5; }
+.settings-email-pending { display: grid; gap: 9px; margin-top: 14px; padding: 12px; border: 1px solid #f1df9c; border-radius: 7px; color: #705a13; background: #fff9e6; font-size: 11px; }
+.settings-email-pending .settings-outline-button { justify-self: start; width: auto; padding: 0 12px; }
+.settings-form-grid input[readonly] { color: #657286; background: #f4f7fa; }
+.settings-form-grid label > small { color: #687687; font-size: 9px; font-weight: 400; }
 
 .settings-password-note { display: flex; align-items: flex-start; gap: 7px; min-height: 42px; margin-top: 10px; padding: 8px 10px; border: 1px solid #f5eeb3; border-radius: 5px; color: #8c7816; background: #fffde7; }
 .settings-password-note .settings-icon { flex: 0 0 auto; width: 13px; height: 13px; margin-top: 1px; }
@@ -107,6 +114,9 @@
 .settings-dark .settings-page-heading p, .settings-dark .settings-preference-list small, .settings-dark .settings-option-row small, .settings-dark .settings-backup-date, .settings-dark .settings-system-list span { color: #aebbd0; }
 .settings-dark .settings-card { border-color: #334158; background: #1b2638; box-shadow: none; }
 .settings-dark .settings-form-grid input, .settings-dark .settings-select-label select, .settings-dark .settings-outline-button { border-color: #465773; color: #edf3ff; background: #141f30; }
+.settings-dark .settings-account-note, .settings-dark .settings-form-grid label > small { color: #aebbd0; }
+.settings-dark .settings-email-pending { border-color: #695a30; color: #f0deaa; background: #302a1a; }
+.settings-dark .settings-form-grid input[readonly] { color: #aebbd0; background: #202c3e; }
 .settings-dark .settings-preference-list > div, .settings-dark .settings-option-row { border-bottom-color: #2c394c; }
 .settings-dark .settings-header { border-bottom-color: #334158; background: #172234; }
 .settings-dark .settings-search { border-color: #3c5677; background: #22324a; }

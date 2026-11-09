@@ -20,7 +20,7 @@ import exit from '../Components/Assets/exit.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { getPasswordUpdateMessage, isPasswordUpdateValid, updateField } from '../Functions/Settings.js'
-import { databasePaths, getSessionUser, setSessionUser, optionalDatabaseRequest } from '../api/client.js'
+import { databasePaths, getSessionUser, setSessionUser, setAccessToken, optionalDatabaseRequest } from '../api/client.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
 import { usePreferences } from '../contexts/PreferencesContext.jsx'
@@ -45,6 +45,7 @@ const SettingIcon = ({ name }) => {
   const shapes = {
     profile: <><circle cx='12' cy='8.2' r='3.15' /><path d='M5.65 19.1c.72-3.03 2.84-4.64 6.35-4.64s5.63 1.61 6.35 4.64' /></>,
     lock: <><rect x='5.65' y='10.15' width='12.7' height='9.25' rx='1.55' /><path d='M8.4 10.15V7.65a3.6 3.6 0 0 1 7.2 0v2.5' /></>,
+    mail: <><rect x='4.5' y='6.3' width='15' height='11.4' rx='1.6' /><path d='m5.5 7.7 6.5 4.8 6.5-4.8' /></>,
     bell: <><path d='M6.3 16.4h11.4l-1.25-1.66V10a4.45 4.45 0 0 0-8.9 0v4.74L6.3 16.4Z' /><path d='M10.05 19a2.17 2.17 0 0 0 3.9 0' /></>,
     globe: <><circle cx='12' cy='12' r='8.45' /><path d='M3.55 12h16.9M12 3.55c2.1 2.32 3.15 5.14 3.15 8.45S14.1 18.13 12 20.45C9.9 18.13 8.85 15.3 8.85 12S9.9 5.87 12 3.55Z' /></>,
     database: <><ellipse cx='12' cy='5.8' rx='6.7' ry='2.35' /><path d='M5.3 5.8v5.2c0 1.3 3 2.35 6.7 2.35s6.7-1.05 6.7-2.35V5.8M5.3 11v5.2c0 1.3 3 2.35 6.7 2.35s6.7-1.05 6.7-2.35V11' /></>,
@@ -71,6 +72,9 @@ const Settings = () => {
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
   const [profile, setProfile] = useState({ name: '', role: '', email: '', phone: '', address: '', barangayId: '', photoURL: '' })
   const [password, setPassword] = useState({ current: '', next: '', confirm: '' })
+  const [emailChange, setEmailChange] = useState({ newEmail: '', currentPassword: '' })
+  const [emailSubmitting, setEmailSubmitting] = useState(false)
+  const [emailSyncing, setEmailSyncing] = useState(false)
   const [theme, setTheme] = useState(preferences.theme)
   const [language, setLanguage] = useState(preferences.language)
   const [timezone, setTimezone] = useState(settingsPlaceholders.timezone)
@@ -79,11 +83,12 @@ const Settings = () => {
   const [systemStatus, setSystemStatus] = useState(null)
   const [systemStatusError, setSystemStatusError] = useState('')
   const [message, setMessage] = useState('')
+  const [messageType, setMessageType] = useState('success')
   const [photoChanged, setPhotoChanged] = useState(false)
   const photoInput = useRef(null)
 
   useEffect(() => {
-    setProfile({ name: accountProfile.name || accountProfile.displayName || '', role: accountProfile.role || '', email: accountProfile.email || '', phone: accountProfile.phone || '', address: accountProfile.address || '', barangayId: accountProfile.barangayId || '', photoURL: accountProfile.photoURL || accountProfile.photoUrl || '' })
+    setProfile({ name: accountProfile.name || accountProfile.displayName || '', role: accountProfile.role || '', email: accountProfile.email || '', pendingEmail: accountProfile.pendingEmail || '', phone: accountProfile.phone || '', address: accountProfile.address || '', barangayId: accountProfile.barangayId || '', photoURL: accountProfile.photoURL || accountProfile.photoUrl || '' })
     setPhotoChanged(false)
   }, [accountProfile])
 
@@ -109,14 +114,15 @@ const Settings = () => {
     return () => { active = false }
   }, [isSuperAdmin])
 
-  const notify = (text) => {
+  const notify = (text, type = 'success') => {
     setMessage(text)
+    setMessageType(type)
     window.setTimeout(() => setMessage(''), 2600)
   }
 
   const updateProfile = (field) => (event) => setProfile((current) => updateField(current, field, event.target.value))
   const updatePassword = (field) => (event) => setPassword((current) => updateField(current, field, event.target.value))
-  const persistPreference = (changes) => updatePreferences(changes).catch(error => notify(error.message || 'Unable to save settings.'))
+  const persistPreference = (changes) => updatePreferences(changes).catch(error => notify(error.message || 'Unable to save settings.', 'error'))
   const toggleTheme = () => { const next = !theme; setTheme(next); void persistPreference({ theme: next }) }
   const toggleNotification = (name) => { const next = { ...notifications, [name]: !notifications[name] }; setNotifications(next); void persistPreference({ notifications: next }) }
   const updateLanguage = (event) => { const next = event.target.value; setLanguage(next); void persistPreference({ language: next }) }
@@ -124,7 +130,9 @@ const Settings = () => {
 
   const saveProfile = async () => {
     try {
-      const body = { name: profile.name, email: profile.email, phone: profile.phone, address: profile.address, barangayId: profile.barangayId || null }
+      const body = { name: profile.name.trim(), barangayId: profile.barangayId || null }
+      if (profile.phone.trim()) body.phone = profile.phone.trim()
+      if (profile.address.trim()) body.address = profile.address.trim()
       if (photoChanged) body.photoURL = profile.photoURL || null
       const updated = await profileRequest('', { method: 'PATCH', body })
       setProfile(current => ({ ...current, ...updated }))
@@ -133,16 +141,44 @@ const Settings = () => {
       if (sessionUser) setSessionUser({ ...sessionUser, ...updated })
       publishProfileUpdate(updated)
       notify('Profile changes saved.')
-    } catch (error) { notify(error.message || 'Unable to save profile changes.') }
+    } catch (error) { notify(error.message || 'Unable to save profile changes.', 'error') }
   }
   const updatePasswordHandler = async () => {
-    if (!isPasswordUpdateValid(password)) return notify(getPasswordUpdateMessage(password))
-    if (password.next.length < 12) return notify('Use at least 12 characters for your new password.')
+    if (!isPasswordUpdateValid(password)) return notify(getPasswordUpdateMessage(password), 'error')
+    if (password.next.length < 12) return notify('Use at least 12 characters for your new password.', 'error')
     try {
-      await optionalDatabaseRequest(databasePaths.profile + '/password', { method: 'PATCH', body: { currentPassword: password.current, newPassword: password.next } })
+      const result = await optionalDatabaseRequest(databasePaths.profile + '/password', { method: 'PATCH', body: { currentPassword: password.current, newPassword: password.next } })
+      if (result?.token) setAccessToken(result.token)
       setPassword({ current: '', next: '', confirm: '' })
       notify('Password updated successfully.')
-    } catch (error) { notify(error.message || 'Unable to update password.') }
+    } catch (error) { notify(error.message || 'Unable to update password.', 'error') }
+  }
+  const requestEmailChange = async (event) => {
+    event.preventDefault()
+    if (emailSubmitting) return
+    setEmailSubmitting(true)
+    try {
+      const result = await optionalDatabaseRequest(databasePaths.profile + '/email/change', {
+        method: 'POST', body: { newEmail: emailChange.newEmail.trim(), currentPassword: emailChange.currentPassword },
+      })
+      setProfile(current => ({ ...current, pendingEmail: result.pendingEmail || emailChange.newEmail.trim() }))
+      setEmailChange({ newEmail: '', currentPassword: '' })
+      notify(`Verification link sent to ${result.pendingEmail || 'the new address'}. Your email changes after verification.`)
+    } catch (error) { notify(error.message || 'Unable to request an email change.', 'error') }
+    finally { setEmailSubmitting(false) }
+  }
+  const syncVerifiedEmail = async () => {
+    if (emailSyncing) return
+    setEmailSyncing(true)
+    try {
+      const updated = await optionalDatabaseRequest(databasePaths.profile + '/email/sync', { method: 'POST' })
+      setProfile(current => ({ ...current, ...updated, pendingEmail: '' }))
+      const sessionUser = getSessionUser()
+      if (sessionUser) setSessionUser({ ...sessionUser, ...updated })
+      publishProfileUpdate(updated)
+      notify('Verified email address updated.')
+    } catch (error) { notify(error.message || 'The email has not been verified yet.', 'error') }
+    finally { setEmailSyncing(false) }
   }
   const downloadBackup = async () => {
     try {
@@ -155,7 +191,7 @@ const Settings = () => {
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
       setBackupStatus({ lastBackupAt: backup.exportedAt, collections: backup.collections.map(item => ({ name: item.name, count: item.records.length, truncated: item.truncated })), partial: true })
       notify('Partial backup downloaded. This export cannot be restored automatically.')
-    } catch (error) { notify(error.message || 'Unable to create the backup export.') }
+    } catch (error) { notify(error.message || 'Unable to create the backup export.', 'error') }
   }
   const refreshSystemStatus = async () => {
     try {
@@ -172,7 +208,7 @@ const Settings = () => {
       const photoURL = await compressProfileImage(file)
       setProfile(current => ({ ...current, photoURL }))
       setPhotoChanged(true)
-    } catch (error) { notify(error.message || 'Unable to process the selected image.') }
+    } catch (error) { notify(error.message || 'Unable to process the selected image.', 'error') }
   }
 
   return (
@@ -200,7 +236,7 @@ const Settings = () => {
 
       <main className='settings-main'>
         <section className='settings-page-heading'><h1>Settings</h1><p>Manage your system preferences and configurations</p></section>
-        {message && <div className='settings-feedback' role='status'>{message}</div>}
+        {message && <div className={`settings-feedback${messageType === 'error' ? ' is-error' : ''}`} role={messageType === 'error' ? 'alert' : 'status'}>{message}</div>}
 
         <section className='settings-layout'>
           <div className='settings-primary-column'>
@@ -210,12 +246,23 @@ const Settings = () => {
                 {profileError && <p className='settings-wide' role='alert'>Unable to load your account profile. {profileError.message}</p>}
                 <label>Full Name<input value={profile.name} onChange={updateProfile('name')} placeholder={profileLoading ? 'Loading profile…' : 'Your name'} /></label>
                 <label>Role<input value={profile.role.replaceAll('_', ' ')} readOnly /></label>
-                <label className='settings-wide'>Email Address<input type='email' value={profile.email} onChange={updateProfile('email')} placeholder='Your email address' /></label>
+                <label className='settings-wide'>Email Address<input type='email' aria-label='Email Address' value={profile.email} readOnly aria-describedby='settings-email-help' placeholder='Your email address' /><small id='settings-email-help'>Use the verified email change below to update this address.</small></label>
                 <label className='settings-wide'>Phone Number<input type='tel' value={profile.phone} onChange={updateProfile('phone')} placeholder='Add a phone number' /></label>
-                <label>Barangay<select value={profile.barangayId} onChange={event => setProfile(current => ({ ...current, barangayId: event.target.value }))} required={profile.role === 'BARANGAY_OFFICIAL'}><option value=''>No barangay assignment</option>{barangayOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+                <label>Barangay<select value={profile.barangayId} onChange={event => setProfile(current => ({ ...current, barangayId: event.target.value }))} required={profile.role === 'BARANGAY_OFFICIAL'} disabled={profile.role === 'BARANGAY_OFFICIAL'}><option value=''>No barangay assignment</option>{barangayOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                 <div className='settings-profile-picture'><img src={profile.photoURL || user} alt={profile.name ? `${profile.name} profile` : 'Profile'} /><input ref={photoInput} type='file' accept='image/*' onChange={choosePhoto} /><button type='button' className='settings-outline-button' onClick={() => photoInput.current?.click()}>Change profile picture</button></div>
               </div>
-              <div className='settings-card-action'><button type='button' className='settings-primary-button' onClick={saveProfile}>Save Changes</button></div>
+              <div className='settings-card-action'><button type='button' className='settings-primary-button' onClick={saveProfile} disabled={profileLoading}>Save Changes</button></div>
+            </section>
+
+            <section className='settings-card settings-email-card'>
+              <header className='settings-card-heading'><SettingIcon name='mail' /><h2>Change Email Address</h2></header>
+              <p className='settings-account-note'>Firebase sends a verification link to the new address. The saved account email remains unchanged until the link is confirmed.</p>
+              <form className='settings-form-grid' onSubmit={requestEmailChange}>
+                <label className='settings-wide'>New Email Address<input type='email' autoComplete='email' value={emailChange.newEmail} onChange={event => setEmailChange(current => ({ ...current, newEmail: event.target.value }))} required /></label>
+                <label className='settings-wide'>Current Password<input type='password' autoComplete='current-password' value={emailChange.currentPassword} onChange={event => setEmailChange(current => ({ ...current, currentPassword: event.target.value }))} required /></label>
+                <div className='settings-card-action settings-wide'><button type='submit' className='settings-primary-button' disabled={emailSubmitting}>{emailSubmitting ? 'Sending…' : 'Send Verification Link'}</button></div>
+              </form>
+              {profile.pendingEmail && <div className='settings-email-pending' role='status'><span>Verification pending for <b data-no-translate>{profile.pendingEmail}</b>.</span><button type='button' className='settings-outline-button' onClick={syncVerifiedEmail} disabled={emailSyncing}>{emailSyncing ? 'Checking…' : 'I verified my new email'}</button></div>}
             </section>
 
             <section className='settings-card settings-security-card'>

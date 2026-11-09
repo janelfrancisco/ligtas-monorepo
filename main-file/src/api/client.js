@@ -27,12 +27,21 @@ export const setAccessToken = (token) => {
 };
 
 export const getAccessToken = () => window.sessionStorage.getItem(tokenStorageKey);
+export const normalizeSessionRole = (role) => {
+  const key = String(role ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (['super_admin', 'superadmin'].includes(key)) return 'SUPER_ADMIN';
+  if (['lgu_admin', 'lguadmin'].includes(key)) return 'LGU_ADMIN';
+  if (['barangay_official', 'barangayofficial'].includes(key)) return 'BARANGAY_OFFICIAL';
+  if (key === 'resident') return 'RESIDENT';
+  return 'RESIDENT';
+};
+const normalizeSessionUser = (user) => user && ({ ...user, role: normalizeSessionRole(user.role) });
 export const setSessionUser = (user) => {
   if (!user) window.sessionStorage.removeItem(sessionUserStorageKey);
-  else window.sessionStorage.setItem(sessionUserStorageKey, JSON.stringify(user));
+  else window.sessionStorage.setItem(sessionUserStorageKey, JSON.stringify(normalizeSessionUser(user)));
 };
 export const getSessionUser = () => {
-  try { return JSON.parse(window.sessionStorage.getItem(sessionUserStorageKey) || 'null'); }
+  try { return normalizeSessionUser(JSON.parse(window.sessionStorage.getItem(sessionUserStorageKey) || 'null')); }
   catch { return null; }
 };
 

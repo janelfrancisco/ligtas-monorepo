@@ -16,10 +16,11 @@ const Avatar = ({ person }) => <span className={'udw-avatar ' + person.avatar}>{
 
 const roleLabels = { SUPER_ADMIN: 'Super Admin', LGU_ADMIN: 'LGU Admin', BARANGAY_OFFICIAL: 'Barangay Official' }
 
-export default function UserDetail_Window({ mode, person, onClose, onModeChange, onSave, onDelete, canManage = false, currentUserId }) {
+export default function UserDetail_Window({ mode, person, onClose, onModeChange, onSave, onDelete, onPasswordReset, canManage = false, currentUserId }) {
   const [form, setForm] = useState(person)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
+  const [resetMessage, setResetMessage] = useState('')
   const [photoBusy, setPhotoBusy] = useState(false)
   const photoInput = useRef(null)
   const perform = async action => { setSaving(true); setError(null); try { await action() } catch (error) { setError(error.message) } finally { setSaving(false) } }
@@ -28,7 +29,7 @@ export default function UserDetail_Window({ mode, person, onClose, onModeChange,
     document.body.style.overflow = 'hidden'
     return () => { document.body.style.overflow = originalOverflow }
   }, [])
-  useEffect(() => { setForm(person); setError(null) }, [person])
+  useEffect(() => { setForm(person); setError(null); setResetMessage('') }, [person])
   const setField = (field, value) => setForm(current => ({ ...current, [field]: value }))
   const submit = async event => {
     event.preventDefault()
@@ -57,7 +58,7 @@ export default function UserDetail_Window({ mode, person, onClose, onModeChange,
     <section className={'udw-window udw-' + mode} role="dialog" aria-modal="true" aria-labelledby="udw-title" onMouseDown={event => event.stopPropagation()}>
       {error && <p className="data-error" role="alert">{error}</p>}
       {mode !== 'delete' && <button className="udw-close" type="button" onClick={onClose} aria-label="Close window"><CloseIcon /></button>}
-      {mode === 'view' && <><h2 id="udw-title">User Details</h2><div className="udw-person-head"><Avatar person={person} /><div><h3 data-no-translate>{person.name}</h3><p data-no-translate>{person.email}</p><span className="udw-role">{person.role}</span><span className={'udw-status ' + person.status.toLowerCase()}>{person.status}</span></div></div><div className="udw-details"><p><PinIcon /><span>Barangay<b data-no-translate>{person.location}</b></span></p><p><CalendarIcon /><span>Joined<b data-no-translate>{person.joined}</b></span></p><p><ClockIcon /><span>Last Active<b data-no-translate>{person.lastActive}</b></span></p><p><ClockIcon /><span>Last Login<b data-no-translate>{person.lastLogin}</b></span></p><p><MailIcon /><span>Email<b data-no-translate>{person.email}</b></span></p><p><PinIcon /><span>User Display ID<b className="udw-account-id">{person.displayId || person.id ? <span data-no-translate>{person.displayId || person.id}</span> : 'Not recorded'}</b></span></p><p><PinIcon /><span>Firebase Auth UID<b className="udw-account-id">{person.id ? <span data-no-translate>{person.id}</span> : 'Not recorded'}</b></span></p><p><MailIcon /><span>Phone<b>{person.phone ? <span data-no-translate>{person.phone}</span> : 'Not recorded'}</b></span></p></div><div className="udw-actions"><button type="button" onClick={onClose}>Close</button>{canManage && <button type="button" className="primary" onClick={() => onModeChange('edit')}>Edit User</button>}</div></>}
+      {mode === 'view' && <><h2 id="udw-title">User Details</h2><div className="udw-person-head"><Avatar person={person} /><div><h3 data-no-translate>{person.name}</h3><p data-no-translate>{person.email}</p><span className="udw-role">{person.role}</span><span className={'udw-status ' + person.status.toLowerCase()}>{person.status}</span></div></div><div className="udw-details"><p><PinIcon /><span>Barangay<b data-no-translate>{person.location}</b></span></p><p><CalendarIcon /><span>Joined<b data-no-translate>{person.joined}</b></span></p><p><ClockIcon /><span>Last Active<b data-no-translate>{person.lastActive}</b></span></p><p><ClockIcon /><span>Last Login<b data-no-translate>{person.lastLogin}</b></span></p><p><MailIcon /><span>Email<b data-no-translate>{person.email}</b></span></p><p><PinIcon /><span>User Display ID<b className="udw-account-id">{person.displayId || person.id ? <span data-no-translate>{person.displayId || person.id}</span> : 'Not recorded'}</b></span></p><p><PinIcon /><span>Firebase Auth UID<b className="udw-account-id">{person.id ? <span data-no-translate>{person.id}</span> : 'Not recorded'}</b></span></p><p><MailIcon /><span>Phone<b>{person.phone ? <span data-no-translate>{person.phone}</span> : 'Not recorded'}</b></span></p></div>{resetMessage && <p className="udw-reset-message" role="status">{resetMessage}</p>}<div className="udw-actions"><button type="button" onClick={onClose}>Close</button>{canManage && !isSelf && <button type="button" disabled={saving} onClick={() => perform(async () => { await onPasswordReset?.(person); setResetMessage('Password reset instructions were sent to this account’s email address.') })}>{saving ? 'Sending…' : 'Send Password Reset'}</button>}{canManage && <button type="button" className="primary" onClick={() => onModeChange('edit')}>Edit User</button>}</div></>}
       {mode === 'edit' && canManage && <>
         <h2 id="udw-title">Edit User</h2>
         <p>Changes are saved to the account directory and take effect across the system.</p>
@@ -69,7 +70,7 @@ export default function UserDetail_Window({ mode, person, onClose, onModeChange,
           </div>
           <div className="udw-form-grid">
             <label>Full name<input required value={form.name || ''} onChange={event => setField('name', event.target.value)} /></label>
-            <label>Email address<input type="email" required value={form.email || ''} onChange={event => setField('email', event.target.value)} /></label>
+            <label>Email address<input type="email" aria-label="Email address" value={form.email || ''} readOnly aria-describedby="udw-email-help" /><small id="udw-email-help">Email changes require verification from the account holder in Settings.</small></label>
             <label>Phone number<input type="tel" value={form.phone === 'Not recorded' ? '' : form.phone || ''} onChange={event => setField('phone', event.target.value)} /></label>
             <label>Role{isSelf ? <input readOnly value={person.role} /> : <select value={form.backendRole} onChange={event => changeRole(event.target.value)}><option value="SUPER_ADMIN">Super Admin</option><option value="LGU_ADMIN">LGU Admin</option><option value="BARANGAY_OFFICIAL">Barangay Official</option></select>}</label>
             <label>Account status{isSelf ? <input readOnly value={person.status} /> : <select value={form.status} onChange={event => setField('status', event.target.value)}><option>Active</option><option>Inactive</option></select>}</label>
