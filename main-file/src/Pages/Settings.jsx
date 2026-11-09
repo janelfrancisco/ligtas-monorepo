@@ -220,7 +220,7 @@ const Settings = () => {
       setBackupStatusError('')
     } catch (error) { setBackupStatusError(error.message || 'Backup status is unavailable.') }
   }
-  const displaySystemTime = (value, fallback = 'Not set by deployment') => formatPhilippineTimestamp(value, fallback)
+  const displaySystemTime = (value, fallback = 'Not available') => formatPhilippineTimestamp(value, fallback)
   const displaySystemValue = value => typeof value === 'string' || typeof value === 'number' ? String(value) : 'Unavailable'
   const choosePhoto = async event => {
     const [file] = event.target.files
@@ -321,7 +321,7 @@ const Settings = () => {
             {isSuperAdmin && <section className='settings-card settings-backup-card'>
               <header className='settings-card-heading'><SettingIcon name='database' /><h2>Data &amp; Backup</h2></header>
               <div className='settings-backup-date'><span>Automatic backup schedule</span><b>Not configured</b></div>
-              <div className='settings-backup-date'><span>Last partial export</span><b>{displaySystemTime(backupStatus?.lastBackupAt, 'No partial export recorded')}</b></div>
+              <div className='settings-backup-date'><span>Last partial export</span><b>{displaySystemTime(backupStatus?.lastBackupAt)}</b></div>
               {backupStatusError && <p role='alert'>{backupStatusError} <button type='button' className='settings-outline-button' onClick={refreshBackupStatus}>Retry backup status</button></p>}
               <p className='settings-backup-note'>Partial export: up to 500 records per category. Device registrations and nested records are excluded. Restore is unavailable.</p>
               <button type='button' className='settings-outline-button' onClick={downloadBackup}>Download Partial Backup</button>

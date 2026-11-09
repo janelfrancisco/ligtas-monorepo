@@ -99,6 +99,38 @@ test('Super Admin still sees Data and Backup and System Info when status request
   expect(screen.getByRole('heading', { name: 'Profile Settings' })).toBeInTheDocument();
 });
 
+test('Super Admin Settings remains visible when system and backup timestamps are missing or malformed', async () => {
+  mockSession.user.role = 'SUPER_ADMIN';
+  mockProfile.role = 'SUPER_ADMIN';
+  mockOptionalRequest.mockImplementation(path => Promise.resolve(
+    path === 'settings/system-status'
+      ? { lastUpdated: 'not-a-date', version: '1.0', api: 'online', database: 'online', notifications: 'disabled' }
+      : { lastBackupAt: '' },
+  ));
+
+  render(<Settings />);
+
+  expect(screen.getByRole('heading', { name: 'Profile Settings' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Data & Backup' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'System Info' })).toBeInTheDocument();
+  await waitFor(() => expect(screen.getAllByText('Not available', { exact: true })).toHaveLength(2));
+});
+
+test('Super Admin Settings formats valid backend ISO timestamps', async () => {
+  mockSession.user.role = 'SUPER_ADMIN';
+  mockProfile.role = 'SUPER_ADMIN';
+  mockOptionalRequest.mockImplementation(path => Promise.resolve(
+    path === 'settings/system-status'
+      ? { lastUpdated: '2026-11-09T14:29:49.020Z', version: '1.0', api: 'online', database: 'online', notifications: 'disabled' }
+      : { lastBackupAt: '2026-11-09T14:29:49.020Z' },
+  ));
+
+  render(<Settings />);
+
+  await waitFor(() => expect(screen.getAllByText('11/9/2026, 10:29 PM', { exact: true })).toHaveLength(2));
+  expect(screen.getByRole('heading', { name: 'System Info' })).toBeInTheDocument();
+});
+
 test('non-string profile fields degrade to safe empty values instead of crashing Settings', () => {
   mockProfile.role = { malformed: true };
   mockProfile.phone = 5550100;
