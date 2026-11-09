@@ -6,7 +6,8 @@ export function normalizeNotification(item) {
   const kind = String(item.type || item.kind || '').toLowerCase();
   return {id:item.id, title:item.title || 'Notification', description:item.body || item.description || '',
     time:timestamp(item.createdAt), unread:item.read !== true,
-    type:kind.includes('report') ? 'reports' : /alert|flood|weather|evacuation|road/.test(kind) ? 'alerts' : 'system'};
+    type:kind.includes('report') ? 'reports' : /alert|flood|weather|evacuation|road/.test(kind) ? 'alerts' : 'system',
+    targetId:item.targetId || '', targetPath:item.targetPath || '', displayId:item.displayId || ''};
 }
 
 export function useNotificationInbox() {

@@ -65,19 +65,19 @@ const Settings = () => {
   const navigate = useNavigate()
   const sessionUser = getSessionUser()
   const isSuperAdmin = sessionUser?.role === 'SUPER_ADMIN'
-  const navItems = isSuperAdmin
-    ? [[users, 'User Management', '/User_Management']]
-    : operationalNavItems
+  const navItems = operationalNavItems
   const { data: accountProfile, loading: profileLoading, error: profileError, request: profileRequest } = useDatabaseResource('profile', {}, loadProfile)
   const { preferences, updatePreferences } = usePreferences()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
   const [profile, setProfile] = useState({ name: '', role: '', email: '', phone: '', address: '', barangayId: '', photoURL: '' })
   const [password, setPassword] = useState({ current: '', next: '', confirm: '' })
   const [theme, setTheme] = useState(preferences.theme)
-  const [autoBackup, setAutoBackup] = useState(settingsPlaceholders.autoBackup)
   const [language, setLanguage] = useState(preferences.language)
   const [timezone, setTimezone] = useState(settingsPlaceholders.timezone)
   const [notifications, setNotifications] = useState(settingsPlaceholders.notifications)
+  const [backupStatus, setBackupStatus] = useState(null)
+  const [systemStatus, setSystemStatus] = useState(null)
+  const [systemStatusError, setSystemStatusError] = useState('')
   const [message, setMessage] = useState('')
   const [photoChanged, setPhotoChanged] = useState(false)
   const photoInput = useRef(null)
@@ -89,11 +89,25 @@ const Settings = () => {
 
   useEffect(() => {
     setTheme(Boolean(preferences.theme))
-    setAutoBackup(preferences.autoBackup !== false)
     setLanguage(preferences.language || 'English')
     setTimezone(preferences.timezone || settingsPlaceholders.timezone)
     setNotifications(preferences.notifications || settingsPlaceholders.notifications)
   }, [preferences])
+
+  useEffect(() => {
+    if (!isSuperAdmin) return
+    let active = true
+    Promise.all([
+      optionalDatabaseRequest(databasePaths.settings + '/system-status').catch(error => ({ error })),
+      optionalDatabaseRequest(databasePaths.settings + '/backup/status').catch(error => ({ error })),
+    ]).then(([statusResult, backupResult]) => {
+      if (!active) return
+      if (statusResult?.error) setSystemStatusError(statusResult.error.message || 'System status is unavailable.')
+      else { setSystemStatus(statusResult); setSystemStatusError('') }
+      if (!backupResult?.error) setBackupStatus(backupResult)
+    })
+    return () => { active = false }
+  }, [isSuperAdmin])
 
   const notify = (text) => {
     setMessage(text)
@@ -104,7 +118,6 @@ const Settings = () => {
   const updatePassword = (field) => (event) => setPassword((current) => updateField(current, field, event.target.value))
   const persistPreference = (changes) => updatePreferences(changes).catch(error => notify(error.message || 'Unable to save settings.'))
   const toggleTheme = () => { const next = !theme; setTheme(next); void persistPreference({ theme: next }) }
-  const toggleAutoBackup = () => { const next = !autoBackup; setAutoBackup(next); void persistPreference({ autoBackup: next }) }
   const toggleNotification = (name) => { const next = { ...notifications, [name]: !notifications[name] }; setNotifications(next); void persistPreference({ notifications: next }) }
   const updateLanguage = (event) => { const next = event.target.value; setLanguage(next); void persistPreference({ language: next }) }
   const updateTimezone = (event) => { const next = event.target.value; setTimezone(next); void persistPreference({ timezone: next }) }
@@ -132,9 +145,26 @@ const Settings = () => {
     } catch (error) { notify(error.message || 'Unable to update password.') }
   }
   const downloadBackup = async () => {
-    await optionalDatabaseRequest(databasePaths.settings + '/backup', { method: 'POST' })
-    notify('Backup download is ready.')
+    try {
+      const backup = await optionalDatabaseRequest(databasePaths.settings + '/backup', { method: 'POST' })
+      const objectUrl = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
+      const link = window.document.createElement('a')
+      link.href = objectUrl
+      link.download = `ligtas-partial-backup-${new Date().toISOString().slice(0, 10)}.json`
+      link.click()
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+      setBackupStatus({ lastBackupAt: backup.exportedAt, collections: backup.collections.map(item => ({ name: item.name, count: item.records.length, truncated: item.truncated })), partial: true })
+      notify('Partial backup downloaded. This export cannot be restored automatically.')
+    } catch (error) { notify(error.message || 'Unable to create the backup export.') }
   }
+  const refreshSystemStatus = async () => {
+    try {
+      const status = await optionalDatabaseRequest(databasePaths.settings + '/system-status')
+      setSystemStatus(status)
+      setSystemStatusError('')
+    } catch (error) { setSystemStatusError(error.message || 'System status is unavailable.') }
+  }
+  const displaySystemTime = (value, fallback = 'Not set by deployment') => value ? new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }).format(new Date(value)) : fallback
   const choosePhoto = async event => {
     const [file] = event.target.files
     if (!file) return
@@ -149,11 +179,11 @@ const Settings = () => {
     <div className={`settings-shell${theme ? ' settings-dark' : ''}`}>
       <aside className='settings-sidebar'>
         <div>
-          <NavLink className='settings-brand' to={isSuperAdmin ? '/User_Management' : '/Dashboard'} aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
+          <NavLink className='settings-brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
           <nav className='settings-nav' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
         </div>
         <div className='settings-sidebar-footer'>
-          {!isSuperAdmin && <NavLink to='/Support'><img src={help} alt='' />Support</NavLink>}
+          <NavLink to='/Support'><img src={help} alt='' />Support</NavLink>
           <NavLink to='/Settings'><img src={settings} alt='' />Settings</NavLink>
           <button type='button' onClick={() => navigate('/Login')}><img src={exit} alt='' />Logout</button>
         </div>
@@ -162,7 +192,7 @@ const Settings = () => {
       <header className='settings-header'>
         <GlobalSearch className='settings-search' />
         <div className='settings-header-actions'>
-          {!isSuperAdmin && <button type='button' className={`settings-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>}
+          <button type='button' className={`settings-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
           <Notification><button type='button' className='settings-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
           <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='' className='settings-avatar' /><span className='settings-admin'><b>{profile.name || 'Account'}</b><small>{isSuperAdmin ? 'Super Admin' : 'Profile'}</small></span></Profile_Overlay>
         </div>
@@ -202,7 +232,7 @@ const Settings = () => {
             <section className='settings-card settings-notifications-card'>
               <header className='settings-card-heading'><SettingIcon name='bell' /><h2>Notification Preferences</h2></header>
               <div className='settings-preference-list'>
-                <div><span><b>Email Notifications</b><small>Receive updates via email</small></span><Toggle checked={notifications.email} onChange={() => toggleNotification('email')} label='Toggle email notifications' /></div>
+                <div><span><b>Email Notifications</b><small>Email delivery is unavailable until a provider is configured.</small></span><Toggle checked={notifications.email} onChange={() => toggleNotification('email')} label='Toggle email notifications' /></div>
                 <div><span><b>Push Notifications</b><small>Receive browser notifications</small></span><Toggle checked={notifications.push} onChange={() => toggleNotification('push')} label='Toggle push notifications' /></div>
                 <div><span><b>Critical Alerts</b><small>Emergency flood warnings</small></span><Toggle checked={notifications.critical} onChange={() => toggleNotification('critical')} label='Toggle critical alerts' /></div>
                 <div><span><b>Report Updates</b><small>New and updated flood reports</small></span><Toggle checked={notifications.reports} onChange={() => toggleNotification('reports')} label='Toggle report updates' /></div>
@@ -218,18 +248,23 @@ const Settings = () => {
               <label className='settings-select-label'>Timezone<select value={timezone} onChange={updateTimezone}><option>Asia/Manila (GMT+8)</option><option>UTC (GMT+0)</option></select></label>
             </section>
 
-            <section className='settings-card settings-backup-card'>
+            {isSuperAdmin && <section className='settings-card settings-backup-card'>
               <header className='settings-card-heading'><SettingIcon name='database' /><h2>Data &amp; Backup</h2></header>
-              <div className='settings-option-row'><span><b>Auto Backup</b><small>Daily automatic backup</small></span><Toggle checked={autoBackup} onChange={toggleAutoBackup} label='Toggle automatic backup' /></div>
-              <div className='settings-backup-date'><span>Last Backup</span><b>June 2, 2026 - 02:00 AM</b></div>
-              <button type='button' className='settings-outline-button' onClick={downloadBackup}>Download Backup Now</button>
-            </section>
+              <div className='settings-backup-date'><span>Automatic backup schedule</span><b>Not configured</b></div>
+              <div className='settings-backup-date'><span>Last partial export</span><b>{displaySystemTime(backupStatus?.lastBackupAt, 'No partial export recorded')}</b></div>
+              <p className='settings-backup-note'>Exports up to 500 records from each supported collection. Device registrations and subcollections are omitted; restore is not supported.</p>
+              <button type='button' className='settings-outline-button' onClick={downloadBackup}>Download Partial Backup</button>
+            </section>}
 
-            <section className='settings-card settings-system-card'>
+            {isSuperAdmin && <section className='settings-card settings-system-card'>
               <header className='settings-card-heading'><SettingIcon name='shield' /><h2>System Info</h2></header>
-              <div className='settings-system-list'><span>Version<b>LigTAS v2.4.1</b></span><span>Last Updated<b>May 28, 2026</b></span></div>
-              <p><b>System Status: </b>Active</p>
-            </section>
+              <div className='settings-system-list'><span>Version<b>LigTAS {systemStatus?.version || 'Unavailable'}</b></span><span>Last Updated<b>{displaySystemTime(systemStatus?.lastUpdated)}</b></span></div>
+              {systemStatusError && <p role='alert'>{systemStatusError}</p>}
+              <p><b>API: </b>{systemStatus?.api || 'Unavailable'}</p>
+              <p><b>Database: </b>{systemStatus?.database || 'Unavailable'}</p>
+              <p><b>Notification workers: </b>{systemStatus?.notifications || 'Unavailable'}</p>
+              <button type='button' className='settings-outline-button' onClick={refreshSystemStatus}>Refresh system status</button>
+            </section>}
           </aside>
         </section>
       </main>

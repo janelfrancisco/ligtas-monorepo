@@ -1,15 +1,26 @@
 import { Children, cloneElement, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import '../Components/Notification.css'
 import NotificationWindow from './Notification_Window.jsx'
 import { isEscapeKey, isOutsideElement } from '../Functions/Notification.js'
 import { useNotificationInbox } from '../data/useNotificationInbox.js'
 
 export default function Notification({ children }) {
+  const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const [isWindowOpen, setIsWindowOpen] = useState(false)
   const rootRef = useRef(null)
   const inbox = useNotificationInbox()
   const { notifications, unreadCount, loading, error, refresh } = inbox
+  const openNotification = async item => {
+    if (item.unread) await inbox.markRead(item.id)
+    setIsOpen(false)
+    setIsWindowOpen(false)
+    const allowedPaths = ['/Reports_Management', '/Alerts_Management', '/Evacuation_Centers', '/Settings']
+    if (!allowedPaths.includes(item.targetPath)) return
+    const search = item.displayId || item.targetId
+    navigate(search ? `${item.targetPath}?search=${encodeURIComponent(search)}` : item.targetPath)
+  }
   useEffect(() => {
     if (!isOpen) return
     const outside = event => { if (isOutsideElement(rootRef.current,event.target)) setIsOpen(false) }
@@ -38,6 +49,6 @@ export default function Notification({ children }) {
       </div>
       <button type="button" className="notification-overlay__all" onClick={() => {setIsOpen(false);setIsWindowOpen(true);refresh()}}>View all notifications</button>
     </section>}
-    {isWindowOpen && <NotificationWindow inbox={inbox} onClose={() => setIsWindowOpen(false)} />}
+    {isWindowOpen && <NotificationWindow inbox={inbox} onClose={() => setIsWindowOpen(false)} onNotificationClick={openNotification} />}
   </div>
 }

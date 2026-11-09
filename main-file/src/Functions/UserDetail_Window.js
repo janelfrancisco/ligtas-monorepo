@@ -20,6 +20,7 @@ export const formatUserDetail = (row) => {
     status,
     disabled: source.disabled === true || status === 'Inactive',
     lastActive,
+    lastLogin: timestamp(source.lastLoginAt),
     avatar: source.role === 'SUPER_ADMIN' || source.role === 'LGU_ADMIN' ? 'administrator' : 'responder',
     joined: timestamp(source.createdAt || source.created_at || source.joinedAt),
     phone: source.phone || source.phoneNumber || 'Not recorded',

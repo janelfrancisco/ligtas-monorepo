@@ -5,7 +5,9 @@ import { apiRequest } from '../api/client';
 import { alertTargetRecords } from '../data/alertTargets';
 import { toggleAlertTarget } from '../Functions/Alerts_Management';
 jest.mock('../api/client',()=>({apiRequest:jest.fn()}));
-beforeEach(()=>apiRequest.mockReset());
+const mockNavigate=jest.fn();
+jest.mock('react-router-dom',()=>({useNavigate:()=>mockNavigate}));
+beforeEach(()=>{apiRequest.mockReset();mockNavigate.mockReset()});
 
 test('bell replaces the fixed badge with the total inbox count and read actions refresh it',async()=>{
   apiRequest.mockResolvedValue({items:[{id:'n1',title:'Real report',body:'Message',kind:'report',read:false}],unreadCount:12});
@@ -29,6 +31,16 @@ test('a failed inbox read is unavailable rather than a false zero or sample noti
   fireEvent.click(bell);
   await waitFor(()=>expect(screen.getByRole('alert').textContent).toContain('Could not load'));
   expect(screen.queryByText('No notifications for your account.')).toBeNull();
+});
+test('opening an admin notification marks it read and routes to its matching record search',async()=>{
+  const notice={id:'notice-1',title:'New report submitted',body:'Longos',kind:'report',targetId:'report-doc',displayId:'RPT0007',targetPath:'/Reports_Management',read:false};
+  apiRequest.mockImplementation(path=>Promise.resolve(path==='notifications/inbox' ? {items:[notice],unreadCount:1} : {data:{...notice,read:true}}));
+  render(<Notification><button>Bell</button></Notification>);
+  fireEvent.click(await screen.findByRole('button',{name:'1 unread notifications'}));
+  fireEvent.click(await screen.findByRole('button',{name:'View all notifications'}));
+  fireEvent.click(await screen.findByRole('button',{name:/New report submitted/}));
+  await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith('/Reports_Management?search=RPT0007'));
+  expect(apiRequest).toHaveBeenCalledWith('notifications/notice-1',{method:'PATCH'});
 });
 test('map target points and checkboxes share the same selected names, including select all and clear',()=>{
   const names=alertTargetRecords([]).map(item=>item.id);

@@ -1,4 +1,4 @@
-import { getAccessToken, getSessionUser } from './api/client';
+import { getAccessToken } from './api/client';
 import './App.css';
 import RequestNotice from './Components/RequestNotice';
 import { BrowserRouter as Router, Navigate, Routes, Route, Outlet } from 'react-router-dom';
@@ -21,12 +21,6 @@ function RequireSession() {
   return getAccessToken() ? <PreferencesProvider><Outlet /></PreferencesProvider> : <Navigate to="/Login" replace />;
 }
 
-function RequireOperationalRole() {
-  return getSessionUser()?.role === 'SUPER_ADMIN'
-    ? <Navigate to="/User_Management" replace />
-    : <Outlet />;
-}
-
 function App() {
   return (
     <Router>
@@ -37,16 +31,14 @@ function App() {
         <Route element={<RequireSession />}>
           <Route path="/User_Management" element={<User_Management/>}/>
           <Route path="/Settings" element={<Settings/>}/>
-          <Route element={<RequireOperationalRole />}>
-            <Route path="/Dashboard" element={<Dashboard/>}/>
-            <Route path="/Map_Monitoring" element={<Map_Monitoring/>}/>
-            <Route path="/Reports_Management" element={<Reports_Management/>}/>
-            <Route path="/Reports_Analytics" element={<Reports_Analytics/>}/>
-            <Route path="/Alerts_Management" element={<Alerts_Management/>}/>
-            <Route path="/Evacuation_Centers" element={<Evacuation_Centers/>}/>
-            <Route path="/Audit_Logs" element={<Audit_Logs/>}/>
-            <Route path="/Support" element={<Support/>}/>
-          </Route>
+          <Route path="/Dashboard" element={<Dashboard/>}/>
+          <Route path="/Map_Monitoring" element={<Map_Monitoring/>}/>
+          <Route path="/Reports_Management" element={<Reports_Management/>}/>
+          <Route path="/Reports_Analytics" element={<Reports_Analytics/>}/>
+          <Route path="/Alerts_Management" element={<Alerts_Management/>}/>
+          <Route path="/Evacuation_Centers" element={<Evacuation_Centers/>}/>
+          <Route path="/Audit_Logs" element={<Audit_Logs/>}/>
+          <Route path="/Support" element={<Support/>}/>
         </Route>
         <Route path="*" element={<Navigate to="/Login" replace />}/>
       </Routes>

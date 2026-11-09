@@ -42,9 +42,8 @@ const operationalNavItems = [
   [usersIcon, 'User Management', '/User_Management'],
   [clipboard, 'Audit Logs', '/Audit_Logs'],
 ]
-const userNavItem = [usersIcon, 'User Management', '/User_Management']
 const emptyUsers = []
-const emptyAccess = { canManage: false, canBootstrapSuperAdmin: false, visibleRoles: [] }
+const emptyAccess = { canView: false, canManage: false, visibleRoles: [] }
 const roleLabels = {
   SUPER_ADMIN: 'Super Admin',
   LGU_ADMIN: 'LGU Admin',
@@ -80,7 +79,7 @@ function makeUserRow(account) {
     role,
     account.role === 'BARANGAY_OFFICIAL' ? formatBarangay(account.barangayId) : 'Municipal',
     disabled ? 'Inactive' : 'Active',
-    displayTimestamp(account.lastActiveAt || account.lastLoginAt),
+    displayTimestamp(account.lastActiveAt),
     account.id,
     account.displayId || '',
   ]
@@ -96,9 +95,7 @@ export default function User_Management() {
   const navigate = useNavigate()
   const sessionUser = getSessionUser()
   const isSuperAdmin = sessionUser?.role === 'SUPER_ADMIN'
-  const loadAccounts = useCallback((path, options) => (
-    isSuperAdmin ? apiRequest(path, options) : Promise.resolve(emptyUsers)
-  ), [isSuperAdmin])
+  const loadAccounts = useCallback((path, options) => apiRequest(path, options), [])
   const accessResource = useDatabaseResource('users/access', emptyAccess)
   const usersResource = useDatabaseResource(databasePaths.users, emptyUsers, loadAccounts)
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
@@ -112,9 +109,9 @@ export default function User_Management() {
   const [notice, setNotice] = useState('')
   const access = accessResource.data || emptyAccess
   const canManage = isSuperAdmin && access.canManage === true
-  const canBootstrap = !isSuperAdmin && access.canBootstrapSuperAdmin === true
-  const canCreate = canManage || canBootstrap
-  const navItems = isSuperAdmin ? [userNavItem] : operationalNavItems
+  const canView = access.canView === true
+  const canCreate = canManage
+  const navItems = operationalNavItems
   const rawAccounts = Array.isArray(usersResource.data) ? usersResource.data : emptyUsers
 
   const staffAccounts = useMemo(
@@ -151,7 +148,6 @@ export default function User_Management() {
   }
   const submitNewUser = async values => {
     const role = String(values.role || '')
-    if (canBootstrap && role !== 'SUPER_ADMIN') throw new Error('The first account must be a Super Admin.')
     if (role === 'BARANGAY_OFFICIAL' && !values.location) throw new Error('Choose the official’s barangay.')
     await usersResource.request('', {
       method: 'POST',
@@ -199,8 +195,8 @@ export default function User_Management() {
     await refresh()
   }
   const exportRows = () => downloadCsv('ligtas-staff-accounts.csv', [
-    ['User ID', 'Name', 'Email', 'Role', 'Barangay', 'Status', 'Last active'],
-    ...filteredRows.map(row => [row[7] || row[6], ...row.slice(0, 6)]),
+    ['Display ID', 'Name', 'Email', 'Role', 'Barangay', 'Status', 'Last active', 'Last login'],
+    ...filteredRows.map(row => [row[7] || row[6], ...row.slice(0, 6), timestamp(row.source?.lastLoginAt)]),
   ])
   const changeSort = key => setSort(current => ({
     key,
@@ -212,11 +208,11 @@ export default function User_Management() {
     <div className="user-management-page">
       <aside className="rm-sidebar">
         <div>
-          <NavLink className="rm-brand" to={isSuperAdmin ? '/User_Management' : '/Dashboard'} aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></NavLink>
+          <NavLink className="rm-brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></NavLink>
           <nav className="rm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav>
         </div>
         <div className="rm-sidebar-footer">
-          {!isSuperAdmin && <NavLink to="/Support"><img src={help} alt="" /><span>Support</span></NavLink>}
+          <NavLink to="/Support"><img src={help} alt="" /><span>Support</span></NavLink>
           <NavLink to="/Settings"><img src={settingsIcon} alt="" /><span>Settings</span></NavLink>
           <button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" /><span>Logout</span></button>
         </div>
@@ -225,7 +221,7 @@ export default function User_Management() {
       <header className="rm-header">
         <GlobalSearch className="rm-global-search" />
         <div className="rm-header-actions">
-          {!isSuperAdmin && <button type="button" className={'rm-emergency emergency-toggle' + (isEmergencyActive ? ' is-active' : '')} onClick={() => setIsEmergencyActive(current => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>}
+          <button type="button" className={'rm-emergency emergency-toggle' + (isEmergencyActive ? ' is-active' : '')} onClick={() => setIsEmergencyActive(current => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
           <Notification><button type="button" className="rm-notification" aria-label="Open notifications"><img src={bell} alt="" /></button></Notification>
           <Profile_Overlay onLogout={() => navigate('/Login')}><img src={userIcon} alt="" className="rm-avatar" /><span className="rm-user"><b>Account</b><small>{isSuperAdmin ? 'Super Admin' : 'LGU Admin'}</small></span></Profile_Overlay>
         </div>
@@ -233,8 +229,8 @@ export default function User_Management() {
 
       <main className="um-main">
         <section className="um-heading">
-          <div><h1>User Management</h1><p>Manage staff accounts and system access. Resident accounts remain in the resident app and are not shown here.</p></div>
-          {canCreate && <button type="button" className="um-add" onClick={() => setShowAdd(true)}><span>＋</span>{canBootstrap ? 'Create Super Admin' : 'Add Staff Account'}</button>}
+          <div><h1>User Management</h1><p>{canManage ? 'Manage staff accounts and system access.' : 'View and filter staff accounts. Only Super Admin can change account details.'}</p></div>
+          {canCreate && <button type="button" className="um-add" onClick={() => setShowAdd(true)}><span>＋</span>Add Staff Account</button>}
         </section>
 
         {isSuperAdmin && <section className="um-role-guide" aria-label="Account role responsibilities">
@@ -248,19 +244,13 @@ export default function User_Management() {
         {accessResource.loading && <div className="um-state">Checking account permissions…</div>}
         {!accessResource.loading && accessResource.error && <div className="um-state um-state-error" role="alert">{accessResource.error.message || 'Unable to check account permissions.'}</div>}
 
-        {!accessResource.loading && !accessResource.error && !canManage && !canBootstrap && <section className="um-access-card">
+        {!accessResource.loading && !accessResource.error && !canView && <section className="um-access-card">
           <ShieldNoticeIcon />
-          <div><h2>Super Admin access required</h2><p>Only the Super Admin can view, create, update, or remove staff accounts. Resident profiles remain in the mobile system and are not shown here.</p></div>
+          <div><h2>Staff account access required</h2><p>Only Super Admin and LGU Admin accounts can view the staff directory.</p></div>
         </section>}
 
-        {!accessResource.loading && !accessResource.error && canBootstrap && <section className="um-access-card um-bootstrap-card">
-          <ShieldNoticeIcon />
-          <div><h2>Set up the first Super Admin</h2><p>No active Super Admin is registered yet. Create the initial Super Admin account to manage staff accounts and system access. Residents are not affected.</p></div>
-          <button type="button" className="um-add" onClick={() => setShowAdd(true)}>Create Super Admin</button>
-        </section>}
-
-        {canManage && <section className="um-directory">
-          <div className="um-directory-top"><p><ShieldNoticeIcon className="um-directory-shield" />Staff account directory <span>Residents are managed in the mobile app and do not appear here.</span></p><div><RefreshButton label="Refresh accounts" loading={accessResource.loading || usersResource.loading} onClick={refresh} /><button type="button" onClick={exportRows} disabled={!filteredRows.length}>Export CSV</button></div></div>
+        {canView && <section className="um-directory">
+          <div className="um-directory-top"><p><ShieldNoticeIcon className="um-directory-shield" />Staff account directory {canManage ? null : <span>Read-only access</span>}</p><div><RefreshButton label="Refresh accounts" loading={accessResource.loading || usersResource.loading} onClick={refresh} /><button type="button" onClick={exportRows} disabled={!filteredRows.length}>Export CSV</button></div></div>
           {usersResource.error && <p className="data-error" role="alert">{usersResource.error.message || 'Unable to load staff accounts.'}</p>}
           <div className="um-controls">
             <label><SearchIcon /><input type="search" value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} placeholder="Search by name, email, barangay, or account ID…" /></label>
@@ -269,7 +259,7 @@ export default function User_Management() {
           </div>
           <div className="um-scroll"><table><thead><tr>
             {[['Name', 0], ['Email', 1], ['Role', 2], ['Barangay', 3], ['Status', 4], ['Last Active', 5]].map(([title, key]) => <th key={title}><button type="button" onClick={() => changeSort(key)}>{title}{sortLabel(key)}</button></th>)}
-            <th>Actions</th>
+            <th>Last Login</th><th>Actions</th>
           </tr></thead><tbody>
             {pageRows.map(row => {
               const person = formatUserDetail(row)
@@ -281,10 +271,11 @@ export default function User_Management() {
                 <td data-no-translate>{person.location}</td>
                 <td><em className={'status ' + person.status.toLowerCase()}>{person.status}</em></td>
                 <td data-no-translate>{person.lastActive}</td>
+                <td data-no-translate>{person.lastLogin}</td>
                 <td><div className="um-actions">
                   <button type="button" aria-label={'View ' + person.name} title="View account" onClick={() => setDetail({ mode: 'view', person })}><EyeIcon /></button>
-                  <button type="button" className="edit" aria-label={'Edit ' + person.name} title="Edit account" onClick={() => setDetail({ mode: 'edit', person })}><EditIcon /></button>
-                  <button type="button" className="delete" aria-label={'Delete ' + person.name} title="Delete account" onClick={() => setDetail({ mode: 'delete', person })}><TrashIcon /></button>
+                  {canManage && <button type="button" className="edit" aria-label={'Edit ' + person.name} title="Edit account" onClick={() => setDetail({ mode: 'edit', person })}><EditIcon /></button>}
+                  {canManage && <button type="button" className="delete" aria-label={'Delete ' + person.name} title="Delete account" onClick={() => setDetail({ mode: 'delete', person })}><TrashIcon /></button>}
                 </div></td>
               </tr>
             })}
@@ -294,7 +285,7 @@ export default function User_Management() {
         </section>}
       </main>
 
-      {showAdd && <Add_User onClose={() => setShowAdd(false)} onSubmit={submitNewUser} allowedRoles={canBootstrap ? ['SUPER_ADMIN'] : ['SUPER_ADMIN', 'LGU_ADMIN', 'BARANGAY_OFFICIAL']} />}
+      {showAdd && <Add_User onClose={() => setShowAdd(false)} onSubmit={submitNewUser} allowedRoles={['SUPER_ADMIN', 'LGU_ADMIN', 'BARANGAY_OFFICIAL']} />}
       {detail && <UserDetail_Window
         key={detail.person.id + detail.mode}
         mode={detail.mode}

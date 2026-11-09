@@ -40,7 +40,7 @@ const Login = () => {
             if (!session?.accessToken && !session?.token) throw new Error('The server did not return a valid session.');
             setAccessToken(session?.accessToken || session?.token);
             setSessionUser(session?.user || null);
-            navigate(session?.user?.role === 'SUPER_ADMIN' ? '/User_Management' : '/Dashboard');
+            navigate('/Dashboard');
         } catch (error) {
             setFormError(error.message || 'Unable to sign in. Please try again.');
         } finally { setSubmitting(false); }

@@ -18,7 +18,7 @@ const ItemIcon = ({ type }) => {
 const CheckIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 3.2 3.2L14 9.4M12 12l3.2 3.2L21 9.4" /></svg>
 const CloseIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17" /></svg>
 
-export default function Notification_Window({ onClose, inbox }) {
+export default function Notification_Window({ onClose, inbox, onNotificationClick }) {
   const [activeTab, setActiveTab] = useState('all')
   const { notifications, unreadCount, loading, error, saving, refresh, markRead, markAllRead } = inbox
   const displayedNotifications = useMemo(() => filterNotifications(notifications, activeTab), [activeTab, notifications])
@@ -50,7 +50,7 @@ export default function Notification_Window({ onClose, inbox }) {
         {tabs.map(([value, label]) => <button key={value} type="button" className={activeTab === value ? 'active' : ''} onClick={() => setActiveTab(value)}>{label}</button>)}
       </nav>
       <div className="notification-window__list"><RefreshButton label="Refresh notifications" loading={loading} onClick={refresh} />{error && <p role="alert" className="data-error">{error}</p>}
-        {displayedNotifications.map(notification => <button type="button" className={notification.unread ? 'unread' : ''} key={notification.id} disabled={saving || !notification.unread} onClick={() => markRead(notification.id)}>
+        {displayedNotifications.map(notification => <button type="button" className={notification.unread ? 'unread' : ''} key={notification.id} disabled={saving} onClick={() => onNotificationClick ? onNotificationClick(notification) : markRead(notification.id)}>
           <ItemIcon type={notification.type} />
           <span className="notification-window__message"><b>{notification.title}</b><p>{notification.description}</p><small>{notification.time}</small></span>
           {notification.unread && <i aria-label="Unread" />}
