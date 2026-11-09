@@ -1,0 +1,11 @@
+.data-update-status { display:flex; flex-wrap:wrap; align-items:center; gap:5px 14px; color:#64748b; font-family:Lexend,Arial,sans-serif; font-size:11px; font-weight:400; line-height:1.7; }
+.data-update-location { color:#52647a; }
+.data-update-connection { display:inline-flex; flex-wrap:wrap; align-items:center; gap:0 5px; border-radius:4px; }
+.data-update-connection > i { flex:0 0 6px; width:6px; height:6px; margin-right:1px; border-radius:50%; background:#2c9b60; }
+.data-update-connection.is-live { color:#52647a; }
+.data-update-connection:focus-visible { outline:2px solid #3574c9; outline-offset:3px; }
+.ra-page.ra-analytics-page .ra-main > .data-update-status { margin:0 0 16px; }
+.dashboard .dashboard-update .data-update-status { justify-content:flex-end; }
+.dashboard .db-map-toolbar .data-update-status { margin-left:auto; }
+.mm-shell .mm-sync-row .data-update-status { padding:10px 0; }
+@media(max-width:640px) { .dashboard .dashboard-update .data-update-status { justify-content:flex-start; } .dashboard .db-map-toolbar .data-update-status { margin-left:0; } }

@@ -27,11 +27,11 @@ import { useDatabaseResource } from '../data/useDatabaseResource.js'
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 
 const faqs = [
-  ['Who approves or rejects resident reports?', 'The assigned Barangay Official approves or rejects reports from their barangay. The LGU Admin can mark verified reports as Resolved after coordinating with the BO through any communication channel.'],
-  ['How do reports become resident alerts?', 'Barangay Official approval sends the report to Reports Management; it does not create a resident hazard alert. The LGU Admin reviews reports and local conditions, then manually creates and publishes an alert in Alerts Management when needed. Published alerts appear in the mobile alert feed, and push notifications are sent to eligible registered devices when backend push delivery is enabled.'],
-  ['How do I view and export reports?', 'Use Reports Management to search, filter and view reports. Export CSV downloads the matching records. Print / Save PDF opens the browser print dialog.'],
-  ['How do I manage evacuation centers?', 'Use Evacuation Centers to view saved locations, capacity, occupancy and available facilities. LGU administrators can register and update centers.'],
-  ['Why is a location missing from the map?', 'A saved report or center needs valid coordinates. Records without coordinates remain in the location list instead of being placed at an invented location.'],
+  ['Who approves or rejects resident reports?', 'The assigned Barangay Official approves or rejects reports. The LGU Admin records resolution after coordinating with the official.'],
+  ['How do reports become resident alerts?', 'Report approval does not publish an alert. The LGU Admin reviews conditions and publishes alerts in Alerts Management. Alerts appear in the mobile feed; eligible devices receive push notifications when enabled.'],
+  ['How do I view and export reports?', 'In Reports Management, use Export CSV for matching records or Print / Save PDF for a printable copy.'],
+  ['How do I manage evacuation centers?', 'View locations, capacity, occupancy, and facilities in Evacuation Centers. LGU administrators can register and update centers.'],
+  ['Why is a location missing from the map?', 'Map markers require valid coordinates. Records without coordinates remain in the list.'],
 ]
 const quickLinks = [['manual', 'Reports Management', 'View reports and record final resolution', '/Reports_Management'], ['status', 'Dashboard', 'View current monitoring data', '/Dashboard'], ['help', 'Settings', 'Review your account settings', '/Settings']]
 const supportPlaceholders = { hotlines: [] }
@@ -80,11 +80,11 @@ const Support = () => {
       </header>
 
       <main className='support-main'>
-        <section className='support-page-heading'><h1>Support Center</h1><p>Get help and support for LigTAS Emergency Management System</p></section>
+        <section className='support-page-heading'><h1>Support Center</h1><p>Find help, emergency contacts, and quick links.</p></section>
 
         {loading && <p role='status'>Loading emergency contacts…</p>}
         {error && <p role='alert'>Unable to load emergency contacts. <button type='button' onClick={refresh}>Retry</button></p>}
-        {!loading && !error && !contactOptions.length && <p>No emergency contacts have been configured by the LGU.</p>}
+        {!loading && !error && !contactOptions.length && <p>No emergency contacts configured.</p>}
         <section className='support-contact-grid' aria-label='Support contact options'>
           {contactOptions.map(([icon, tone, title, primary, description, href]) => <article className='support-contact-card' key={title}>
             <span className={`support-contact-icon ${tone}`}><SupportIcon name={icon} /></span><h2>{title}</h2>{href ? <a href={href}>{primary}</a> : <strong>{primary}</strong>}<p>{description}</p>
@@ -100,7 +100,7 @@ const Support = () => {
           <aside className='support-side-panels'>
             <section className='support-panel support-hours-panel'>
               <header className='support-section-heading'><span className='support-heading-icon'><SupportIcon name='clock' /></span><h2>Contact Availability</h2></header>
-              <p>Availability and response times depend on the listed agency. Support schedules have not been configured.</p>
+              <p>Hours and response times vary by agency. No support schedule is recorded.</p>
             </section>
             <section className='support-panel support-links-panel'>
               <header className='support-section-heading'><h2>Quick Links</h2></header>
@@ -110,7 +110,7 @@ const Support = () => {
         </section>
 
         <section className='support-immediate' aria-label='Emergency assistance'>
-          <h2>Need Assistance?</h2><p>Use the saved emergency contacts listed above, or coordinate directly with your Barangay Official or LGU.</p>
+          <h2>Need Assistance?</h2><p>Use the listed emergency contacts or contact your Barangay Official or LGU.</p>
         </section>
       </main>
     </div>

@@ -173,3 +173,17 @@
   border-radius: 50%;
   object-fit: cover;
 }
+/* Compact profile dropdown with readable, consistent account details. */
+.profile-overlay .profile-overlay__panel { border-color:#dbe5f0; border-radius:12px; box-shadow:0 8px 24px #183c651f; }
+.profile-overlay .profile-overlay__details { padding:18px; }
+.profile-overlay .profile-overlay__identity { gap:11px; align-items:center; }
+.profile-overlay .profile-overlay__identity > img { flex:0 0 40px; width:40px; height:40px; border-color:#dbe5f0; }
+.profile-overlay .profile-overlay__identity > span { min-width:0; gap:4px; }
+.profile-overlay .profile-overlay__identity b { color:#26384d; font-size:14px; font-weight:500; line-height:1.5; overflow-wrap:anywhere; }
+.profile-overlay .profile-overlay__identity small { color:#64748b; font-size:11px; line-height:1.5; }
+.profile-overlay .profile-overlay__contact-list { gap:11px; margin-top:16px; }
+.profile-overlay .profile-overlay__contact-list p { gap:9px; color:#52647a; font-size:12px; line-height:1.6; }
+.profile-overlay .profile-overlay__contact-list p > span { min-width:0; overflow-wrap:anywhere; }
+.profile-overlay .profile-overlay__contact-list .profile-overlay__icon { margin-top:3px; color:#71849a; }
+.profile-overlay .profile-overlay__actions { padding:10px 13px; border-color:#e9eff6; }
+.profile-overlay .profile-overlay__actions button { min-height:36px; padding:8px; color:#2055a1; font-size:12px; font-weight:500; }

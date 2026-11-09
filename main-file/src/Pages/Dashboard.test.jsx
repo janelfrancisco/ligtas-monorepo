@@ -66,3 +66,9 @@ test('road unavailable state remains intact after System Monitoring is removed',
 test('removed cards and their audit request are absent while existing road records remain',()=>{
  const now='2026-11-08T02:00:00Z';useMonitoringResource.mockReturnValue(resource({syncedAt:now,reports:[{id:'road-a',type:'road',status:'Verified',roadStatus:'Not Passable',roadName:'Saved road',updatedAt:now}],roadConditions:[],reportsAuthoritative:true}));useDatabaseResource.mockImplementation(()=>resource({}));useDatabaseResource.mockClear();render(<Dashboard/>);expect(screen.getByText('Saved road')).toBeInTheDocument();expect(screen.queryByText('Flood Report Overview')).not.toBeInTheDocument();expect(screen.queryByText('Recent System Activities')).not.toBeInTheDocument();expect(screen.queryByText('System Monitoring')).not.toBeInTheDocument();expect(useDatabaseResource.mock.calls.some(([path])=>path==='audit-logs')).toBe(false);
 });
+
+test('dashboard map count omits zero missing coordinates and keeps a collapsible legend',()=>{
+ useDatabaseResource.mockImplementation(()=>resource({}));useMonitoringResource.mockReturnValue(resource({syncedAt:'2026-11-10T00:00:00Z',reportsAuthoritative:true,reports:[{id:'saved',type:'flood',status:'Verified',waterLevel:'Knee deep',latitude:14.8187,longitude:120.9054}],evacuationCenters:[]}));
+ const {rerender}=render(<Dashboard/>);expect(screen.getByText('1 Mapped Locations')).toBeInTheDocument();expect(screen.queryByText(/without coordinates/)).not.toBeInTheDocument();expect(screen.getByText('Map legend').closest('details')).toBeInTheDocument();
+ useMonitoringResource.mockReturnValue(resource({syncedAt:'2026-11-10T00:00:00Z',reportsAuthoritative:true,reports:[{id:'no-position',type:'flood',status:'Pending'}],evacuationCenters:[]}));rerender(<Dashboard/>);expect(screen.getByText('0 Mapped Locations')).toBeInTheDocument();expect(screen.getByText('1 without coordinates')).toBeInTheDocument();
+});

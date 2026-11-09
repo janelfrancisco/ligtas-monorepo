@@ -122,7 +122,6 @@ const Register_Centers = ({ onClose, onSubmit }) => {
         <header className="register-centers-heading">
           <div>
             <h2 id="register-center-title">Register New Evacuation Center</h2>
-            <p>Fill in the center details to add it to the system.</p>
           </div>
           <button type="button" className="register-centers-close" onClick={onClose} aria-label="Close register new center form">×</button>
         </header>
@@ -136,7 +135,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
             <select id="center-barangay" value={values.barangayId} onChange={event => updateValue('barangayId', event.target.value)} aria-invalid={Boolean(errors.barangayId)}><option value="">Select barangay</option>{barangayOptions.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select>
             {errors.barangayId&&<p className="register-centers-error">{errors.barangayId}</p>}
           </div>
-          <fieldset className="register-centers-map-section"><legend>Center map location</legend><p>Click the building location inside Balagtas, then drag the pin to adjust. Areas outside the blue boundary are hidden.</p>
+          <fieldset className="register-centers-map-section"><legend>Center map location</legend><p>Select the building inside Balagtas. Drag the pin to adjust.</p>
             <CenterLocationPicker latitude={values.latitude} longitude={values.longitude} onChange={point=>{setValues(current=>({...current,latitude:String(point.latitude),longitude:String(point.longitude)}));setErrors(current=>({...current,coordinates:undefined}));}}/>
             <div className="register-centers-row">{['latitude','longitude'].map(field=><div className="register-centers-group" key={field}><label htmlFor={'center-'+field}>{field==='latitude'?'LATITUDE':'LONGITUDE'}</label><input id={'center-'+field} type="number" step="any" value={values[field]} onChange={event=>updateValue(field,event.target.value)} aria-invalid={Boolean(errors.coordinates)}/></div>)}</div>
             {errors.coordinates&&<p role="alert" className="register-centers-error">{errors.coordinates}</p>}

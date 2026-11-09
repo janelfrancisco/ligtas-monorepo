@@ -1,4 +1,7 @@
+import { reportStatusLabel } from '../data/reportTablePresentation';
+import ReporterRoleBadge from '../Components/ReporterRoleBadge';
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import '../Components/Reports_Window.css'
 import { getVehicleSafety, isEscapeKey, splitReportMetric, toTitleCase } from '../Functions/Reports_Window.js'
 
@@ -18,9 +21,57 @@ const WindowIcon = ({ name }) => {
   return <svg viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg>
 }
 
+function ReportPhotoViewer({ attachment, index, onClose }) {
+  const [zoom, setZoom] = useState(1)
+  const [failed, setFailed] = useState(false)
+  const root = useRef(null)
+  const close = useRef(null)
+  useEffect(() => {
+    const previous = document.activeElement
+    close.current?.focus()
+    const handleKey = event => {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); onClose() }
+      if (event.key === 'Tab') {
+        const buttons = [...root.current.querySelectorAll('button:not(:disabled)')]
+        const first = buttons[0], last = buttons[buttons.length - 1]
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+      }
+    }
+    window.addEventListener('keydown', handleKey, true)
+    return () => { window.removeEventListener('keydown', handleKey, true); previous?.focus() }
+  }, [onClose])
+  return createPortal(<div className="report-photo-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
+    <section className="report-photo-viewer" ref={root} role="dialog" aria-modal="true" aria-label={'Report photo ' + (index + 1)}>
+      <header><h2>Attached photo {index + 1}</h2><button ref={close} type="button" aria-label="Close photo viewer" onClick={onClose}><WindowIcon name="close" /></button></header>
+      <div className="report-photo-toolbar" role="group" aria-label="Photo zoom controls">
+        <button type="button" aria-label="Zoom out" disabled={failed || zoom <= 1} onClick={() => setZoom(value => Math.max(1, value - .5))}>−</button>
+        <output aria-live="polite" aria-label="Photo zoom">{Math.round(zoom * 100)}%</output>
+        <button type="button" aria-label="Zoom in" disabled={failed || zoom >= 4} onClick={() => setZoom(value => Math.min(4, value + .5))}>+</button>
+        <button type="button" disabled={failed} onClick={() => setZoom(1)}>Fit image</button>
+        <span>Zoom in, then scroll to explore.</span>
+      </div>
+      <div className="report-photo-stage" tabIndex="0" aria-label="Zoomed photo; scroll to explore">{failed ? <p role="status">This photo could not be loaded.</p> : <div className="report-photo-canvas" style={{width:zoom * 100 + '%', height:zoom * 100 + '%'}}><img src={attachment.url} alt={'Report attachment ' + (index + 1)} onError={() => setFailed(true)} /></div>}</div>
+    </section>
+  </div>, document.body)
+}
+
 const attachmentSlots = []
 
 export default function Reports_Window({ report, onClose, onApprove, onDeny, onResolve }) {
+  const [photoIndex, setPhotoIndex] = useState(null)
+  const [failedPhotos, setFailedPhotos] = useState({})
+  const photoButtonRefs = useRef([])
+  const returnPhotoFocus = useRef(null)
+  const closePhoto = useRef(null)
+  closePhoto.current = () => { returnPhotoFocus.current = photoIndex; setPhotoIndex(null) }
+  const dismissPhoto = useRef(() => closePhoto.current?.()).current
+  useEffect(() => {
+    if (photoIndex === null && returnPhotoFocus.current !== null) {
+      photoButtonRefs.current[returnPhotoFocus.current]?.focus()
+      returnPhotoFocus.current = null
+    }
+  }, [photoIndex])
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const closeButtonRef = useRef(null)
@@ -53,7 +104,7 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
   const resolve = () => perform(onResolve)
   return (
     <div className="reports-window-backdrop">
-      <section className="reports-window" role="dialog" aria-modal="true" aria-labelledby="reports-window-title">
+      <section className="reports-window" inert={photoIndex !== null ? true : undefined} role="dialog" aria-modal={photoIndex === null ? "true" : undefined} aria-labelledby="reports-window-title">
         <header className="reports-window__header">
           <div className="reports-window__heading"><i><WindowIcon name="report" /></i><span><small>REPORT DETAILS</small><h2 id="reports-window-title" data-no-translate>{report.displayId || report.id}</h2></span></div>
           <div className="reports-window__header-actions"><b className={`reports-window__level ${report.level}`}>{toTitleCase(report.level)}</b><button ref={closeButtonRef} type="button" onClick={onClose} disabled={saving} aria-label="Close report details"><WindowIcon name="close" /></button></div>
@@ -62,12 +113,13 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
         <main className="reports-window__body">{error && <p role="alert" className="data-error">{error}</p>}
           <section className="reports-window__attachments" aria-label="Attached photos">
             <h3>ATTACHED PHOTOS <span>({attachments.length})</span></h3>
-            <div>{attachments.map((attachment, index) => <div className="reports-window__attachment" key={attachment.id || attachment.url || index} aria-label={`Photo attachment ${index + 1}`}>{attachment.url ? <img src={attachment.url} alt={`Report attachment ${index + 1}`} /> : <WindowIcon name="image" />}</div>)}</div>
+            <div>{attachments.map((attachment, index) => attachment.url && !failedPhotos[index] ? <button ref={node => { photoButtonRefs.current[index] = node }} type="button" className="reports-window__attachment" key={attachment.id || attachment.url || index} aria-label={'Enlarge report photo ' + (index + 1)} onClick={() => setPhotoIndex(index)}><img src={attachment.url} alt={'Report attachment ' + (index + 1)} onError={() => setFailedPhotos(current => ({...current, [index]:true}))} /><span>View photo</span></button> : <div className="reports-window__attachment reports-window__photo-missing" key={attachment.id || index}><WindowIcon name="image" /><span>{attachment.url ? 'Photo unavailable' : 'No photo available'}</span></div>)}</div>
+            {!attachments.length && <p className="reports-window__no-photos">No photos attached to this report.</p>}
           </section>
 
           <section className="reports-window__details" aria-label="Report information">
             <article><i className="blue"><WindowIcon name="report" /></i><span><small>DISPLAY ID</small><b data-no-translate>{report.displayId || report.id}</b></span></article>
-            <article><i className="purple"><WindowIcon name="user" /></i><span><small>SUBMITTED BY</small><b data-no-translate>{report.name}</b></span></article>
+            <article><i className="purple"><WindowIcon name="user" /></i><span><small>SUBMITTED BY</small><span className="reporter-name-with-role"><b data-no-translate>{report.name}</b><ReporterRoleBadge role={report.reporterRole} /></span></span></article>
             <article><i className="rose"><WindowIcon name="pin" /></i><span><small>LOCATION</small><b data-no-translate>{report.location}</b></span></article>
             <article><i className="amber"><WindowIcon name="calendar" /></i><span><small>DATE &amp; TIME</small><b data-no-translate>{report.time}</b></span></article>
             <article><i className="cyan"><WindowIcon name="drop" /></i><span><small>{metric.label}</small><b data-no-translate>{metric.value}</b></span></article>
@@ -76,13 +128,13 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
           <section className="reports-window__description"><h3>DESCRIPTION</h3><p data-no-translate>{report.summary}</p></section>
 
           <section className="reports-window__summary-cards">
-            <article><small>STATUS</small><b className={`reports-window__status ${report.status}`}>{toTitleCase(report.status)}</b></article>
+            <article><small>STATUS</small><b className={`reports-window__status ${report.status}`}>{reportStatusLabel(report.status)}</b></article>
             <article><small>VEHICLE SAFETY</small><b className={vehicleSafety.tone}><WindowIcon name="warning" />{vehicleSafety.label}</b><span>{vehicleSafety.detail}</span></article>
           </section>
         </main>
 
-        <footer className="reports-window__footer">{report.readOnly && <p>Read-only history. Manage this record in Alerts Management.</p>}
-          {!report.readOnly && <p>Approval and rejection are handled by the assigned Barangay Official. The LGU Admin records final resolution.</p>}
+        <footer className="reports-window__footer">{report.readOnly && <p>Read-only. Manage alerts in Alerts Management.</p>}
+          {!report.readOnly && <p>The assigned Barangay Official approves or rejects reports. The LGU Admin records resolution.</p>}
           {canReview && <>
           {onDeny && <button type="button" className="reports-window__deny" disabled={saving || ['denied','resolved'].includes(report.status)} onClick={deny}><WindowIcon name="deny" />Deny Report</button>}
           {report.status === 'approved' && onResolve
@@ -91,6 +143,7 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
           </>}
         </footer>
       </section>
+      {photoIndex !== null && <ReportPhotoViewer attachment={attachments[photoIndex]} index={photoIndex} onClose={dismissPhoto} />}
     </div>
   )
 }

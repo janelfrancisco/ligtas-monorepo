@@ -54,7 +54,7 @@ const Login = () => {
         setResetError('');
         try {
             await optionalDatabaseRequest(databasePaths.auth.passwordReset, { method: 'POST', body: { email: identifier.trim() } });
-            setResetMessage('If an account matches that email, Firebase will send a password reset link. Check your inbox and spam folder.');
+            setResetMessage('If this email matches an account, a reset link will be sent. Check your inbox and spam folder.');
         } catch (error) {
             setResetError(error.message || 'Unable to send a password reset link. Please try again.');
         } finally { setResetSubmitting(false); }
@@ -75,8 +75,7 @@ const Login = () => {
                     <div className="overlay">
                         <h2>Stay Alert. Stay Safe with LigTAS</h2>
                         <p>
-                            Stay proactive, stay connected, and let's face every challenge
-                            with the assurance that we are prepared, protected, and united.
+                            Flood monitoring and emergency coordination for Balagtas.
                         </p>
                     </div>
                 </div>
@@ -84,14 +83,14 @@ const Login = () => {
                     <h2>LigTAS LGU Control</h2>
                     <p className="subtext">BALAGTAS, BULACAN</p>
                     <form onSubmit={signIn}>
-                       <label htmlFor="identifier">OFFICIAL IDENTIFIER</label>
+                       <label htmlFor="identifier">EMAIL ADDRESS</label>
                        <div className="input-group">
                             <img src={id_badge} alt="ID Badge Icon" className="input-icon" />
                             <input type="email" id="identifier" value={identifier} onChange={(event) => setIdentifier(event.target.value)}
                             name="identifier" autoComplete="username" 
                             placeholder="Enter your email" required />
                        </div>
-                          <label htmlFor="password">SECURE KEY</label>
+                          <label htmlFor="password">PASSWORD</label>
                           <div className="input-group"><img src={lock} alt="Lock" className="input-icon" />
                           <input type={getPasswordInputType(passwordVisible)} id="password" 
                           name="password" autoComplete="current-password" 
@@ -108,7 +107,7 @@ const Login = () => {
                         {formError && <p role="alert">{formError}</p>}
                     </form>
                     {forgotPasswordOpen && <section className="forgot-password-panel" aria-label="Reset your password">
-                        <p>Enter your official email and we’ll send a reset link if it matches an account.</p>
+                        <p>Enter your account email to request a reset link.</p>
                         <form onSubmit={sendPasswordReset}>
                             <label htmlFor="reset-email">EMAIL ADDRESS</label>
                             <input type="email" id="reset-email" value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder="name@example.com" autoComplete="email" required />
@@ -119,7 +118,7 @@ const Login = () => {
                         {resetMessage && <p className="forgot-success" role="status">{resetMessage}</p>}
                     </section>}
                     <p className="request-access">
-                        New Official? <button type="button" className="request-access-trigger" onClick={() => setRequestAccessOpen(true)}>Request Control Access</button>
+                        New Official? <button type="button" className="request-access-trigger" onClick={() => setRequestAccessOpen(true)}>Request Access</button>
                     </p>
                 </div>
             </div>

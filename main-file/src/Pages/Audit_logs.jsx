@@ -76,7 +76,7 @@ export default function Audit_Logs() {
   const [page, setPage] = useState(1)
   const categoryFromTargetType = { report: 'Report', alert: 'Alert', user: 'User', accessRequest: 'User', evacuationCenter: 'Evacuation' }
 const formatActionLabel = (action) => String(action || '').split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
-const roleFromBackendLog = { SUPER_ADMIN: 'Super Admin', LGU_ADMIN: 'Admin', BARANGAY_OFFICIAL: 'Responder', RESIDENT: 'Resident' }
+const roleFromBackendLog = { SUPER_ADMIN: 'Super Admin', LGU_ADMIN: 'Admin', BARANGAY_OFFICIAL: 'Barangay Official', RESIDENT: 'Resident' }
 const transformLog = (item) => {
   if (Array.isArray(item)) return item
   return [
@@ -120,7 +120,7 @@ const logs = (Array.isArray(logsBackendData) ? logsBackendData : placeholderLogs
     </header>
     <main className='al-main'>
     <section className='al-heading'>
-      <div><h1>Audit Logs</h1><p>Latest 200 recorded actions. Search and export apply to the loaded records.</p></div>
+      <div><h1>Audit Logs</h1><p>Review recorded account and system activities.</p></div>
       <button type='button' className='al-export' onClick={exportCsv}><Glyph type='download' />Export CSV</button>
     </section>
     <section className='al-summary'>
@@ -138,14 +138,14 @@ const logs = (Array.isArray(logsBackendData) ? logsBackendData : placeholderLogs
           <option>All Categories</option><option>Alert</option><option>Report</option><option>Evacuation</option><option>User</option><option>Map</option><option>System</option>
         </select>
         <select value={role} onChange={event => { setRole(event.target.value); setPage(1) }}>
-          <option>All Roles</option><option>Super Admin</option><option>Admin</option><option>Responder</option><option>Resident</option>
+          <option>All Roles</option><option>Super Admin</option><option>Admin</option><option>Barangay Official</option><option>Resident</option>
         </select>
       </div>
       <div className='al-scroll'><table>
         <thead><tr><th>Timestamp</th>{[[1,'User'],[3,'Category'],[4,'Action'],[5,'Details']].map(([column,label]) => <th key={label} aria-sort={sort.column === column ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button className="sort-button" onClick={() => sortBy(column)}>{label} {sort.column === column ? (sort.direction === 'asc' ? '↑' : '↓') : '↕'}</button></th>)}</tr></thead>
         <tbody>{pageLogs.map(([time, name, userRole, type, action, details, , identity], index) => <tr key={(identity?.actorId || name) + time + action + index}>
           <td><span className='al-date'>{String(time).split(',')[0]}</span><span className='al-time'>{String(time).split(',').slice(1).join(',').trim()}</span></td>
-          <td><div className='al-person'><b>{name}</b><small>{identity?.actorEmail || identity?.actorId || 'Account ID not recorded'}</small><em className={userRole.toLowerCase()}><Glyph type='person' />{userRole}</em></div></td>
+          <td><div className='al-person'><b>{name}</b><small>{identity?.actorEmail || identity?.actorId || 'Account ID not recorded'}</small><em className={userRole === 'Barangay Official' ? 'responder' : userRole.toLowerCase()}><Glyph type='person' />{userRole}</em></div></td>
           <td><span className={'al-category-chip ' + type.toLowerCase()}><Glyph type={type} />{type}</span></td>
           <td className='al-action-cell'>{action}</td><td><AuditDetails value={details} /></td>
         </tr>)}</tbody>

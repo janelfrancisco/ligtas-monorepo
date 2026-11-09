@@ -15,6 +15,7 @@ export function useDatabaseResource(path, placeholder, load = apiRequest) {
   const [data, setData] = useState(initialValue);
   const [loading, setLoading] = useState(isDatabaseConfigured);
   const [error, setError] = useState(null);
+  const [lastSuccessfulAt, setLastSuccessfulAt] = useState(null);
   const controllerRef = useRef(null);
 
   const refresh = useCallback(async ({ background = false } = {}) => {
@@ -30,7 +31,10 @@ export function useDatabaseResource(path, placeholder, load = apiRequest) {
     if (!background) setLoading(true);
     try {
       const nextData = await load(path, { signal: controller.signal });
-      if (!controller.signal.aborted && nextData !== null && nextData !== undefined) setData(nextData);
+      if (!controller.signal.aborted && nextData !== null && nextData !== undefined) {
+        setData(nextData);
+        setLastSuccessfulAt(Date.now());
+      }
       if (!controller.signal.aborted) setError(null);
       return nextData;
     } catch (requestError) {
@@ -75,5 +79,5 @@ export function useDatabaseResource(path, placeholder, load = apiRequest) {
     }
   }, [path]);
 
-  return { data, setData, loading, error, usingPlaceholders: !isDatabaseConfigured, refresh, request };
+  return { data, setData, loading, error, lastSuccessfulAt, autoRefreshEnabled: isDatabaseConfigured && liveResources.has(path.split('/')[0]), usingPlaceholders: !isDatabaseConfigured, refresh, request };
 }

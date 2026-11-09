@@ -32,6 +32,7 @@ beforeEach(() => {
 
 test('LGU Admin can filter and view the staff directory without mutation controls', () => {
   render(<User_Management />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Barangay Officials (BO)' }));
   expect(screen.getByText('Read-only access')).toBeTruthy();
   expect(screen.getByText('USR0001')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'View Barangay Staff' })).toBeTruthy();
@@ -45,6 +46,7 @@ test('LGU Admin can filter and view the staff directory without mutation control
 test('Super Admin can see the staff account management controls', () => {
   mockSession.user = { id: 'super-1', role: 'SUPER_ADMIN', name: 'Super Admin' };
   render(<User_Management />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Barangay Officials (BO)' }));
   expect(screen.getByRole('button', { name: /Add Staff Account/ })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Edit Barangay Staff' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Delete Barangay Staff' })).toBeTruthy();
@@ -57,7 +59,74 @@ test('Super Admin can see the staff account management controls', () => {
 test('Super Admin delete confirmation uses the selected user ID', async () => {
   mockSession.user = { id: 'super-1', role: 'SUPER_ADMIN', name: 'Super Admin' };
   render(<User_Management />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Barangay Officials (BO)' }));
   fireEvent.click(screen.getByRole('button', { name: 'Delete Barangay Staff' }));
   fireEvent.click(screen.getByRole('button', { name: 'Yes, Delete' }));
   await waitFor(() => expect(mockUserRequest).toHaveBeenCalledWith('/staff-1', { method: 'DELETE' }));
+});
+
+const useAccounts = (accounts, permissions = {}) => mockUseDatabaseResource.mockImplementation(path => path === 'users/access'
+  ? { data: { canView: true, canManage: mockSession.user.role === 'SUPER_ADMIN', ...permissions }, loading: false, error: null, refresh: jest.fn() }
+  : { data: accounts, loading: false, error: null, refresh: jest.fn(), request: mockUserRequest });
+const resident = (id, overrides = {}) => ({ id, name: 'Resident ' + id, email: id + '@example.invalid', role: 'RESIDENT', barangayId: 'barangay_longos', phone: 'Recorded contact', disabled: false, ...overrides });
+
+test('role tabs separate records and residents retain the requested fields and read-only details', () => {
+  mockSession.user.role = 'SUPER_ADMIN';
+  useAccounts([{id:'lgu',name:'LGU personnel',role:'LGU_ADMIN'}, {id:'bo',name:'BO personnel',role:'BARANGAY_OFFICIAL'}, resident('one')]);
+  render(<User_Management />);
+  expect(screen.getByRole('table', {name:'LGU Admins accounts'})).toBeInTheDocument();
+  expect(screen.queryByText('BO personnel')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', {name:'Residents'}));
+  expect(screen.getByRole('table', {name:'Residents accounts'})).toBeInTheDocument();
+  expect(screen.getByRole('columnheader', {name:'Contact Number'})).toBeInTheDocument();
+  expect(screen.getByRole('columnheader', {name:/Account Status/})).toBeInTheDocument();
+  expect(screen.getByText('Recorded contact')).toBeInTheDocument();
+  expect(screen.queryByRole('button', {name:'Edit Resident one'})).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', {name:'Delete Resident one'})).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', {name:'View Resident one'}));
+  expect(screen.getByRole('dialog')).toHaveTextContent('Read-only');
+  expect(mockUserRequest).not.toHaveBeenCalled();
+});
+
+test('each tab retains its own search, status and pagination', () => {
+  useAccounts([resident('inactive', {disabled:true}), ...Array.from({length:12}, (_,i)=>resident('active-' + String(i).padStart(2,'0'))), {id:'bo',name:'BO personnel',role:'BARANGAY_OFFICIAL'}]);
+  render(<User_Management />);
+  fireEvent.click(screen.getByRole('tab', {name:'Residents'}));
+  fireEvent.change(screen.getByRole('combobox', {name:'Filter by status'}), {target:{value:'Active'}});
+  fireEvent.click(screen.getByRole('button', {name:'Next',exact:true}));
+  expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', {name:'Barangay Officials (BO)'}));
+  expect(screen.getByRole('combobox', {name:'Filter by status'})).toHaveValue('All Status');
+  fireEvent.change(screen.getByRole('searchbox', {name:'Search accounts'}), {target:{value:'BO personnel'}});
+  fireEvent.click(screen.getByRole('tab', {name:'Residents'}));
+  expect(screen.getByRole('searchbox', {name:'Search accounts'})).toHaveValue('');
+  expect(screen.getByRole('combobox', {name:'Filter by status'})).toHaveValue('Active');
+  expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();
+  fireEvent.change(screen.getByRole('searchbox', {name:'Search accounts'}), {target:{value:'Recorded contact'}});
+  expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', {name:'Barangay Officials (BO)'}));
+  expect(screen.getByRole('searchbox', {name:'Search accounts'})).toHaveValue('BO personnel');
+});
+
+test('barangay filtering and unavailable resident data do not fabricate accounts', () => {
+  useAccounts([resident('longos'), resident('wawa', {barangayId:'barangay_wawa'})]);
+  render(<User_Management />);
+  fireEvent.click(screen.getByRole('tab', {name:'Residents'}));
+  fireEvent.change(screen.getByRole('combobox', {name:'Filter by barangay'}), {target:{value:'Barangay Wawa'}});
+  expect(screen.getByText('Resident wawa')).toBeInTheDocument();
+  expect(screen.queryByText('Resident longos')).not.toBeInTheDocument();
+});
+
+test('staff-only response gives a resident unavailable state with no mutation controls', () => {
+  render(<User_Management />);
+  fireEvent.click(screen.getByRole('tab', {name:'Residents'}));
+  expect(screen.getByText(/Resident records are unavailable/)).toBeInTheDocument();
+  expect(screen.getByRole('table', {name:'Residents accounts'})).toBeInTheDocument();
+  expect(screen.getByRole('button', {name:'Export CSV'})).toBeDisabled();
+});
+
+test('permission denial still hides all account tables and tab controls', () => {
+  useAccounts([resident('one')], {canView:false});render(<User_Management />);
+  expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });

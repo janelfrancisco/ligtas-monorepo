@@ -256,7 +256,7 @@ const Settings = () => {
       </header>
 
       <main className='settings-main'>
-        <section className='settings-page-heading'><h1>Settings</h1><p>Manage your system preferences and configurations</p></section>
+        <section className='settings-page-heading'><h1>Settings</h1><p>Manage your profile, security, and preferences.</p></section>
         {message && <div className={`settings-feedback${messageType === 'error' ? ' is-error' : ''}`} role={messageType === 'error' ? 'alert' : 'status'}>{message}</div>}
         {emergencyModeError && <div className='settings-feedback is-error' role='alert'><span>Unable to load emergency mode status. {emergencyModeError.message || ''}</span><button type='button' onClick={refreshEmergencyMode}>Retry status</button></div>}
         {preferencesError && <div className='settings-feedback is-error' role='alert'><span>{preferencesError.message || 'Unable to load saved preferences.'}</span><button type='button' onClick={refreshPreferences}>Retry preferences</button></div>}
@@ -269,7 +269,7 @@ const Settings = () => {
                 {profileError && <p className='settings-wide' role='alert'><span>Unable to load your account profile. {profileError.message || 'Check your connection and retry.'}</span> <button type='button' className='settings-outline-button' onClick={refreshProfile}>Retry profile</button></p>}
                 <label>Full Name<input value={profile.name} onChange={updateProfile('name')} placeholder={profileLoading ? 'Loading profile…' : 'Your name'} /></label>
                 <label>Role<input value={profile.role.replaceAll('_', ' ')} readOnly /></label>
-                <label className='settings-wide'>Email Address<input type='email' aria-label='Email Address' value={profile.email} readOnly aria-describedby='settings-email-help' placeholder='Your email address' /><small id='settings-email-help'>Use the verified email change below to update this address.</small></label>
+                <label className='settings-wide'>Email Address<input type='email' aria-label='Email Address' value={profile.email} readOnly aria-describedby='settings-email-help' placeholder='Your email address' /><small id='settings-email-help'>Use Change Email Address below.</small></label>
                 <label className='settings-wide'>Phone Number<input type='tel' value={profile.phone} onChange={updateProfile('phone')} placeholder='Add a phone number' /></label>
                 <label>Barangay<select value={profile.barangayId} onChange={event => setProfile(current => ({ ...current, barangayId: event.target.value }))} required={profile.role === 'BARANGAY_OFFICIAL'} disabled={profile.role === 'BARANGAY_OFFICIAL'}><option value=''>No barangay assignment</option>{barangayOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                 <div className='settings-profile-picture'><img src={profile.photoURL || user} alt={profile.name ? `${profile.name} profile` : 'Profile'} /><input ref={photoInput} type='file' accept='image/*' onChange={choosePhoto} /><button type='button' className='settings-outline-button' onClick={() => photoInput.current?.click()}>Change profile picture</button></div>
@@ -279,7 +279,7 @@ const Settings = () => {
 
             <section className='settings-card settings-email-card'>
               <header className='settings-card-heading'><SettingIcon name='mail' /><h2>Change Email Address</h2></header>
-              <p className='settings-account-note'>Firebase sends a verification link to the new address. The saved account email remains unchanged until the link is confirmed.</p>
+              <p className='settings-account-note'>Verify the link sent to your new address to complete the email change.</p>
               <form className='settings-form-grid' onSubmit={requestEmailChange}>
                 <label className='settings-wide'>New Email Address<input type='email' autoComplete='email' value={emailChange.newEmail} onChange={event => setEmailChange(current => ({ ...current, newEmail: event.target.value }))} required /></label>
                 <label className='settings-wide'>Current Password<input type='password' autoComplete='current-password' value={emailChange.currentPassword} onChange={event => setEmailChange(current => ({ ...current, currentPassword: event.target.value }))} required /></label>
@@ -295,14 +295,14 @@ const Settings = () => {
                 <label>New Password<input type='password' value={password.next} onChange={updatePassword('next')} placeholder='Enter new password' /></label>
                 <label>Confirm Password<input type='password' value={password.confirm} onChange={updatePassword('confirm')} placeholder='Confirm new password' /></label>
               </div>
-              <div className='settings-password-note'><SettingIcon name='info' /><span><b>Password Requirements</b><small>At least 12 characters. Your current password is verified before the change is saved.</small></span></div>
+              <div className='settings-password-note'><SettingIcon name='info' /><span><b>Password Requirements</b><small>At least 12 characters. Current password required.</small></span></div>
               <div className='settings-card-action'><button type='button' className='settings-primary-button' onClick={updatePasswordHandler}>Update Password</button></div>
             </section>
 
             <section className='settings-card settings-notifications-card'>
               <header className='settings-card-heading'><SettingIcon name='bell' /><h2>Notification Preferences</h2></header>
               <div className='settings-preference-list'>
-                <div><span><b>Email Notifications</b><small>Email delivery is unavailable until a provider is configured.</small></span><Toggle checked={notifications.email} onChange={() => toggleNotification('email')} label='Toggle email notifications' /></div>
+                <div><span><b>Email Notifications</b><small>Email notifications are not configured.</small></span><Toggle checked={notifications.email} onChange={() => toggleNotification('email')} label='Toggle email notifications' /></div>
                 <div><span><b>Push Notifications</b><small>Receive browser notifications</small></span><Toggle checked={notifications.push} onChange={() => toggleNotification('push')} label='Toggle push notifications' /></div>
                 <div><span><b>Critical Alerts</b><small>Emergency flood warnings</small></span><Toggle checked={notifications.critical} onChange={() => toggleNotification('critical')} label='Toggle critical alerts' /></div>
                 <div><span><b>Report Updates</b><small>New and updated flood reports</small></span><Toggle checked={notifications.reports} onChange={() => toggleNotification('reports')} label='Toggle report updates' /></div>
@@ -313,7 +313,7 @@ const Settings = () => {
           <aside className='settings-secondary-column'>
             <section className='settings-card settings-appearance-card'>
               <header className='settings-card-heading'><SettingIcon name='globe' /><h2>Appearance</h2></header>
-              <div className='settings-option-row'><span><b>Dark Mode</b><small>Toggle dark theme</small></span><Toggle checked={theme} onChange={toggleTheme} label='Toggle dark mode' /></div>
+              <div className='settings-option-row'><span><b>Dark Mode</b><small>Use a dark background</small></span><Toggle checked={theme} onChange={toggleTheme} label='Toggle dark mode' /></div>
               <label className='settings-select-label'>Language<select value={language} onChange={updateLanguage}><option>English</option><option>Filipino</option></select></label>
               <label className='settings-select-label'>Timezone<select value={timezone} onChange={updateTimezone}><option>Asia/Manila (GMT+8)</option><option>UTC (GMT+0)</option></select></label>
             </section>
@@ -323,17 +323,17 @@ const Settings = () => {
               <div className='settings-backup-date'><span>Automatic backup schedule</span><b>Not configured</b></div>
               <div className='settings-backup-date'><span>Last partial export</span><b>{displaySystemTime(backupStatus?.lastBackupAt, 'No partial export recorded')}</b></div>
               {backupStatusError && <p role='alert'>{backupStatusError} <button type='button' className='settings-outline-button' onClick={refreshBackupStatus}>Retry backup status</button></p>}
-              <p className='settings-backup-note'>Exports up to 500 records from each supported collection. Device registrations and subcollections are omitted; restore is not supported.</p>
+              <p className='settings-backup-note'>Partial export: up to 500 records per category. Device registrations and nested records are excluded. Restore is unavailable.</p>
               <button type='button' className='settings-outline-button' onClick={downloadBackup}>Download Partial Backup</button>
             </section>}
 
             {isSuperAdmin && <section className='settings-card settings-system-card'>
-              <header className='settings-card-heading'><SettingIcon name='shield' /><h2>System Info</h2></header>
+              <header className='settings-card-heading'><SettingIcon name='shield' /><h2>System Status</h2></header>
               <div className='settings-system-list'><span>Version<b>LigTAS {systemStatus?.version || 'Unavailable'}</b></span><span>Last Updated<b>{displaySystemTime(systemStatus?.lastUpdated)}</b></span></div>
               {systemStatusError && <p role='alert'>{systemStatusError}</p>}
-              <p><b>API: </b>{displaySystemValue(systemStatus?.api)}</p>
+              <p><b>Service: </b>{displaySystemValue(systemStatus?.api)}</p>
               <p><b>Database: </b>{displaySystemValue(systemStatus?.database)}</p>
-              <p><b>Notification workers: </b>{displaySystemValue(systemStatus?.notifications)}</p>
+              <p><b>Notifications: </b>{displaySystemValue(systemStatus?.notifications)}</p>
               <button type='button' className='settings-outline-button' onClick={refreshSystemStatus}>Refresh system status</button>
             </section>}
           </aside>

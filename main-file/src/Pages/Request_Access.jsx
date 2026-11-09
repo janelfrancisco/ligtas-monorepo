@@ -52,7 +52,6 @@ const Request_Access = ({ onClose, onSubmit }) => {
 
         <header className="request-access-heading">
           <h2 id="request-access-title">Request Control Access</h2>
-          <p>Fill in your details to request system access.</p>
         </header>
 
         <form className="request-access-form" onSubmit={async (event) => { event.preventDefault(); await onSubmit?.(Object.fromEntries(new FormData(event.currentTarget))); onClose(); }}>
@@ -116,7 +115,7 @@ const Request_Access = ({ onClose, onSubmit }) => {
           <label htmlFor="request-reason">REASON FOR ACCESS</label>
           <div className="request-access-input-wrap request-access-textarea-wrap">
             <FieldIcon type="document" />
-            <textarea id="request-reason" name="reason" placeholder="Briefly explain why you need access to the LigTAS control system..." required />
+            <textarea id="request-reason" name="reason" placeholder="Reason for access" required />
           </div>
 
           <button className="request-access-submit" type="submit">Submit Request</button>

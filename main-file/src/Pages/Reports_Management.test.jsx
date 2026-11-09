@@ -42,7 +42,7 @@ test('an open report reflects later mobile review changes', () => {
  fireEvent.click(screen.getByRole('button', { name: 'View report' }));
  expect(within(screen.getByRole('dialog')).getByText('Pending')).toBeInTheDocument();
  status = 'Verified'; rerender(<Reports />);
- expect(within(screen.getByRole('dialog')).getByText('Approved')).toBeInTheDocument();
+ expect(within(screen.getByRole('dialog')).getByText('Verified')).toBeInTheDocument();
  expect(within(screen.getByRole('dialog')).queryByText('Pending')).not.toBeInTheDocument();
 });
 test('LGU can resolve approved reports without approving or rejecting them',async()=>{
@@ -75,4 +75,21 @@ test('summary distinguishes initial loading and unavailable data from genuine ze
  reportState={...reportState,loading:false,error:new Error('Offline')};rerender(<Reports/>);expect(cards().getAllByText('\u2014')).toHaveLength(4);
  reportState={...reportState,error:null};rerender(<Reports/>);expect(cards().getAllByText('0')).toHaveLength(4);
  reportState={...reportState,error:new Error('Refresh failed')};rerender(<Reports/>);expect(cards().getAllByText('0')).toHaveLength(4);expect(screen.getByText(/Showing the last successfully loaded totals/)).toBeInTheDocument();
+});
+
+test('reporter roles appear consistently in the table and details, without labeling unknown reporters',()=>{
+ useDatabaseResource.mockImplementation(path=>({data:path==='reports'?[{id:'official',type:'flood',reporterName:'Recorded official',createdByRole:'BARANGAY_OFFICIAL'},{id:'resident',type:'flood',reporterName:'Recorded resident',createdByRole:'RESIDENT'},{id:'unknown',type:'flood',reporterName:'Unknown role',submittedByOfficial:false}]:[],request:save,refresh,loading:false,error:null}));
+ render(<Reports/>);const table=within(screen.getByRole('region',{name:'Report table'})).getByRole('table');expect(within(table).getByText('Barangay Official')).toBeInTheDocument();expect(within(table).getByText('Resident')).toBeInTheDocument();
+ const unknown=within(table).getByText('Unknown role').closest('tr');expect(unknown.querySelector('.reporter-role-badge')).toBeNull();
+ const official=within(table).getByText('Recorded official').closest('tr');fireEvent.click(within(official).getByRole('button',{name:'View report'}));expect(within(screen.getByRole('dialog')).getByText('Barangay Official')).toBeInTheDocument();expect(within(screen.getByRole('dialog')).getByText('Recorded official')).toBeInTheDocument();expect(save).not.toHaveBeenCalled();
+});
+
+test('reporter filtering composes with search, sorting, status and pagination without changing totals',()=>{
+ const reports=[...Array.from({length:12},(_,i)=>({id:'resident-'+String(i).padStart(2,'0'),type:'flood',reporterName:'Resident '+String(i).padStart(2,'0'),createdByRole:'RESIDENT',status:i===0?'Pending':'Verified'})),{id:'official',type:'flood',reporterName:'Official',createdByRole:'BARANGAY_OFFICIAL',status:'Verified'},{id:'unknown',type:'flood',reporterName:'Unrecorded role',status:'Pending'}];
+ useDatabaseResource.mockImplementation(path=>({data:path==='reports'?reports:[],request:save,refresh,loading:false,error:null}));render(<Reports/>);
+ const filter=screen.getByRole('combobox',{name:'Reporter Type'});expect(within(filter).getAllByRole('option').map(el=>el.textContent)).toEqual(['All Reports','Barangay Officials','Residents']);
+ fireEvent.change(filter,{target:{value:'RESIDENT'}});expect(screen.getAllByRole('button',{name:'View report'})).toHaveLength(10);fireEvent.click(screen.getByRole('button',{name:'Next',exact:true}));expect(screen.getAllByRole('button',{name:'View report'})).toHaveLength(2);
+ fireEvent.change(filter,{target:{value:'BARANGAY_OFFICIAL'}});expect(screen.getByText('Page 1 of 1')).toBeInTheDocument();expect(screen.getAllByRole('button',{name:'View report'})).toHaveLength(1);
+ fireEvent.change(filter,{target:{value:'RESIDENT'}});fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'approved'}});fireEvent.change(screen.getByPlaceholderText('Search by name, location, or report ID...'),{target:{value:'Resident 01'}});expect(screen.getAllByRole('button',{name:'View report'})).toHaveLength(1);fireEvent.click(screen.getByRole('button',{name:/Reporter/}));expect(within(screen.getByRole('region',{name:'Report table'})).getByText('Resident 01')).toBeInTheDocument();
+ const summary=screen.getByRole('region',{name:'Flood report summary'});expect(within(summary).getByText('14')).toBeInTheDocument();expect(save).not.toHaveBeenCalled();
 });

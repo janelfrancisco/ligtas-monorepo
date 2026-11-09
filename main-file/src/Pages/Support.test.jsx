@@ -14,7 +14,7 @@ test('support renders the real hotline API shape rather than requiring missing U
   render(<Support/>);
   expect(screen.getByRole('heading',{name:'Support Center'})).toBeInTheDocument();
   expect(screen.getByRole('link',{name:'(044) 123-4567'})).toHaveAttribute('href','tel:0441234567');
-  expect(screen.getByText(/LGU Admin can mark verified reports as Resolved/)).toBeInTheDocument();
+  expect(screen.getByText(/LGU Admin records resolution after coordinating with the official/)).toBeInTheDocument();
   expect(screen.queryByText('support@ligtas.gov.ph')).not.toBeInTheDocument();
 });
 

@@ -109,7 +109,7 @@ const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OF
           <div className="add-user-group">
             <label htmlFor="add-user-password">INITIAL PASSWORD</label>
             <div className="add-user-field"><input id="add-user-password" name="password" type="password" placeholder="At least 12 characters" autoComplete="new-password" minLength={12} required /></div>
-            <small className="add-user-help">Share this securely with the account holder and ask them to change it after signing in.</small>
+            <small className="add-user-help">Share securely. Ask the account holder to change it after signing in.</small>
           </div>
 
           <div className="add-user-row">

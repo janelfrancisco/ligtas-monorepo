@@ -47,6 +47,17 @@ const filipino = {
   'Active': 'Aktibo', 'Inactive': 'Hindi Aktibo', 'Super Admin': 'Super Admin', 'LGU Admin': 'LGU Admin', 'Barangay Official': 'Opisyal ng Barangay',
 };
 
+// Shorter UI labels retain the existing Filipino language preference.
+Object.assign(filipino, {
+  'Edit Profile': 'I-edit ang Profile',
+  'System Status': 'Katayuan ng System',
+  'Use a dark background': 'Gumamit ng madilim na background',
+  'Account ID': 'ID ng Account',
+  'Account reference': 'Sanggunian ng account',
+  'Display ID': 'Display ID',
+  'Read-only. Resident accounts are managed in the mobile app.': 'Para sa pagtingin lamang. Pinamamahalaan ang mga resident account sa mobile app.',
+});
+
 export function translateStaticText(text, language) {
   if (language !== 'Filipino' || typeof text !== 'string') return text;
   const leading = text.match(/^\s*/)?.[0] || '';

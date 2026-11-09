@@ -78,7 +78,7 @@ const Reports_Analytics = () => {
   const barangays = view?.barangays || []
   const roads = view?.roads || []
   const verification = view?.verification || []
-  const period = view?.periodLabel || 'Waiting for backend'
+  const period = resource.data?.period?.month ? view?.periodLabel : ''
   const exportEnabled = Boolean(view) && !resource.loading && !resource.error
   return <div className='ra-page ra-analytics-page' style={{ backgroundColor: '#DBEAFE' }}>
     <aside className='ra-sidebar'>
@@ -102,10 +102,11 @@ const Reports_Analytics = () => {
     </header>
     <main className='ra-main'>
       <section className='ra-titlebar'>
-        <div><h1>Reports &amp; Analytics</h1><p>{view?.scopeLabel || 'Balagtas, Bulacan'} — {period}</p></div>
+        <div><h1>Reports &amp; Analytics</h1><p>Explore report trends and evacuation statistics.</p></div>
         <div className='ra-title-actions'><button type='button' className='ra-csv' disabled={!exportEnabled} onClick={() => downloadCsv('ligtas-analytics.csv', view.csvRows)}><Download />Export CSV</button><button type='button' className='ra-pdf' disabled={!exportEnabled} onClick={() => window.print()}><Download />Export PDF</button></div>
       </section>
-      <p className='data-status' role={resource.error ? 'alert' : 'status'}>{resource.error ? `${resource.error.message}${view ? ' Showing the last successfully loaded records.' : ''}` : resource.loading ? 'Loading report analytics…' : view ? `Updated ${view.retrievedLabel} (Manila). Data refreshes every 15 seconds.` : 'Waiting for backend records.'}</p>
+
+      {resource.error && <p className="data-error" role="alert">{resource.error.message}{view ? ' Showing the last successfully loaded records.' : ''}</p>}
       <section className='ra-metrics' aria-label='Summary metrics'>
         {metrics.map(([icon, label, value, note, color]) => <article className='ra-metric-card' key={label}><span className={`ra-metric-icon ${color}`}><MetricIcon name={icon} /></span><p>{label}</p><h2>{value}</h2><small className={label === 'Total Flood Reports' ? 'ra-positive' : ''}>{note}</small></article>)}
       </section>
@@ -119,17 +120,17 @@ const Reports_Analytics = () => {
           <div className='ra-status-legend'>{(view?.statusLegend || []).map(item => <div key={item.key}><span className={item.key} style={{ background: item.color }} />{item.label}<b>{item.count}</b><small>{item.percentage}</small></div>)}</div>
         </article></section>
       <section className='ra-ranking-grid' aria-label='Location analytics'><article className='ra-panel ra-barangay-panel'>
-          <header className='ra-panel-heading'><div><h2><Pin />Most Reported Barangays</h2><p>Total report submissions per barangay, {period}</p></div></header>
+          <header className='ra-panel-heading'><div><h2><Pin />Most Reported Barangays</h2><p>Report submissions by barangay{period ? ', ' + period : ''}</p></div></header>
           <div className='ra-barangay-list'>{barangays.map(([name, count], index) => <div className='ra-rank-row' key={`${name}-${index}`}><span className={index === 0 ? 'active' : ''}>{index + 1}</span><b>{name}</b><i><em style={{ width: `${getPercentage(count, view?.barangayMaximum || 1)}%` }} /></i><strong>{count}</strong></div>)}</div>
           <footer className='ra-rank-footer'><span>Total: <b>{view?.total ?? '—'} reports</b> across {barangays.length} saved barangay groups</span><b>{view?.barangayLeader || ''}</b></footer>
         </article><article className='ra-panel ra-roads-panel'>
-          <header className='ra-panel-heading'><div><h2><Alert />Most Affected Roads</h2><p>Road reports by saved road or location, {period}</p></div></header>
+          <header className='ra-panel-heading'><div><h2><Alert />Most Affected Roads</h2><p>Reports by road or location{period ? ', ' + period : ''}</p></div></header>
           <div className='ra-road-list'>{roads.map(([name, barangay, count], index) => <div className='ra-road-row' key={`${name}-${index}`}><span>{index + 1}</span><div><b>{name}</b><small>{barangay}</small><i><em style={{ width: `${getPercentage(count, view?.roadMaximum || 1)}%` }} /></i></div><strong>{count}</strong></div>)}</div>
           {!roads.length && <p className='ra-analytics-empty'>No named road reports loaded.</p>}
         </article></section>
       <section className='ra-evacuation-grid' aria-label='Evacuation analytics'><EvacueesByBarangay data={view?.evacuation} /><CenterUtilization data={view?.evacuation} /></section>
       <section className='ra-performance-grid' aria-label='Performance analytics'><article className='ra-panel ra-verify-panel'>
-          <header className='ra-panel-heading'><div><h2><span className='ra-purple'><MetricIcon name='stopwatch' /></span>Average Verification Time</h2><p>Time from submission to admin review decision, by severity</p></div></header>
+          <header className='ra-panel-heading'><div><h2><span className='ra-purple'><MetricIcon name='stopwatch' /></span>Average Verification Time</h2><p>Submission to review, by severity</p></div></header>
           <div className='ra-time-total'><b>{view?.verificationTotal || '—'}</b><span className='ra-faster'>{view?.verificationNote || ''}</span></div>
           <div className='ra-progress-list'>{verification.map(row => <ProgressRow key={row[0]} row={row} />)}</div>
         </article></section>

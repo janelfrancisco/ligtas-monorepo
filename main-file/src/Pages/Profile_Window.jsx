@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect } from 'react'
 import '../Components/Profile_Window.css'
 import user from '../Components/Assets/user.png'
@@ -47,13 +48,13 @@ export default function Profile_Window({ onClose, profile = {} }) {
     }
   }, [onClose])
 
-  return <div className="profile-window-backdrop" onMouseDown={onClose}>
+  return createPortal(<div className="profile-window-backdrop" onMouseDown={onClose}>
     <aside className="profile-window" role="dialog" aria-modal="true" aria-label={profileDetails.name + ' profile'} onMouseDown={event => event.stopPropagation()}>
       <header className="profile-window__hero">
         <div className="profile-window__eyebrow"><Icon type="shield" />ADMIN PROFILE</div>
         <button type="button" className="profile-window__close" onClick={onClose} aria-label="Close profile"><Icon type="close" /></button>
-        <div className="profile-window__person"><span className="profile-window__avatar"><img src={profileDetails.photoURL || profileDetails.photoUrl || user} alt={profileDetails.name || 'Profile picture'} /><i /></span><div><h2>{profileDetails.name ? <span data-no-translate>{profileDetails.name}</span> : 'Name not set'}</h2><p>{profileDetails.role || 'Role not set'}</p><span><em>{profileDetails.role || 'Role not set'}</em><em className="active"><i />{profileDetails.status || 'Active'}</em></span></div></div>
-        <div className="profile-window__actions"><a href="/Settings">Edit Profile &amp; Security Settings</a></div>
+        <div className="profile-window__person"><span className="profile-window__avatar"><img src={profileDetails.photoURL || profileDetails.photoUrl || user} alt={profileDetails.name || 'Profile picture'} /><i /></span><div><h2>{profileDetails.name ? <span data-no-translate>{profileDetails.name}</span> : 'Name not set'}</h2><span><em>{profileDetails.role || 'Role not set'}</em><em className="active"><i />{profileDetails.status || 'Active'}</em></span></div></div>
+        <div className="profile-window__actions"><a href="/Settings" title="Edit profile and security settings">Edit Profile</a></div>
       </header>
       <main className="profile-window__body">
         <section><h3>CONTACT INFORMATION</h3><div className="profile-window__details"><article><i className="sky"><Icon type="mail" /></i><span><small>EMAIL</small><b>{profileDetails.email ? <span data-no-translate>{profileDetails.email}</span> : display(profileDetails.email)}</b></span></article><article><i className="green"><Icon type="phone" /></i><span><small>PHONE</small><b>{profileDetails.phone ? <span data-no-translate>{profileDetails.phone}</span> : display(profileDetails.phone)}</b></span></article><article><i className="rose"><Icon type="location" /></i><span><small>BARANGAY</small><b>{profileDetails.barangayName || profileDetails.location ? <span data-no-translate>{profileDetails.barangayName || profileDetails.location}</span> : display(profileDetails.role === 'SUPER_ADMIN' ? 'Municipality-wide' : 'No barangay assignment')}</b></span></article></div></section>
@@ -61,5 +62,5 @@ export default function Profile_Window({ onClose, profile = {} }) {
         <section className="profile-window__activity"><h3>RECENT ACTIVITY</h3><div>{activities.length ? activities.map(([type, title, description, time]) => <article key={title}><i className={type}><Icon type={type} /></i><span><b>{title}</b><p>{description}</p></span><time>{time}</time></article>) : <p>No recent account activity is available.</p>}</div></section>
       </main>
     </aside>
-  </div>
+  </div>, document.body)
 }

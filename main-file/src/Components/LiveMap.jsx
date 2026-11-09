@@ -59,7 +59,7 @@ function clusterNearbyRecords(map, records, zoom, selectedId) {
   return groups;
 }
 
-export default function LiveMap({ records, selectedId, onSelect, municipalityOnly = false }) {
+export default function LiveMap({ records, selectedId, onSelect, municipalityOnly = false, fitBoundaryOnResize = false, fitIcon = null }) {
   const container = useRef(null);
   const instance = useRef(null);
   const tileLayer = useRef(null);
@@ -88,10 +88,11 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       markerZoomAnimation: false,
       scrollWheelZoom: true,
       maxZoom: 19,
+      ...(fitBoundaryOnResize ? { zoomSnap: 0.1 } : {}),
       ...(bounds ? { maxBounds: bounds.pad(0.28), maxBoundsViscosity: 0.9 } : {}),
     });
     if (bounds) {
-      map.fitBounds(bounds, { padding: [24, 24], maxZoom: 15, animate: false });
+      map.fitBounds(bounds, { padding: fitBoundaryOnResize ? [18, 18] : [24, 24], maxZoom: 15, animate: false });
       map.setMinZoom(map.getZoom());
       map.setMaxBounds(bounds.pad(0.28));
       framed.current = true;
@@ -127,10 +128,18 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
     tileLayer.current = tiles;
     const tileFailed = () => { if (!disposed) setTileError(true); };
     tiles.on('tileerror', tileFailed);
-    const observer = new ResizeObserver(() => { if (!disposed) map.invalidateSize({ animate: false }); });
+    const observer = new ResizeObserver(() => {
+      if (disposed) return;
+      map.invalidateSize({ animate: false });
+      if (fitBoundaryOnResize && bounds && !selectedIdRef.current) {
+        map.setMinZoom(0);
+        map.fitBounds(bounds, { padding: [18, 18], maxZoom: 15, animate: false });
+        map.setMinZoom(map.getZoom());
+      }
+    });
     observer.observe(container.current);
     return () => { disposed = true; map.off('zoomend', updateViewport); map.off('click', clearSelection); observer.disconnect(); tiles.off('tileerror', tileFailed); map.stop(); map.remove(); instance.current = null; tileLayer.current = null; framed.current = false; previousSelection.current = null; };
-  }, [municipalityOnly]);
+  }, [municipalityOnly, fitBoundaryOnResize]);
   useEffect(() => {
     const map = instance.current;
     if (!map) return undefined;
@@ -264,12 +273,12 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
     onSelectRef.current?.(null);
     previousSelection.current = null;
     map.invalidateSize();
-    if (municipalityBounds.current) map.fitBounds(municipalityBounds.current, { padding: [24, 24], maxZoom: 15, animate: false });
+    if (municipalityBounds.current) map.fitBounds(municipalityBounds.current, { padding: fitBoundaryOnResize ? [18, 18] : [24, 24], maxZoom: 15, animate: false });
     else if (points.length) map.fitBounds(points, { padding: [35, 35], maxZoom: 16 });
     else map.setView([14.8167, 120.9083], 13);
   };
   return <div className="live-map-wrap">
-    <button type="button" className="map-fit map-fit-icon" onClick={fit} aria-label="Fit visible locations" title="Fit visible locations"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5" /></svg></button>
+    <button type="button" className="map-fit map-fit-icon" onClick={fit} aria-label="Fit visible locations" title="Fit visible locations">{fitIcon || <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5M7.5 10.5h6" /></svg>}</button>
     {selectedId && <button type="button" className="map-clear-selection" onClick={() => { instance.current?.closePopup(); onSelectRef.current?.(null); }}>Clear selection</button>}
     <div className="live-map" ref={container} aria-label="Interactive location map" />
     {tileError && <p className="map-message" role="status">Map tiles could not load. Check your internet connection. <button type="button" onClick={() => { setTileError(false); tileLayer.current?.redraw(); }}>Retry map tiles</button></p>}

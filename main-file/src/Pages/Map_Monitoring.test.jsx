@@ -27,3 +27,16 @@ test('refresh and error states remain available',()=>{
 test('cards omit coordinates while place names and raw map records remain intact',()=>{
  const title='Near MacArthur Highway, Balagtas, Bulacan (14.815531, 120.910252)';const report={id:'coordinate-title',type:'flood',status:'Verified',verification:'Verified',location:title,latitude:14.815531,longitude:120.910252};useMonitoringResource.mockReturnValue({data:{...saved,reports:[report],evacuationCenters:[]},loading:false,error:null,refresh:jest.fn()});render(<MapMonitoring/>);expect(screen.getByText('Near MacArthur Highway, Balagtas, Bulacan')).toBeInTheDocument();expect(screen.queryByText(title)).not.toBeInTheDocument();expect(screen.queryByText('14.815531, 120.910252')).not.toBeInTheDocument();expect(report.location).toBe(title);fireEvent.click(screen.getByText('Near MacArthur Highway, Balagtas, Bulacan'));expect(screen.getByLabelText('Map under test').dataset.selected).toBe('flood:coordinate-title');
 });
+
+test('fullscreen reuses the map and panel, keeps filters and selection, and exits with Escape',()=>{
+ const {container}=render(<MapMonitoring/>);const map=screen.getByLabelText('Map under test');const panel=screen.getByRole('complementary',{name:'Location records'});
+ fireEvent.click(screen.getByRole('button',{name:'Enter fullscreen'}));expect(container.querySelector('.mm-shell')).toHaveClass('mm-fullscreen');
+ fireEvent.click(screen.getByRole('button',{name:'Hide locations'}));expect(panel).toHaveAttribute('hidden');expect(screen.getByRole('button',{name:'Show locations'})).toHaveAttribute('aria-expanded','false');
+ fireEvent.click(screen.getByRole('button',{name:'Show locations'}));expect(panel).not.toHaveAttribute('hidden');expect(screen.getByLabelText('Map under test')).toBe(map);
+ fireEvent.click(screen.getByText('Saved flood location'));expect(map.dataset.selected).toBe('flood:f');fireEvent.change(screen.getByLabelText('Search locations'),{target:{value:'flood location'}});expect(map.dataset.records).toBe('flood:f');
+ fireEvent.keyDown(document,{key:'Escape'});expect(container.querySelector('.mm-shell')).not.toHaveClass('mm-fullscreen');expect(screen.getByLabelText('Map under test')).toBe(map);expect(map.dataset.selected).toBe('flood:f');expect(screen.getByLabelText('Search locations')).toHaveValue('flood location');
+});
+
+test('fullscreen toggle restores page scrolling and location records',()=>{
+ const {container}=render(<MapMonitoring/>);const previous=document.body.style.overflow;fireEvent.click(screen.getByRole('button',{name:'Enter fullscreen'}));expect(document.body.style.overflow).toBe('hidden');fireEvent.click(screen.getByRole('button',{name:'Exit fullscreen'}));expect(document.body.style.overflow).toBe(previous);expect(container.querySelector('.mm-shell')).not.toHaveClass('mm-fullscreen');expect(screen.getByRole('complementary',{name:'Location records'})).not.toHaveAttribute('hidden');
+});

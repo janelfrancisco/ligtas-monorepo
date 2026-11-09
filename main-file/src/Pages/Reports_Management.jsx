@@ -1,3 +1,6 @@
+import { reportStatusLabel } from '../data/reportTablePresentation';
+import ReporterRoleBadge from '../Components/ReporterRoleBadge';
+import { recordedReporterRole } from '../data/reporterRole';
 import RefreshButton from '../Components/RefreshButton';
 import ReportTable from '../Components/ReportTable.jsx'
 import { downloadCsv } from '../data/table.js'
@@ -63,7 +66,7 @@ const iconPaths = {
 
 const Icon = ({ name, className = '' }) => <svg className={`rm-icon ${className}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{iconPaths[name]}</svg>
 
-const displayStatus = (status) => status === 'sent' ? 'Sent' : status[0].toUpperCase() + status.slice(1)
+const displayStatus = reportStatusLabel
 
 const ReportVisual = ({ report }) => {
   const [failedImageUrl, setFailedImageUrl] = useState(null)
@@ -83,7 +86,7 @@ const ReportCard = ({ report, onView }) => (
     <ReportVisual report={report} />
     <div className="rm-report-body">
       <h2>{report.displayId || report.id}</h2>
-      <p className="rm-reporter">{report.name}</p>
+      <p className="rm-reporter reporter-name-with-role"><span>{report.name}</span><ReporterRoleBadge role={report.reporterRole} /></p>
       <div className="rm-report-meta">
         <span><Icon name="pin" />{report.location}</span>
         <span><Icon name="clock" />{report.time}</span>
@@ -119,6 +122,7 @@ const reportAttachments = (report) => {
 }
 export const transformReport = (report) => ({
   id: report.id,
+  reporterRole: recordedReporterRole(report),
   displayId: typeof report.displayId === 'string' && report.displayId ? report.displayId : report.id,
   attachments: reportAttachments(report),
   name: report.reporterName || report.reporter || 'Unknown',
@@ -135,6 +139,7 @@ const Reports_Management = () => {
   const [activeTab, setActiveTab] = useState('flood')
   const [searchTerm, setSearchTerm] = useState('')
   const [status, setStatus] = useState('all')
+  const [reporterType, setReporterType] = useState('all')
   const [selectedReport, setSelectedReport] = useState(null)
   const [searchParams] = useSearchParams()
   const incomingSearch = searchParams.get('search') || ''
@@ -176,6 +181,7 @@ const Reports_Management = () => {
     const normalized = incomingSearch.trim().toLowerCase()
     setSearchTerm(incomingSearch)
     setStatus('all')
+    setReporterType('all')
     const matchingGroup = reportGroups.find(group => group.reports.some(report => `${report.displayId || ''} ${report.id} ${report.name} ${report.location} ${report.summary}`.toLowerCase().includes(normalized)))
     if (matchingGroup) setActiveTab(matchingGroup.id)
   }, [incomingSearch, reportGroups])
@@ -193,9 +199,9 @@ const Reports_Management = () => {
     const query = searchTerm.trim().toLowerCase()
     return activeGroup.reports.filter((report) => {
       const searchable = `${report.displayId || ''} ${report.id} ${report.name} ${report.location} ${report.summary}`.toLowerCase()
-      return (!query || searchable.includes(query)) && (status === 'all' || report.status === status)
+      return (!query || searchable.includes(query)) && (status === 'all' || report.status === status) && (reporterType === 'all' || report.reporterRole === reporterType)
     })
-  }, [activeGroup, searchTerm, status])
+  }, [activeGroup, searchTerm, status, reporterType])
 
   return (
     <div className="rm-page">
@@ -213,7 +219,7 @@ const Reports_Management = () => {
       </header>
 
       <main className="rm-main">
-        <section className="rm-page-heading"><div><h1>Reports Management</h1><p>{activeGroup.description}</p></div><div className="rm-export-actions"><button type="button" className="rm-csv" onClick={() => downloadCsv(activeTab + '-reports.csv', [['Display ID','Reporter','Location','Status','Date posted','Description'], ...visibleReports.map(row => [row.displayId || row.id,row.name,row.location,row.status,row.time,row.summary])])}><Icon name="download" />Export CSV</button><button type="button" className="rm-pdf" onClick={() => window.print()}>Print / Save PDF</button></div></section>
+        <section className="rm-page-heading"><div><h1>Reports Management</h1><p>Review flood and road reports and their validation status.</p></div><div className="rm-export-actions"><button type="button" className="rm-csv" onClick={() => downloadCsv(activeTab + '-reports.csv', [['Display ID','Reporter','Location','Status','Date posted','Description'], ...visibleReports.map(row => [row.displayId || row.id,row.name,row.location,row.status,row.time,row.summary])])}><Icon name="download" />Export CSV</button><button type="button" className="rm-pdf" onClick={() => window.print()}>Print / Save PDF</button></div></section>
         <section className="rm-summary-cards" aria-label="Flood report summary">
           {summaryCards.map(card => <article className={'rm-summary-card rm-summary-' + card.key} key={card.key}>
             <div className="rm-summary-top"><span className="rm-summary-icon"><Icon name={card.icon} /></span><span className="rm-summary-state">{loading ? 'Updating...' : error ? summaryAvailable ? 'Last saved' : 'Unavailable' : summaryAvailable ? 'Recorded' : 'Unavailable'}</span></div>
@@ -222,8 +228,8 @@ const Reports_Management = () => {
         </section>
         {error && <p className="rm-summary-note" role="status">{summaryAvailable ? 'Summary update unavailable. Showing the last successfully loaded totals.' : 'Flood report summary is unavailable.'}</p>}
         {activeResource.error && <p className="data-error" role="alert">{activeResource.error.message}</p>}<div className="data-toolbar"><RefreshButton label="Refresh reports" loading={activeResource.loading} onClick={activeResource.refresh} /><div className="rm-view-toggle" role="group" aria-label="Report view"><button type="button" aria-label="View as list" title="View as list" aria-pressed={view === 'table'} onClick={() => setView('table')}><Icon name="list" /></button><button type="button" aria-label="View as cards" title="View as cards" aria-pressed={view === 'cards'} onClick={() => setView('cards')}><Icon name="cards" /></button></div></div><section className="rm-report-area">
-          <div className="rm-filter-row"><label className="rm-report-search"><img src={search} alt="" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} type="search" placeholder="Search by name, location, or report ID..." /></label><label className="rm-status-select rm-category-select"><span className="sr-only">Report category</span><select aria-label="Report category" value={activeTab} onChange={event => { setActiveTab(event.target.value); setStatus('all'); setSearchTerm(''); setSelectedReport(null) }}>{reportGroups.map(group => <option value={group.id} key={group.id}>{group.label}</option>)}</select></label><label className="rm-status-select"><span className="sr-only">Report status</span><select aria-label="Report status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="denied">Denied</option><option value="resolved">Resolved</option><option value="unknown">Unknown</option></select></label></div>
-          {visibleReports.length ? view === 'table' ? <ReportTable key={activeTab + status + searchTerm} reports={visibleReports} onView={setSelectedReport} /> : <div className="rm-report-grid">{visibleReports.map((report) => <ReportCard report={report} onView={setSelectedReport} key={report.id} />)}</div> : <div className="rm-empty">{activeResource.loading ? 'Loading records…' : activeResource.error ? 'Records could not be loaded. Please retry.' : 'No records match the current search and status filter.'}</div>}
+          <div className="rm-filter-row"><label className="rm-report-search"><img src={search} alt="" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} type="search" placeholder="Search by name, location, or report ID..." /></label><label className="rm-status-select rm-category-select"><span className="sr-only">Report category</span><select aria-label="Report category" value={activeTab} onChange={event => { setActiveTab(event.target.value); setStatus('all'); setReporterType('all'); setSearchTerm(''); setSelectedReport(null) }}>{reportGroups.map(group => <option value={group.id} key={group.id}>{group.label}</option>)}</select></label><label className="rm-status-select"><span className="sr-only">Report status</span><select aria-label="Report status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Verified</option><option value="denied">Rejected</option><option value="resolved">Resolved</option><option value="unknown">Unknown</option></select></label><label className="rm-status-select"><span className="sr-only">Reporter Type</span><select aria-label="Reporter Type" value={reporterType} onChange={event => setReporterType(event.target.value)}><option value="all">All Reports</option><option value="BARANGAY_OFFICIAL">Barangay Officials</option><option value="RESIDENT">Residents</option></select></label></div>
+          {visibleReports.length ? view === 'table' ? <ReportTable key={activeTab + status + searchTerm + reporterType} reports={visibleReports} onView={setSelectedReport} /> : <div className="rm-report-grid">{visibleReports.map((report) => <ReportCard report={report} onView={setSelectedReport} key={report.id} />)}</div> : <div className="rm-empty">{activeResource.loading ? 'Loading records…' : activeResource.error ? 'Records could not be loaded. Please retry.' : 'No records match the current search and status filter.'}</div>}
         </section>
         <section className="rm-print-records"><h2>{activeGroup.label}</h2><p>{visibleReports.length} matching records · Filter: {status} · Search: {searchTerm || 'All'}</p><table><thead><tr><th>Display ID</th><th>Reporter</th><th>Location</th><th>Status</th><th>Date posted</th><th>Description</th></tr></thead><tbody>{visibleReports.map(row => <tr key={row.id}><td>{row.displayId || row.id}</td><td>{row.name}</td><td>{row.location}</td><td>{row.status}</td><td>{row.time}</td><td>{row.summary}</td></tr>)}</tbody></table></section>
       </main>

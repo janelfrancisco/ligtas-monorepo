@@ -8,8 +8,8 @@ jest.mock('./api/client',()=>({databasePaths:{auth:{login:'auth/login'}},optiona
 test('login clears the old session and shows a failed request without leaving the form',async()=>{
  optionalDatabaseRequest.mockRejectedValue(new Error('Invalid credentials'));
  render(<Login />);expect(setAccessToken).toHaveBeenCalledWith(null);
- fireEvent.change(screen.getByLabelText('OFFICIAL IDENTIFIER'),{target:{value:'test@example.com'}});
- fireEvent.change(screen.getByLabelText('SECURE KEY'),{target:{value:'test-password'}});
+ fireEvent.change(screen.getByLabelText('EMAIL ADDRESS'),{target:{value:'test@example.com'}});
+ fireEvent.change(screen.getByLabelText('PASSWORD'),{target:{value:'test-password'}});
  fireEvent.submit(screen.getByRole('button',{name:/LOGIN/}).closest('form'));
  expect(await screen.findByRole('alert')).toHaveTextContent('Invalid credentials');
  expect(screen.getByRole('button',{name:/LOGIN/})).not.toBeDisabled();

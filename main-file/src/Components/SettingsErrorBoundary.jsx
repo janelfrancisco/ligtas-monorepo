@@ -20,7 +20,7 @@ export default class SettingsErrorBoundary extends React.Component {
       <main className="settings-render-error" role="alert">
         <section>
           <h1>Settings could not be displayed</h1>
-          <p>An unexpected rendering error occurred. The error was recorded in the browser console.</p>
+          <p>Unable to display Settings. Try again.</p>
           <button type="button" onClick={this.retry}>Try again</button>
         </section>
       </main>

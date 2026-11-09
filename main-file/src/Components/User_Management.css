@@ -98,3 +98,31 @@
 .um-directory-top>div>button:hover:not(:disabled){border-color:#87afe6;color:#1760e8;background:#f2f7ff}
 .um-directory-top>div>button:disabled{cursor:not-allowed;opacity:.5}
 @media(max-width:640px){.um-directory-top{align-items:flex-start;flex-direction:column;padding:12px}.um-directory-top>p{align-items:flex-start;flex-wrap:wrap}.um-directory-top>p>span{width:100%;margin:0 0 0 27px}.um-directory-top>div{width:100%}.um-directory-top>div>button{flex:1}}
+/* Separate account directories reuse the existing table and controls. */
+.user-management-page .um-account-tabs { display:flex; gap:4px; margin:0 0 14px; padding:5px; border:1px solid #d7e4f2; border-radius:10px; background:#fff; }
+.user-management-page .um-account-tabs button { flex:1; min-height:40px; padding:9px 12px; border:1px solid transparent; border-radius:7px; color:#52647a; background:transparent; font-size:12px; font-weight:500; line-height:1.5; }
+.user-management-page .um-account-tabs button[aria-selected=true] { color:#2055a1; border-color:#bdd3f3; background:#eaf2ff; }
+.user-management-page .um-account-tabs button:hover { background:#f0f6ff; }
+.user-management-page .um-account-tabs button:focus-visible { outline:2px solid #3574c9; outline-offset:1px; }
+.user-management-page .um-controls { display:grid; grid-template-columns:minmax(0,1fr) 160px 125px; }
+.user-management-page .um-controls label { min-width:0; }
+.user-management-page .um-controls select { width:100%; min-width:0; }
+.user-management-page :is(.um-tab-note,.um-resident-note) { margin:0; padding:12px 18px 0; color:#64748b; font-size:11px; line-height:1.7; }
+.user-management-page .um-resident-table { min-width:760px; }
+.user-management-page .um-resident-table th { width:auto; }
+.user-management-page .um-resident-table th:first-child { width:23%; }
+@media(max-width:700px) {
+ .user-management-page .um-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .user-management-page .um-controls > label { grid-column:1/-1; }
+ .user-management-page .um-account-tabs { gap:3px; padding:4px; }
+ .user-management-page .um-account-tabs button { padding:8px 5px; font-size:11px; }
+}
+.user-management-page .um-directory th > button { padding:0; border:0; color:inherit; background:transparent; font:inherit; font-weight:500; text-align:left; line-height:1.6; }
+.user-management-page .um-directory th > button:focus-visible { outline:2px solid #3574c9; outline-offset:3px; }
+.user-management-page .um-pagination > div { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+/* Allow account actions to wrap without clipping on narrow screens. */
+@media(max-width:640px) {
+ .user-management-page .um-heading { flex-wrap:wrap; gap:12px; }
+ .user-management-page .um-heading > div { min-width:0; flex:1 1 220px; }
+ .user-management-page .um-add { width:auto; min-width:0; height:auto; min-height:36px; padding:8px 12px; font-size:11px; line-height:1.5; }
+}

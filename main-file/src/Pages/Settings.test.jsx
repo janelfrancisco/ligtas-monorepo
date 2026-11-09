@@ -92,7 +92,7 @@ test('Super Admin still sees Data and Backup and System Info when status request
   mockOptionalRequest.mockRejectedValue(new Error('Status service unavailable.'));
   render(<Settings />);
   expect(screen.getByRole('heading', { name: 'Data & Backup' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'System Info' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'System Status' })).toBeInTheDocument();
   const alerts = await screen.findAllByRole('alert');
   expect(alerts.length).toBeGreaterThanOrEqual(1);
   expect(alerts.some(alert => alert.textContent.includes('Status service unavailable.'))).toBe(true);

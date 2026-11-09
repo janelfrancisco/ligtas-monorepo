@@ -50,3 +50,14 @@ test('a saved action refreshes other active resources', async () => {
   expect(apiRequest).toHaveBeenCalledTimes(3);
   expect(apiRequest.mock.calls[2][0]).toBe('reports');
 });
+
+test('retrieval time advances only for successful reads, preserving the last success on failure', async () => {
+ jest.setSystemTime(new Date('2026-11-10T00:00:00Z'));
+ const {result}=renderHook(()=>useDatabaseResource('reports',placeholder));await settle();
+ const first=result.current.lastSuccessfulAt;expect(first).toBe(Date.now());expect(result.current.autoRefreshEnabled).toBe(true);
+ apiRequest.mockRejectedValueOnce(new Error('Connection failed'));await act(async()=>{jest.advanceTimersByTime(15000)});
+ expect(result.current.lastSuccessfulAt).toBe(first);expect(result.current.data).toEqual([]);
+ apiRequest.mockResolvedValueOnce([{id:'new'}]);await act(async()=>{jest.advanceTimersByTime(15000)});
+ expect(result.current.lastSuccessfulAt).toBe(first+30000);expect(result.current.error).toBeNull();
+ apiRequest.mockResolvedValueOnce(null);await act(async()=>{jest.advanceTimersByTime(15000)});expect(result.current.lastSuccessfulAt).toBe(first+30000);
+});

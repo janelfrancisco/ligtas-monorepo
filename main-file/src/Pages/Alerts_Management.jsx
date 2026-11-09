@@ -115,15 +115,15 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
     </header>
 
     <main className="alerts-main">
-      <section className="alerts-title"><h1>Alerts Management</h1><p>Create and publish resident alerts after reviewing reports and local conditions</p></section>
+      <section className="alerts-title"><h1>Alerts Management</h1><p>Create and review public safety alerts.</p></section>
       <section className="alerts-layout">
         <div className="alerts-left-column">
           <section className="alert-form-card" aria-label="Resident alert delivery">
             <h2>Resident Alert Delivery</h2>
             {automation.loading ? <p role="status">Checking resident alert delivery…</p> : automation.error ? <p role="alert">{automation.error.message}</p> : <>
               <p><strong>LGU-controlled alerts</strong></p>
-              <p>When a Barangay Official approves a resident report, it appears in Reports Management. Approval does not automatically create a resident alert. The LGU Admin reviews the report and manually creates and publishes an alert here when needed.</p>
-              <p>{automation.data.pushDeliveryEnabled ? 'Push delivery is enabled for registered resident devices.' : 'Push delivery is disabled on the backend. Published alerts remain available in the mobile alert feed.'} Android Expo Go supports the feed; phone push notifications require an installed LigTAS build and notification permission.</p>
+              <p>Report approval does not publish an alert. The LGU Admin reviews conditions and publishes alerts when needed.</p>
+              <p>{automation.data.pushDeliveryEnabled ? 'Push notifications enabled for registered resident devices.' : 'Push notifications unavailable. Published alerts remain in the mobile feed.'} An installed LigTAS app and notification permission are required for push notifications.</p>
             </>}
           </section>
           <form className="alert-form-card" onSubmit={sendAlert}>
@@ -138,8 +138,8 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
           <section className="alert-history-card"><h2><span aria-hidden="true">↻</span>Alert History</h2><div className="alert-history-list">{visibleHistory.length ? visibleHistory.map((alert, index) => <article className={'history-alert ' + alert.severity.toLowerCase()} key={alert.id || alert.title + index}><div className="history-heading"><h3 data-no-translate>{alert.title}</h3><em data-no-translate>{alert.type}</em><strong>{alert.severity === 'Information' ? 'INFO' : alert.severity.toUpperCase()}</strong></div><p data-no-translate>{alert.message}</p><small className="alert-record-id" data-no-translate>{alert.displayId || alert.id || 'ID not assigned'}</small><small data-no-translate>{alert.meta}</small></article>) : <p className="data-status">No alerts match “{historyQuery}”.</p>}</div></section>
         </div>
         <aside className="alerts-right-column">
-          <section className="alerts-side-card map-card"><h2><img src={marker} alt="" />Balagtas Map</h2><div style={{height: 380}}><LiveMap records={targetRecords} onSelect={toggleTarget} municipalityOnly /></div><p className="data-status">{form.targets.length} of {barangays.length} target areas selected. Click a marker or checkbox to select an area.</p><small>Marker labels: B1 Borol 1st · B2 Borol 2nd · D Dalig · L Longos · P Panginay · PG Pulong Gubat · SJ San Juan · S Santol · W Wawa. Pins show barangay reference points, not incident locations; blue markers are selected.</small></section>
-          <section className="alerts-side-card protocol-card"><h2><img src={warning} alt="" />Protocol Requirements</h2><ol>{protocol.map((item) => <li key={item}>{item}</li>)}</ol><div className="protocol-reminder"><span aria-hidden="true">ⓘ</span><div><b>Important Reminder</b><p>Always verify information before sending alerts. False alarms may reduce trust in the system.</p></div></div></section>
+          <section className="alerts-side-card map-card"><h2><img src={marker} alt="" />Balagtas Map</h2><div style={{height: 380}}><LiveMap records={targetRecords} onSelect={toggleTarget} municipalityOnly /></div><p className="data-status">{form.targets.length} of {barangays.length} target areas selected.</p><small title="B1: Borol 1st; B2: Borol 2nd; D: Dalig; L: Longos; P: Panginay; PG: Pulong Gubat; SJ: San Juan; S: Santol; W: Wawa. Select a marker or checkbox to choose an area." tabIndex={0}>Barangay reference points, not incident locations. Blue markers are selected.</small></section>
+          <section className="alerts-side-card protocol-card"><h2><img src={warning} alt="" />Protocol Requirements</h2><ol>{protocol.map((item) => <li key={item}>{item}</li>)}</ol><div className="protocol-reminder"><span aria-hidden="true">ⓘ</span><div><b>Important Reminder</b><p>Verify information before publishing. False alarms reduce public trust.</p></div></div></section>
         </aside>
       </section>
     </main>
