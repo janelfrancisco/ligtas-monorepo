@@ -81,19 +81,27 @@ export function monitoringRecords(data = {}) {
 }
 
 export function asDate(value) {
-  if (value === null || value === undefined || value === '') return null;
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
-  if (typeof value?.toDate === 'function') {
-    const date = value.toDate();
-    return date instanceof Date && !Number.isNaN(date.getTime()) ? date : null;
+  try {
+    if (value === null || value === undefined || value === '') return null;
+    const validDate = date => date instanceof Date && Number.isFinite(date.getTime()) ? date : null;
+    if (value instanceof Date) return validDate(value);
+    if (typeof value?.toDate === 'function') return validDate(value.toDate());
+
+    const seconds = value?._seconds ?? value?.seconds;
+    if (seconds !== undefined) {
+      if (typeof seconds !== 'number' || !Number.isFinite(seconds)) return null;
+      const rawNanos = value?._nanoseconds ?? value?.nanoseconds ?? 0;
+      const nanos = typeof rawNanos === 'number' ? rawNanos : Number(rawNanos);
+      if (!Number.isFinite(nanos)) return null;
+      return validDate(new Date(seconds * 1000 + Math.floor(nanos / 1e6)));
+    }
+
+    if (typeof value !== 'string' && typeof value !== 'number') return null;
+    if (typeof value === 'string' && value.trim() === '') return null;
+    return validDate(new Date(value));
+  } catch {
+    return null;
   }
-  const seconds = value?._seconds ?? value?.seconds;
-  if (typeof seconds === 'number' && Number.isFinite(seconds)) {
-    const nanos = value?._nanoseconds ?? value?.nanoseconds ?? 0;
-    return new Date(seconds * 1000 + Math.floor(Number(nanos) / 1e6));
-  }
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 export function formatPhilippineTimestamp(value, fallback = 'Not recorded') {

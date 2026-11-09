@@ -18,9 +18,18 @@ test('Firebase Timestamp objects, serialized seconds, ISO strings, and epoch val
   expect(asDate(0)?.getTime()).toBe(0)
 })
 
-test('invalid and missing timestamps display a truthful fallback', () => {
+test('invalid and missing timestamps return the fallback without throwing', () => {
+  const invalidDate = new Date(Number.NaN)
+  const invalidFirebaseTimestamp = { toDate: () => invalidDate }
+  const throwingFirebaseTimestamp = { toDate: () => { throw new RangeError('Invalid time value') } }
+  const outOfRangeSerializedTimestamp = { seconds: Number.MAX_VALUE, nanoseconds: 0 }
+
+  for (const value of [undefined, null, '', '   ', 'not-a-date', invalidDate, invalidFirebaseTimestamp,
+    throwingFirebaseTimestamp, outOfRangeSerializedTimestamp]) {
+    expect(asDate(value)).toBeNull()
+    expect(formatPhilippineTimestamp(value, 'Not available')).toBe('Not available')
+  }
   expect(formatPhilippineTimestamp('not-a-date')).toBe('Not recorded')
-  expect(formatPhilippineTimestamp(null)).toBe('Not recorded')
   expect(formatPhilippineTimestamp('not-a-date', 'Unavailable')).toBe('Unavailable')
 })
 
