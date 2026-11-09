@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest, databasePaths, getSessionUser, isDatabaseConfigured } from '../api/client.js';
 import { translateStaticText } from '../data/translations.js';
 
@@ -50,16 +50,40 @@ function getInitialPreferences() {
 export function PreferencesProvider({ children }) {
   const [preferences, setPreferences] = useState(getInitialPreferences);
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(null);
+  const activeRef = useRef(false);
+
+  const refresh = useCallback(async () => {
+    if (!isDatabaseConfigured) {
+      if (activeRef.current) {
+        setLoaded(true);
+        setError(new Error('Backend is not configured. Saved preferences are unavailable.'));
+      }
+      return;
+    }
+    if (activeRef.current) setLoaded(false);
+    try {
+      const value = await apiRequest(databasePaths.settings);
+      if (activeRef.current && value && typeof value === 'object') {
+        setPreferences(current => ({
+          ...current,
+          ...value,
+          notifications: { ...defaults.notifications, ...current.notifications, ...(value.notifications || {}) },
+        }));
+      }
+      if (activeRef.current) setError(null);
+    } catch (requestError) {
+      if (activeRef.current) setError(requestError);
+    } finally {
+      if (activeRef.current) setLoaded(true);
+    }
+  }, []);
 
   useEffect(() => {
-    let active = true;
-    if (!isDatabaseConfigured) { setLoaded(true); return () => { active = false; }; }
-    apiRequest(databasePaths.settings)
-      .then(value => { if (active && value && typeof value === 'object') setPreferences(current => ({ ...current, ...value, notifications: { ...current.notifications, ...(value.notifications || {}) } })); })
-      .catch(() => undefined)
-      .finally(() => { if (active) setLoaded(true); });
-    return () => { active = false; };
-  }, []);
+    activeRef.current = true;
+    void refresh();
+    return () => { activeRef.current = false; };
+  }, [refresh]);
 
   useEffect(() => {
     try { localStorage.setItem(preferenceKey, JSON.stringify(preferences)); } catch { /* Preferences remain available in memory. */ }
@@ -95,7 +119,7 @@ export function PreferencesProvider({ children }) {
     }
   }, [preferences]);
 
-  const value = useMemo(() => ({ preferences, loaded, updatePreferences }), [preferences, loaded, updatePreferences]);
+  const value = useMemo(() => ({ preferences, loaded, error, refresh, updatePreferences }), [preferences, loaded, error, refresh, updatePreferences]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

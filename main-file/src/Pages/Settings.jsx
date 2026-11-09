@@ -24,6 +24,7 @@ import { databasePaths, getSessionUser, setSessionUser, setAccessToken, optional
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
 import { usePreferences } from '../contexts/PreferencesContext.jsx'
+import { formatPhilippineTimestamp } from '../data/monitoring.js'
 import { compressProfileImage } from '../data/profileImage.js'
 import { barangayOptions } from '../data/barangays.js'
 import { loadProfile, publishProfileUpdate } from '../data/profileResource.js'
@@ -40,6 +41,8 @@ const operationalNavItems = [
 ]
 
 const settingsPlaceholders = { autoBackup: true, timezone: 'Asia/Manila (GMT+8)', notifications: { email: true, push: true, critical: true, reports: true } }
+const textValue = value => typeof value === 'string' ? value : ''
+const objectValue = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {}
 
 const SettingIcon = ({ name }) => {
   const shapes = {
@@ -67,9 +70,9 @@ const Settings = () => {
   const sessionUser = getSessionUser()
   const isSuperAdmin = sessionUser?.role === 'SUPER_ADMIN'
   const navItems = operationalNavItems
-  const { data: accountProfile, loading: profileLoading, error: profileError, request: profileRequest } = useDatabaseResource('profile', {}, loadProfile)
-  const { preferences, updatePreferences } = usePreferences()
-  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const { data: accountProfile, loading: profileLoading, error: profileError, refresh: refreshProfile, request: profileRequest } = useDatabaseResource('profile', {}, loadProfile)
+  const { preferences, updatePreferences, error: preferencesError, refresh: refreshPreferences } = usePreferences()
+  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive, error: emergencyModeError, refresh: refreshEmergencyMode } = useEmergencyMode()
   const [profile, setProfile] = useState({ name: '', role: '', email: '', phone: '', address: '', barangayId: '', photoURL: '' })
   const [password, setPassword] = useState({ current: '', next: '', confirm: '' })
   const [emailChange, setEmailChange] = useState({ newEmail: '', currentPassword: '' })
@@ -82,21 +85,29 @@ const Settings = () => {
   const [backupStatus, setBackupStatus] = useState(null)
   const [systemStatus, setSystemStatus] = useState(null)
   const [systemStatusError, setSystemStatusError] = useState('')
+  const [backupStatusError, setBackupStatusError] = useState('')
   const [message, setMessage] = useState('')
   const [messageType, setMessageType] = useState('success')
   const [photoChanged, setPhotoChanged] = useState(false)
   const photoInput = useRef(null)
 
   useEffect(() => {
-    setProfile({ name: accountProfile.name || accountProfile.displayName || '', role: accountProfile.role || '', email: accountProfile.email || '', pendingEmail: accountProfile.pendingEmail || '', phone: accountProfile.phone || '', address: accountProfile.address || '', barangayId: accountProfile.barangayId || '', photoURL: accountProfile.photoURL || accountProfile.photoUrl || '' })
+    const source = objectValue(accountProfile)
+    setProfile({
+      name: textValue(source.name || source.displayName), role: textValue(source.role),
+      email: textValue(source.email), pendingEmail: textValue(source.pendingEmail),
+      phone: textValue(source.phone), address: textValue(source.address),
+      barangayId: textValue(source.barangayId), photoURL: textValue(source.photoURL || source.photoUrl),
+    })
     setPhotoChanged(false)
   }, [accountProfile])
 
   useEffect(() => {
-    setTheme(Boolean(preferences.theme))
-    setLanguage(preferences.language || 'English')
-    setTimezone(preferences.timezone || settingsPlaceholders.timezone)
-    setNotifications(preferences.notifications || settingsPlaceholders.notifications)
+    const saved = objectValue(preferences)
+    setTheme(Boolean(saved.theme))
+    setLanguage(saved.language === 'Filipino' ? 'Filipino' : 'English')
+    setTimezone(saved.timezone === 'UTC (GMT+0)' ? 'UTC (GMT+0)' : settingsPlaceholders.timezone)
+    setNotifications({ ...settingsPlaceholders.notifications, ...objectValue(saved.notifications) })
   }, [preferences])
 
   useEffect(() => {
@@ -108,8 +119,9 @@ const Settings = () => {
     ]).then(([statusResult, backupResult]) => {
       if (!active) return
       if (statusResult?.error) setSystemStatusError(statusResult.error.message || 'System status is unavailable.')
-      else { setSystemStatus(statusResult); setSystemStatusError('') }
-      if (!backupResult?.error) setBackupStatus(backupResult)
+      else { setSystemStatus(objectValue(statusResult)); setSystemStatusError('') }
+      if (backupResult?.error) setBackupStatusError(backupResult.error.message || 'Backup status is unavailable.')
+      else { setBackupStatus(objectValue(backupResult)); setBackupStatusError('') }
     })
     return () => { active = false }
   }, [isSuperAdmin])
@@ -189,18 +201,27 @@ const Settings = () => {
       link.download = `ligtas-partial-backup-${new Date().toISOString().slice(0, 10)}.json`
       link.click()
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
-      setBackupStatus({ lastBackupAt: backup.exportedAt, collections: backup.collections.map(item => ({ name: item.name, count: item.records.length, truncated: item.truncated })), partial: true })
+      const collections = Array.isArray(backup?.collections) ? backup.collections : []
+      setBackupStatus({ lastBackupAt: backup?.exportedAt || null, collections: collections.map(item => ({ name: textValue(item?.name), count: Array.isArray(item?.records) ? item.records.length : 0, truncated: item?.truncated === true })), partial: true })
       notify('Partial backup downloaded. This export cannot be restored automatically.')
     } catch (error) { notify(error.message || 'Unable to create the backup export.', 'error') }
   }
   const refreshSystemStatus = async () => {
     try {
       const status = await optionalDatabaseRequest(databasePaths.settings + '/system-status')
-      setSystemStatus(status)
+      setSystemStatus(objectValue(status))
       setSystemStatusError('')
     } catch (error) { setSystemStatusError(error.message || 'System status is unavailable.') }
   }
-  const displaySystemTime = (value, fallback = 'Not set by deployment') => value ? new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' }).format(new Date(value)) : fallback
+  const refreshBackupStatus = async () => {
+    try {
+      const status = await optionalDatabaseRequest(databasePaths.settings + '/backup/status')
+      setBackupStatus(objectValue(status))
+      setBackupStatusError('')
+    } catch (error) { setBackupStatusError(error.message || 'Backup status is unavailable.') }
+  }
+  const displaySystemTime = (value, fallback = 'Not set by deployment') => formatPhilippineTimestamp(value, fallback)
+  const displaySystemValue = value => typeof value === 'string' || typeof value === 'number' ? String(value) : 'Unavailable'
   const choosePhoto = async event => {
     const [file] = event.target.files
     if (!file) return
@@ -237,13 +258,15 @@ const Settings = () => {
       <main className='settings-main'>
         <section className='settings-page-heading'><h1>Settings</h1><p>Manage your system preferences and configurations</p></section>
         {message && <div className={`settings-feedback${messageType === 'error' ? ' is-error' : ''}`} role={messageType === 'error' ? 'alert' : 'status'}>{message}</div>}
+        {emergencyModeError && <div className='settings-feedback is-error' role='alert'><span>Unable to load emergency mode status. {emergencyModeError.message || ''}</span><button type='button' onClick={refreshEmergencyMode}>Retry status</button></div>}
+        {preferencesError && <div className='settings-feedback is-error' role='alert'><span>{preferencesError.message || 'Unable to load saved preferences.'}</span><button type='button' onClick={refreshPreferences}>Retry preferences</button></div>}
 
         <section className='settings-layout'>
           <div className='settings-primary-column'>
             <section className='settings-card settings-profile-card'>
               <header className='settings-card-heading'><SettingIcon name='profile' /><h2>Profile Settings</h2></header>
               <div className='settings-form-grid'>
-                {profileError && <p className='settings-wide' role='alert'>Unable to load your account profile. {profileError.message}</p>}
+                {profileError && <p className='settings-wide' role='alert'><span>Unable to load your account profile. {profileError.message || 'Check your connection and retry.'}</span> <button type='button' className='settings-outline-button' onClick={refreshProfile}>Retry profile</button></p>}
                 <label>Full Name<input value={profile.name} onChange={updateProfile('name')} placeholder={profileLoading ? 'Loading profile…' : 'Your name'} /></label>
                 <label>Role<input value={profile.role.replaceAll('_', ' ')} readOnly /></label>
                 <label className='settings-wide'>Email Address<input type='email' aria-label='Email Address' value={profile.email} readOnly aria-describedby='settings-email-help' placeholder='Your email address' /><small id='settings-email-help'>Use the verified email change below to update this address.</small></label>
@@ -299,6 +322,7 @@ const Settings = () => {
               <header className='settings-card-heading'><SettingIcon name='database' /><h2>Data &amp; Backup</h2></header>
               <div className='settings-backup-date'><span>Automatic backup schedule</span><b>Not configured</b></div>
               <div className='settings-backup-date'><span>Last partial export</span><b>{displaySystemTime(backupStatus?.lastBackupAt, 'No partial export recorded')}</b></div>
+              {backupStatusError && <p role='alert'>{backupStatusError} <button type='button' className='settings-outline-button' onClick={refreshBackupStatus}>Retry backup status</button></p>}
               <p className='settings-backup-note'>Exports up to 500 records from each supported collection. Device registrations and subcollections are omitted; restore is not supported.</p>
               <button type='button' className='settings-outline-button' onClick={downloadBackup}>Download Partial Backup</button>
             </section>}
@@ -307,9 +331,9 @@ const Settings = () => {
               <header className='settings-card-heading'><SettingIcon name='shield' /><h2>System Info</h2></header>
               <div className='settings-system-list'><span>Version<b>LigTAS {systemStatus?.version || 'Unavailable'}</b></span><span>Last Updated<b>{displaySystemTime(systemStatus?.lastUpdated)}</b></span></div>
               {systemStatusError && <p role='alert'>{systemStatusError}</p>}
-              <p><b>API: </b>{systemStatus?.api || 'Unavailable'}</p>
-              <p><b>Database: </b>{systemStatus?.database || 'Unavailable'}</p>
-              <p><b>Notification workers: </b>{systemStatus?.notifications || 'Unavailable'}</p>
+              <p><b>API: </b>{displaySystemValue(systemStatus?.api)}</p>
+              <p><b>Database: </b>{displaySystemValue(systemStatus?.database)}</p>
+              <p><b>Notification workers: </b>{displaySystemValue(systemStatus?.notifications)}</p>
               <button type='button' className='settings-outline-button' onClick={refreshSystemStatus}>Refresh system status</button>
             </section>}
           </aside>

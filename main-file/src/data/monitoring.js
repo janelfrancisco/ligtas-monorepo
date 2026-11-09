@@ -81,7 +81,7 @@ export function monitoringRecords(data = {}) {
 }
 
 export function asDate(value) {
-  if (!value) return null;
+  if (value === null || value === undefined || value === '') return null;
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
   if (typeof value?.toDate === 'function') {
     const date = value.toDate();
@@ -96,15 +96,47 @@ export function asDate(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-export function timestamp(value) {
+export function formatPhilippineTimestamp(value, fallback = 'Not recorded') {
   const date = asDate(value);
-  return date ? date.toLocaleString() : 'Not recorded';
+  if (!date) return fallback;
+  try {
+    return new Intl.DateTimeFormat('en-PH', {
+      month: 'numeric', day: 'numeric', year: 'numeric',
+      hour: 'numeric', minute: '2-digit', hour12: true,
+      timeZone: 'Asia/Manila',
+    }).format(date);
+  } catch {
+    return fallback;
+  }
+}
+
+const timestampField = /timestamp|(?:At|Date|_date|_time|time)$/i;
+const isTimestampObject = value => value && typeof value === 'object'
+  && (value instanceof Date || typeof value.toDate === 'function'
+    || typeof value.seconds === 'number' || typeof value._seconds === 'number');
+
+export function formatTimestampFields(value, key = '') {
+  if (value === null || value === undefined) return value;
+  if (timestampField.test(key) && typeof value !== 'object') {
+    return formatPhilippineTimestamp(value, 'Not recorded');
+  }
+  if (isTimestampObject(value)) {
+    const formatted = formatPhilippineTimestamp(value, null);
+    if (formatted !== null) return formatted;
+  }
+  if (Array.isArray(value)) return value.map(item => formatTimestampFields(item, key));
+  if (typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([childKey, child]) => [
+      childKey, formatTimestampFields(child, childKey),
+    ]));
+  }
+  return value;
+}
+
+export function timestamp(value) {
+  return formatPhilippineTimestamp(value);
 }
 
 export function timestampWithMilliseconds(value) {
-  const date = asDate(value);
-  if (!date) return 'Not recorded';
-  const datePart = date.toLocaleDateString();
-  const timePart = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', second: '2-digit' }).format(date);
-  return `${datePart}, ${timePart}.${String(date.getMilliseconds()).padStart(3, '0')}`;
+  return formatPhilippineTimestamp(value);
 }

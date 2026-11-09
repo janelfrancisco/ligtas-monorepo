@@ -12,6 +12,7 @@ import User_Management from './Pages/User_Management.jsx';
 import Audit_Logs from './Pages/Audit_logs.jsx';
 import Support from './Pages/Support.jsx';
 import Settings from './Pages/Settings.jsx';
+import SettingsErrorBoundary from './Components/SettingsErrorBoundary.jsx';
 import Reports_Analytics from './Pages/Reports_Analytics.jsx';
 import './Components/UiConsistency.css';
 import { PreferencesProvider } from './contexts/PreferencesContext.jsx';
@@ -30,7 +31,7 @@ function App() {
         <Route path="/Login" element={<Login/>}/>
         <Route element={<RequireSession />}>
           <Route path="/User_Management" element={<User_Management/>}/>
-          <Route path="/Settings" element={<Settings/>}/>
+          <Route path="/Settings" element={<SettingsErrorBoundary><Settings/></SettingsErrorBoundary>}/>
           <Route path="/Dashboard" element={<Dashboard/>}/>
           <Route path="/Map_Monitoring" element={<Map_Monitoring/>}/>
           <Route path="/Reports_Management" element={<Reports_Management/>}/>

@@ -1,5 +1,5 @@
 import RefreshButton from '../Components/RefreshButton';
-import { timestampWithMilliseconds } from '../data/monitoring.js'
+import { formatPhilippineTimestamp, formatTimestampFields } from '../data/monitoring.js'
 import { sortRows, downloadCsv } from '../data/table.js'
 import '../Components/FunctionalData.css'
 import React, { useState } from 'react'
@@ -46,11 +46,17 @@ const Glyph = ({ type = 'Report' }) => {
 }
 
 const detailLabel = key => String(key).replace(/([a-z])([A-Z])/g, '$1 $2').replace(/_/g, ' ').replace(/^./, letter => letter.toUpperCase())
-const detailValue = value => {
+const detailValue = (value, key = '') => {
   if (value === null || value === undefined || value === '') return 'Not recorded'
   if (typeof value === 'boolean') return value ? 'Yes' : 'No'
-  if (Array.isArray(value)) return value.length ? value.map(detailValue).join(', ') : 'None'
-  if (typeof value === 'object') return Object.entries(value).map(([key, entry]) => detailLabel(key) + ': ' + detailValue(entry)).join(' · ')
+  if (Array.isArray(value)) return value.length ? value.map(entry => detailValue(entry, key)).join(', ') : 'None'
+  if (typeof value === 'object') {
+    if (typeof value.toDate === 'function' || typeof value.seconds === 'number' || typeof value._seconds === 'number') {
+      return formatPhilippineTimestamp(value)
+    }
+    return Object.entries(value).map(([childKey, entry]) => detailLabel(childKey) + ': ' + detailValue(entry, childKey)).join(' · ')
+  }
+  if (key && /timestamp|(?:At|Date|_date|_time|time)$/i.test(key)) return formatTimestampFields(value, key)
   return String(value).replace(/^(LGU_ADMIN|BARANGAY_OFFICIAL|RESIDENT)$/, role => ({ LGU_ADMIN: 'LGU admin', BARANGAY_OFFICIAL: 'Barangay official', RESIDENT: 'Resident' }[role]))
 }
 function AuditDetails({ value }) {
@@ -69,18 +75,17 @@ export default function Audit_Logs() {
   const [role, setRole] = useState('All Roles')
   const [page, setPage] = useState(1)
   const categoryFromTargetType = { report: 'Report', alert: 'Alert', user: 'User', accessRequest: 'User', evacuationCenter: 'Evacuation' }
-const formatLogTime = timestampWithMilliseconds
 const formatActionLabel = (action) => String(action || '').split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
 const roleFromBackendLog = { SUPER_ADMIN: 'Super Admin', LGU_ADMIN: 'Admin', BARANGAY_OFFICIAL: 'Responder', RESIDENT: 'Resident' }
 const transformLog = (item) => {
   if (Array.isArray(item)) return item
   return [
-    formatLogTime(item.timestamp),
+    formatPhilippineTimestamp(item.timestamp),
     item.actorName || 'Unknown',
     roleFromBackendLog[item.actorRole] || 'Unknown',
     categoryFromTargetType[item.targetType] || 'System',
     formatActionLabel(item.action),
-    item.details ? JSON.stringify(item.details) : '',
+    item.details ? JSON.stringify(formatTimestampFields(item.details)) : '',
     'N/A',
     { actorId: item.actorId || '', actorEmail: item.actorEmail || item.email || '' },
   ]

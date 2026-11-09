@@ -6,6 +6,9 @@ const mockSession = { user: { id: 'lgu-1', role: 'LGU_ADMIN', name: 'LGU Admin',
 const mockOptionalRequest = jest.fn();
 const mockProfileRequest = jest.fn();
 const mockProfile = { name: 'LGU Admin', role: 'LGU_ADMIN', email: 'admin@example.com', phone: '555-0100', barangayId: '', photoURL: '' };
+const mockProfileError = { current: null };
+const mockPreferencesError = { current: null };
+const mockRefreshPreferences = jest.fn();
 const mockPreferences = { theme: false, language: 'English', timezone: 'Asia/Manila (GMT+8)', notifications: { email: true, push: true, critical: true, reports: true } };
 
 jest.mock('react-router-dom', () => ({
@@ -20,10 +23,10 @@ jest.mock('../api/client.js', () => ({
   optionalDatabaseRequest: (...args) => mockOptionalRequest(...args),
 }));
 jest.mock('../data/useDatabaseResource.js', () => ({
-  useDatabaseResource: () => ({ data: mockProfile, loading: false, error: null, request: (...args) => mockProfileRequest(...args) }),
+  useDatabaseResource: () => ({ data: mockProfile, loading: false, error: mockProfileError.current, refresh: jest.fn(), request: (...args) => mockProfileRequest(...args) }),
 }));
 jest.mock('../api/useEmergencyMode.js', () => ({ useEmergencyMode: () => ({ isEmergencyActive: false, toggleEmergency: jest.fn() }) }));
-jest.mock('../contexts/PreferencesContext.jsx', () => ({ usePreferences: () => ({ preferences: mockPreferences, updatePreferences: jest.fn() }) }));
+jest.mock('../contexts/PreferencesContext.jsx', () => ({ usePreferences: () => ({ preferences: mockPreferences, updatePreferences: jest.fn(), error: mockPreferencesError.current, refresh: mockRefreshPreferences }) }));
 jest.mock('./Profile_Overlay.jsx', () => () => <div />);
 jest.mock('./Notification.jsx', () => () => <div />);
 jest.mock('../Components/GlobalSearch.jsx', () => () => <div />);
@@ -32,6 +35,11 @@ jest.mock('../data/profileImage.js', () => ({ compressProfileImage: jest.fn() })
 beforeEach(() => {
   mockOptionalRequest.mockReset();
   mockProfileRequest.mockReset();
+  mockPreferencesError.current = null;
+  mockRefreshPreferences.mockReset();
+  mockProfileError.current = null;
+  mockSession.user.role = 'LGU_ADMIN';
+  Object.assign(mockProfile, { name: 'LGU Admin', role: 'LGU_ADMIN', email: 'admin@example.com', phone: '555-0100', barangayId: '', photoURL: '' });
 });
 
 test('profile email is read-only and profile save does not bypass email verification', async () => {
@@ -66,4 +74,45 @@ test('email change requests a Firebase verification email and keeps the current 
   }));
   expect(screen.getByLabelText('Email Address')).toHaveValue('admin@example.com');
   expect(await screen.findByText(/Verification pending for/)).toBeTruthy();
+});
+
+test('LGU Admin sees the full settings interface even when profile loading fails', async () => {
+  mockProfileError.current = new Error('Profile service unavailable.');
+  render(<Settings />);
+  expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Security Settings' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Notification Preferences' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Appearance' })).toBeInTheDocument();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Profile service unavailable.');
+});
+
+test('Super Admin still sees Data and Backup and System Info when status requests fail', async () => {
+  mockSession.user.role = 'SUPER_ADMIN';
+  mockProfile.role = 'SUPER_ADMIN';
+  mockOptionalRequest.mockRejectedValue(new Error('Status service unavailable.'));
+  render(<Settings />);
+  expect(screen.getByRole('heading', { name: 'Data & Backup' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'System Info' })).toBeInTheDocument();
+  const alerts = await screen.findAllByRole('alert');
+  expect(alerts.length).toBeGreaterThanOrEqual(1);
+  expect(alerts.some(alert => alert.textContent.includes('Status service unavailable.'))).toBe(true);
+  expect(screen.getByRole('heading', { name: 'Profile Settings' })).toBeInTheDocument();
+});
+
+test('non-string profile fields degrade to safe empty values instead of crashing Settings', () => {
+  mockProfile.role = { malformed: true };
+  mockProfile.phone = 5550100;
+  render(<Settings />);
+  expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Role')).toHaveValue('');
+  expect(screen.getByLabelText('Phone Number')).toHaveValue('');
+});
+
+test('saved preference request failure leaves Settings visible and offers retry', () => {
+  mockPreferencesError.current = new Error('Settings service unavailable.');
+  render(<Settings />);
+  expect(screen.getByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent('Settings service unavailable.');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry preferences' }));
+  expect(mockRefreshPreferences).toHaveBeenCalledTimes(1);
 });
