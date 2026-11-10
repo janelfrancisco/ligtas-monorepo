@@ -122,6 +122,13 @@
 .settings-dark .settings-search { border-color: #3c5677; background: #22324a; }
 .settings-dark .settings-search input, .settings-dark .settings-emergency { color: #ecf3ff; }
 .settings-dark .settings-emergency { background: #1b2a40; }
+.settings-dark .settings-password-note { border-color: #75552d; color: #f3d48c; background: #3b2d19; }
+.settings-dark .settings-password-note small { color: #dbc48f; }
+.settings-dark .settings-system-card .settings-system-status { border-color: #3a4a60; border-radius: 8px; color: #bdc9d8; background: #202c3e; line-height: 1.5; }
+.settings-dark .settings-system-card .settings-system-status.is-healthy { border-color: #286344; color: #a8ebc3; background: #153c2b; }
+.settings-dark .settings-system-card .settings-system-status.is-warning { border-color: #75552d; color: #f3d48c; background: #3b2d19; }
+.settings-dark .settings-system-card .settings-system-status.is-unavailable,
+.settings-dark .settings-system-card > p[role='alert'] { border-color: #80434c; color: #ffb6bf; background: #43232a; }
 
 @media (max-width: 1050px) {
   .settings-layout { grid-template-columns: 1fr; }

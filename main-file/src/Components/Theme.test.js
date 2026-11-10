@@ -5,6 +5,9 @@ const postcss = require('postcss');
 const themePath = path.join(__dirname, 'Theme.css');
 const themeSource = fs.readFileSync(themePath, 'utf8');
 const themeRoot = postcss.parse(themeSource, { from: themePath });
+const settingsPath = path.join(__dirname, 'Settings.css');
+const settingsSource = fs.readFileSync(settingsPath, 'utf8');
+const settingsRoot = postcss.parse(settingsSource, { from: settingsPath });
 const darkRules = [];
 themeRoot.walkRules(rule => {
   if (rule.selectors?.every(selector => selector.trim().startsWith("html[data-theme='dark']"))) {
@@ -24,6 +27,8 @@ describe('LigTAS shared dark theme', () => {
       '.um-account-tabs',
       '.al-controls',
       '.global-search-options',
+      '.global-search.search-bar',
+      '.profile-window__activity > div > p',
       '.app-status-banner',
       '.app-refresh-button',
       '.dashboard-map-action',
@@ -31,6 +36,23 @@ describe('LigTAS shared dark theme', () => {
       '.ec-directory > header',
       '.support-immediate',
     ].forEach(selector => expect(selectors).toContain(selector));
+  });
+
+  test('Settings dark notices and status indicators use semantic colors without changing light surfaces', () => {
+    const settingsRules = [];
+    settingsRoot.walkRules(rule => settingsRules.push(rule));
+    const darkSelectors = settingsRules.map(rule => rule.selector).filter(selector => selector.startsWith('.settings-dark '));
+    expect(darkSelectors).toContain('.settings-dark .settings-password-note');
+    expect(darkSelectors).toContain('.settings-dark .settings-system-card .settings-system-status.is-healthy');
+    expect(darkSelectors).toContain('.settings-dark .settings-system-card .settings-system-status.is-warning');
+
+    const declarationsFor = selector => {
+      const rule = settingsRules.find(candidate => candidate.selector === selector);
+      return Object.fromEntries(rule.nodes.filter(node => node.type === 'decl').map(node => [node.prop, node.value]));
+    };
+    expect(declarationsFor('.settings-password-note').background).toBe('#fffde7');
+    expect(declarationsFor('.settings-dark .settings-password-note').background).toBe('#3b2d19');
+    expect(declarationsFor('.settings-dark .settings-system-card .settings-system-status.is-healthy').color).toBe('#a8ebc3');
   });
 
   test('dark module rules stay scoped to dark mode and leave map tiles alone', () => {
