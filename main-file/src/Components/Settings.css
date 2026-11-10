@@ -166,3 +166,63 @@
   .settings-preference-list > div { padding-right: 0; padding-left: 0; }
   .settings-feedback { top: 74px; right: 12px; }
 }
+
+/* Clearer type scale and calmer card spacing for the Settings workspace. */
+.settings-shell .settings-main { padding-right: 38px; padding-bottom: 38px; }
+.settings-shell .settings-page-heading h1 { font-size: 30px; line-height: 1.2; letter-spacing: -.035em; }
+.settings-shell .settings-page-heading p { margin-top: 7px; font-size: 15px; line-height: 1.5; }
+.settings-shell .settings-feedback { max-width: min(560px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 9px; font-size: 13px; line-height: 1.5; }
+.settings-shell .settings-layout { grid-template-columns: minmax(0, 1.8fr) minmax(320px, .9fr); gap: 22px; margin-top: 25px; }
+.settings-shell .settings-primary-column, .settings-shell .settings-secondary-column { gap: 20px; }
+.settings-shell .settings-card { padding: 24px; border-radius: 14px; box-shadow: 0 3px 12px rgba(38, 61, 86, .08); }
+.settings-shell .settings-card-heading { gap: 11px; min-height: 28px; }
+.settings-shell .settings-card-heading .settings-icon { width: 20px; height: 20px; }
+.settings-shell .settings-card-heading h2 { font-size: 18px; line-height: 1.35; }
+.settings-shell .settings-form-grid { gap: 15px 16px; margin-top: 19px; }
+.settings-shell .settings-form-grid label, .settings-shell .settings-select-label { gap: 7px; font-size: 12px; font-weight: 600; line-height: 1.4; }
+.settings-shell .settings-form-grid input, .settings-shell .settings-form-grid select, .settings-shell .settings-select-label select { height: 43px; padding: 0 13px; border-radius: 8px; font-size: 14px; }
+.settings-shell .settings-form-grid label > small { font-size: 12px; line-height: 1.45; }
+.settings-shell .settings-profile-picture { gap: 12px; }
+.settings-shell .settings-profile-picture img { width: 54px; height: 54px; }
+.settings-shell .settings-profile-picture .settings-outline-button { min-height: 40px; font-size: 12px; }
+.settings-shell .settings-card-action { margin-top: 22px; }
+.settings-shell .settings-primary-button { min-width: 132px; height: 42px; border-radius: 8px; font-size: 13px; }
+.settings-shell .settings-account-note { font-size: 13px; line-height: 1.55; }
+.settings-shell .settings-email-pending { padding: 14px; border-radius: 9px; font-size: 13px; line-height: 1.5; }
+.settings-shell .settings-password-note { gap: 9px; min-height: 48px; margin-top: 12px; padding: 11px 13px; border-radius: 8px; }
+.settings-shell .settings-password-note .settings-icon { width: 16px; height: 16px; }
+.settings-shell .settings-password-note b { font-size: 12px; }
+.settings-shell .settings-password-note small { font-size: 11px; line-height: 1.45; }
+.settings-shell .settings-preference-list > div { min-height: 74px; padding: 12px 8px; }
+.settings-shell .settings-preference-list b, .settings-shell .settings-option-row b { font-size: 14px; line-height: 1.4; }
+.settings-shell .settings-preference-list small, .settings-shell .settings-option-row small { font-size: 12px; line-height: 1.45; }
+.settings-shell .settings-toggle { width: 40px; height: 22px; }
+.settings-shell .settings-toggle span { top: 3px; left: 3px; width: 16px; height: 16px; }
+.settings-shell .settings-toggle.is-on span { transform: translateX(18px); }
+.settings-shell .settings-option-row { min-height: 70px; padding: 10px 0; }
+.settings-shell .settings-select-label { margin-top: 16px; }
+.settings-shell .settings-select-label select { height: 43px; font-size: 14px; }
+.settings-shell .settings-backup-date { gap: 5px; margin: 17px 0 20px; font-size: 12px; line-height: 1.45; }
+.settings-shell .settings-backup-date b, .settings-shell .settings-system-list b { font-size: 14px; }
+.settings-shell .settings-outline-button { min-height: 41px; height: auto; padding: 8px 13px; border-radius: 8px; font-size: 12px; line-height: 1.4; }
+.settings-shell .settings-system-list { gap: 16px; margin-top: 18px; }
+.settings-shell .settings-system-list span { gap: 5px; font-size: 12px; line-height: 1.45; }
+.settings-shell .settings-system-card p { padding: 10px 12px; border-radius: 7px; font-size: 12px; line-height: 1.5; }
+.settings-brand p { font-size: 12px; }
+.settings-emergency b, .settings-admin b { font-size: 14px; }
+.settings-emergency small, .settings-admin small { font-size: 12px; }
+
+@media (max-width: 1050px) {
+  .settings-shell .settings-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 560px) {
+  .settings-shell .settings-main { padding-right: 11px; padding-bottom: 24px; }
+  .settings-shell .settings-page-heading h1 { font-size: 24px; }
+  .settings-shell .settings-layout { gap: 14px; margin-top: 20px; }
+  .settings-shell .settings-primary-column, .settings-shell .settings-secondary-column { gap: 14px; }
+  .settings-shell .settings-card { padding: 18px; border-radius: 12px; }
+  .settings-shell .settings-card-heading h2 { font-size: 17px; }
+  .settings-shell .settings-form-grid { gap: 13px; }
+  .settings-shell .settings-search input { font-size: 13px; }
+}
