@@ -1377,7 +1377,6 @@ html[data-theme='dark'] .audit-logs-page .al-category-chip.alert {
 
 /* Keep the global search as one continuous control and restore the profile empty-state surface. */
 html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search) {
-  overflow: hidden;
   border-color: var(--app-input-border);
   border-radius: 8px;
   background-color: var(--app-control);
