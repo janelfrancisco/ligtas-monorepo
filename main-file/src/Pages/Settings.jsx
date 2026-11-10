@@ -21,8 +21,6 @@ import user from '../Components/Assets/user.png'
 import { getPasswordUpdateMessage, isPasswordUpdateValid, updateField } from '../Functions/Settings.js'
 import { databasePaths, getSessionUser, setSessionUser, setAccessToken, optionalDatabaseRequest } from '../api/client.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
-import { useEmergencyMode } from '../api/useEmergencyMode.js'
-import EmergencyModeToggle from '../Components/EmergencyModeToggle.jsx'
 import { usePreferences } from '../contexts/PreferencesContext.jsx'
 import { formatPhilippineTimestamp } from '../data/monitoring.js'
 import { compressProfileImage } from '../data/profileImage.js'
@@ -79,8 +77,6 @@ const Settings = () => {
   const navItems = operationalNavItems
   const { data: accountProfile, loading: profileLoading, error: profileError, refresh: refreshProfile, request: profileRequest } = useDatabaseResource('profile', {}, loadProfile)
   const { preferences, updatePreferences, error: preferencesError, refresh: refreshPreferences } = usePreferences()
-  const emergencyMode = useEmergencyMode()
-  const { error: emergencyModeError, refresh: refreshEmergencyMode } = emergencyMode
   const [profile, setProfile] = useState({ name: '', role: '', email: '', phone: '', address: '', barangayId: '', photoURL: '' })
   const [password, setPassword] = useState({ current: '', next: '', confirm: '' })
   const [emailChange, setEmailChange] = useState({ newEmail: '', currentPassword: '' })
@@ -257,7 +253,6 @@ const Settings = () => {
       <header className='settings-header'>
         <GlobalSearch className='settings-search' />
         <div className='settings-header-actions'>
-          <EmergencyModeToggle className="settings-emergency emergency-toggle" mode={emergencyMode} />
           <Notification><button type='button' className='settings-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
           <ProfileOverlay onLogout={() => navigate('/Login')}><img src={user} alt='' className='settings-avatar' /><span className='settings-admin'><b>{profile.name || 'Account'}</b><small>{isSuperAdmin ? 'Super Admin' : 'Profile'}</small></span></ProfileOverlay>
         </div>
@@ -266,7 +261,6 @@ const Settings = () => {
       <main className='settings-main'>
         <section className='settings-page-heading'><h1>Settings</h1><p>Manage your profile, security, and preferences.</p></section>
         {message && <div className={`settings-feedback${messageType === 'error' ? ' is-error' : ''}`} role={messageType === 'error' ? 'alert' : 'status'}>{message}</div>}
-        {emergencyModeError && <div className='settings-feedback is-error' role='alert'><span>Unable to load emergency mode status. {emergencyModeError.message || ''}</span><button type='button' onClick={refreshEmergencyMode}>Retry status</button></div>}
         {preferencesError && <div className='settings-feedback is-error' role='alert'><span>{preferencesError.message || 'Unable to load saved preferences.'}</span><button type='button' onClick={refreshPreferences}>Retry preferences</button></div>}
 
         <section className='settings-layout'>
@@ -275,7 +269,7 @@ const Settings = () => {
               <header className='settings-card-heading'><SettingIcon name='profile' /><h2>Profile Settings</h2></header>
               <div className='settings-form-grid'>
                 {profileError && <p className='settings-wide' role='alert'><span>Unable to load your account profile. {profileError.message || 'Check your connection and retry.'}</span> <button type='button' className='settings-outline-button' onClick={refreshProfile}>Retry profile</button></p>}
-                <label>Full Name<input value={profile.name} onChange={updateProfile('name')} placeholder={profileLoading ? 'Loading profile…' : 'Your name'} /></label>
+                <label>Full Name<input value={profile.name} onChange={updateProfile('name')} placeholder={profileLoading ? 'Loading profileâ€¦' : 'Your name'} /></label>
                 <label>Role<input value={profile.role.replaceAll('_', ' ')} readOnly /></label>
                 <label className='settings-wide'>Email Address<input type='email' aria-label='Email Address' value={profile.email} readOnly aria-describedby='settings-email-help' placeholder='Your email address' /><small id='settings-email-help'>Use Change Email Address below.</small></label>
                 <label className='settings-wide'>Phone Number<input type='tel' value={profile.phone} onChange={updateProfile('phone')} placeholder='Add a phone number' /></label>
@@ -291,9 +285,9 @@ const Settings = () => {
               <form className='settings-form-grid' onSubmit={requestEmailChange}>
                 <label className='settings-wide'>New Email Address<input type='email' autoComplete='email' value={emailChange.newEmail} onChange={event => setEmailChange(current => ({ ...current, newEmail: event.target.value }))} required /></label>
                 <label className='settings-wide'>Current Password<input type='password' autoComplete='current-password' value={emailChange.currentPassword} onChange={event => setEmailChange(current => ({ ...current, currentPassword: event.target.value }))} required /></label>
-                <div className='settings-card-action settings-wide'><button type='submit' className='settings-primary-button' disabled={emailSubmitting}>{emailSubmitting ? 'Sending…' : 'Send Verification Link'}</button></div>
+                <div className='settings-card-action settings-wide'><button type='submit' className='settings-primary-button' disabled={emailSubmitting}>{emailSubmitting ? 'Sendingâ€¦' : 'Send Verification Link'}</button></div>
               </form>
-              {profile.pendingEmail && <div className='settings-email-pending' role='status'><span>Verification pending for <b data-no-translate>{profile.pendingEmail}</b>.</span><button type='button' className='settings-outline-button' onClick={syncVerifiedEmail} disabled={emailSyncing}>{emailSyncing ? 'Checking…' : 'I verified my new email'}</button></div>}
+              {profile.pendingEmail && <div className='settings-email-pending' role='status'><span>Verification pending for <b data-no-translate>{profile.pendingEmail}</b>.</span><button type='button' className='settings-outline-button' onClick={syncVerifiedEmail} disabled={emailSyncing}>{emailSyncing ? 'Checkingâ€¦' : 'I verified my new email'}</button></div>}
             </section>
 
             <section className='settings-card settings-security-card'>
@@ -352,3 +346,4 @@ const Settings = () => {
 }
 
 export default Settings
+
