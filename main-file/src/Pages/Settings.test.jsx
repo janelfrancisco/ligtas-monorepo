@@ -131,6 +131,23 @@ test('Super Admin Settings formats valid backend ISO timestamps', async () => {
   expect(screen.getByRole('heading', { name: 'System Status' })).toBeInTheDocument();
 });
 
+test('System Status shows backend values and assigns the matching status tone', async () => {
+  mockSession.user.role = 'SUPER_ADMIN';
+  mockProfile.role = 'SUPER_ADMIN';
+  mockOptionalRequest
+    .mockResolvedValueOnce({ api: 'online', database: 'degraded', notifications: 'running' })
+    .mockResolvedValueOnce({});
+
+  render(<Settings />);
+
+  await waitFor(() => expect(screen.getByTestId('system-status-service')).toHaveTextContent('Service: online'));
+  expect(screen.getByTestId('system-status-database')).toHaveTextContent('Database: degraded');
+  expect(screen.getByTestId('system-status-notifications')).toHaveTextContent('Notifications: running');
+  expect(screen.getByTestId('system-status-service')).toHaveClass('settings-system-status', 'is-healthy');
+  expect(screen.getByTestId('system-status-database')).toHaveClass('settings-system-status', 'is-warning');
+  expect(screen.getByTestId('system-status-notifications')).toHaveClass('settings-system-status', 'is-healthy');
+});
+
 test('non-string profile fields degrade to safe empty values instead of crashing Settings', () => {
   mockProfile.role = { malformed: true };
   mockProfile.phone = 5550100;

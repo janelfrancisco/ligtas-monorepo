@@ -1417,3 +1417,65 @@ html[data-theme='dark'] .audit-logs-page .al-category-chip.alert {
   color: #ffb6bf;
   background-color: var(--app-danger-surface);
 }
+
+/* Keep the global search as one continuous control and restore the profile empty-state surface. */
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search) {
+  overflow: hidden;
+  border-color: var(--app-input-border);
+  border-radius: 8px;
+  background-color: var(--app-control);
+}
+
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search) > form {
+  min-width: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search) > form > img {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  background: transparent;
+}
+
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search) > form > input {
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search):hover:not(:focus-within) {
+  border-color: #607895;
+  background-color: #132136;
+}
+
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search):focus-within {
+  border-color: var(--app-focus-ring);
+  outline: 2px solid rgba(121, 170, 255, .28);
+  outline-offset: 1px;
+}
+
+html[data-theme='dark'] .profile-window .profile-window__activity > div > p {
+  color: var(--app-muted);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .profile-window .profile-window__activity article > span {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .profile-window .profile-window__activity article :is(b, p, time) {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .profile-window .profile-window__activity article b {
+  color: var(--app-heading);
+}

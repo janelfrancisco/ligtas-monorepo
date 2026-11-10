@@ -1,5 +1,31 @@
 export const isEscapeKey = (event) => event.key === 'Escape';
 
+export function formatJoinedDate(value) {
+  if (value === null || value === undefined || value === '') return 'Not recorded';
+
+  let date;
+  try {
+    if (value instanceof Date) {
+      date = value;
+    } else if (value && typeof value.toDate === 'function') {
+      date = value.toDate();
+    } else if (value && typeof value.toMillis === 'function') {
+      date = new Date(value.toMillis());
+    } else if (value && typeof value === 'object' && Number.isFinite(value.seconds)) {
+      const milliseconds = value.seconds * 1000 + (Number.isFinite(value.nanoseconds) ? value.nanoseconds / 1e6 : 0);
+      date = new Date(milliseconds);
+    } else if (typeof value === 'string' || typeof value === 'number') {
+      date = new Date(value);
+    }
+  } catch {
+    return 'Not recorded';
+  }
+
+  return date instanceof Date && Number.isFinite(date.getTime())
+    ? date.toLocaleDateString()
+    : 'Not recorded';
+}
+
 export function ProfileWindowIcon({ type }) {
   const shapes = {
     shield: <path d="m12 3.5 6.5 2.7v4.5c0 4-2.5 7.5-6.5 9.4-4-1.9-6.5-5.4-6.5-9.4V6.2L12 3.5Z" />,

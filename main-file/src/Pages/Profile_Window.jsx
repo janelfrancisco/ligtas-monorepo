@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import { useEffect } from 'react'
 import '../Components/Profile_Window.css'
 import user from '../Components/Assets/user.png'
-import { isEscapeKey } from '../Functions/Profile_Window.js'
+import { formatJoinedDate, isEscapeKey } from '../Functions/Profile_Window.js'
 
 const Icon = ({ type }) => {
   const shapes = {
@@ -58,7 +58,7 @@ export default function Profile_Window({ onClose, profile = {} }) {
       </header>
       <main className="profile-window__body">
         <section><h3>CONTACT INFORMATION</h3><div className="profile-window__details"><article><i className="sky"><Icon type="mail" /></i><span><small>EMAIL</small><b>{profileDetails.email ? <span data-no-translate>{profileDetails.email}</span> : display(profileDetails.email)}</b></span></article><article><i className="green"><Icon type="phone" /></i><span><small>PHONE</small><b>{profileDetails.phone ? <span data-no-translate>{profileDetails.phone}</span> : display(profileDetails.phone)}</b></span></article><article><i className="rose"><Icon type="location" /></i><span><small>BARANGAY</small><b>{profileDetails.barangayName || profileDetails.location ? <span data-no-translate>{profileDetails.barangayName || profileDetails.location}</span> : display(profileDetails.role === 'SUPER_ADMIN' ? 'Municipality-wide' : 'No barangay assignment')}</b></span></article></div></section>
-        <section><h3>WORK INFORMATION</h3><div className="profile-window__details"><article><i className="purple"><Icon type="department" /></i><span><small>DEPARTMENT</small><b>{profileDetails.department ? <span data-no-translate>{profileDetails.department}</span> : display(profileDetails.department)}</b></span></article><article><i className="blue"><Icon type="role" /></i><span><small>ROLE</small><b>{display(profileDetails.role)}</b></span></article><article><i className="amber"><Icon type="calendar" /></i><span><small>JOINED</small><b data-no-translate>{display(profileDetails.createdAt ? new Date(profileDetails.createdAt).toLocaleDateString() : '')}</b></span></article></div></section>
+        <section><h3>WORK INFORMATION</h3><div className="profile-window__details"><article><i className="purple"><Icon type="department" /></i><span><small>DEPARTMENT</small><b>{profileDetails.department ? <span data-no-translate>{profileDetails.department}</span> : display(profileDetails.department)}</b></span></article><article><i className="blue"><Icon type="role" /></i><span><small>ROLE</small><b>{display(profileDetails.role)}</b></span></article><article><i className="amber"><Icon type="calendar" /></i><span><small>JOINED</small><b data-testid="joined-date" data-no-translate>{formatJoinedDate(profileDetails.createdAt)}</b></span></article></div></section>
         <section className="profile-window__activity"><h3>RECENT ACTIVITY</h3><div>{activities.length ? activities.map(([type, title, description, time]) => <article key={title}><i className={type}><Icon type={type} /></i><span><b>{title}</b><p>{description}</p></span><time>{time}</time></article>) : <p>No recent account activity is available.</p>}</div></section>
       </main>
     </aside>
