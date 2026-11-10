@@ -74,12 +74,15 @@ test('role tabs separate records and residents retain the requested fields and r
   mockSession.user.role = 'SUPER_ADMIN';
   useAccounts([{id:'lgu',name:'LGU personnel',role:'LGU_ADMIN'}, {id:'bo',name:'BO personnel',role:'BARANGAY_OFFICIAL'}, resident('one')]);
   render(<User_Management />);
-  expect(screen.getByRole('table', {name:'LGU Admins accounts'})).toBeInTheDocument();
+  expect(screen.getByRole('table', {name:'LGU Administrators accounts'})).toBeInTheDocument();
   expect(screen.queryByText('BO personnel')).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', {name:'Residents'}));
   expect(screen.getByRole('table', {name:'Residents accounts'})).toBeInTheDocument();
-  expect(screen.getByRole('columnheader', {name:'Contact Number'})).toBeInTheDocument();
+  expect(screen.getByRole('columnheader', {name:/Contact Number/})).toBeInTheDocument();
   expect(screen.getByRole('columnheader', {name:/Account Status/})).toBeInTheDocument();
+  expect(screen.getByRole('columnheader', {name:/Account ID/})).toBeInTheDocument();
+  expect(screen.getByRole('columnheader', {name:/Last Active/})).toBeInTheDocument();
+  expect(screen.getByRole('columnheader', {name:/Last Login/})).toBeInTheDocument();
   expect(screen.getByText('Recorded contact')).toBeInTheDocument();
   expect(screen.queryByRole('button', {name:'Edit Resident one'})).not.toBeInTheDocument();
   expect(screen.queryByRole('button', {name:'Delete Resident one'})).not.toBeInTheDocument();
@@ -117,12 +120,62 @@ test('barangay filtering and unavailable resident data do not fabricate accounts
   expect(screen.queryByText('Resident longos')).not.toBeInTheDocument();
 });
 
-test('staff-only response gives a resident unavailable state with no mutation controls', () => {
+test('a successful directory response with no residents shows an accurate empty state', () => {
   render(<User_Management />);
   fireEvent.click(screen.getByRole('tab', {name:'Residents'}));
-  expect(screen.getByText(/Resident records are unavailable/)).toBeInTheDocument();
+  expect(screen.getByText('No registered resident accounts were found.')).toBeInTheDocument();
   expect(screen.getByRole('table', {name:'Residents accounts'})).toBeInTheDocument();
   expect(screen.getByRole('button', {name:'Export CSV'})).toBeDisabled();
+});
+
+test('exactly three summary cards use live account roles and include registered residents', () => {
+  mockSession.user.role = 'SUPER_ADMIN';
+  useAccounts([
+    { id:'super', role:'SUPER_ADMIN', name:'Super Admin' },
+    { id:'lgu-one', role:'LGU_ADMIN', name:'LGU One' },
+    { id:'lgu-two', role:'LGU_ADMIN', name:'LGU Two' },
+    { id:'bo', role:'BARANGAY_OFFICIAL', name:'BO' },
+    resident('resident-one'), resident('resident-two'),
+  ]);
+  render(<User_Management />);
+  const cards = screen.getAllByTestId('user-summary-card');
+  expect(cards).toHaveLength(3);
+  expect(cards[0]).toHaveTextContent('LGU Administrators');
+  expect(cards[0]).toHaveTextContent('3');
+  expect(cards[1]).toHaveTextContent('Barangay Officials');
+  expect(cards[1]).toHaveTextContent('1');
+  expect(cards[2]).toHaveTextContent('Residents');
+  expect(cards[2]).toHaveTextContent('2');
+  expect(screen.queryByText('Staff Accounts')).not.toBeInTheDocument();
+  expect(screen.queryByText('Super Admins')).not.toBeInTheDocument();
+  expect(screen.queryByText('LGU Admins')).not.toBeInTheDocument();
+});
+
+test('backend directory failures show an error and retry instead of zero counts or an empty residents state', () => {
+  const refresh = jest.fn();
+  mockUseDatabaseResource.mockImplementation(path => path === 'users/access'
+    ? { data: { canView: true, canManage: true }, loading: false, error: null, refresh: jest.fn() }
+    : { data: [], loading: false, error: new Error('Directory unavailable.'), refresh, request: mockUserRequest });
+  render(<User_Management />);
+  expect(screen.getByRole('alert')).toHaveTextContent('Directory unavailable.');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(refresh).toHaveBeenCalled();
+  expect(screen.queryByTestId('user-summary-card')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('tab', { name: 'Residents' }));
+  expect(screen.queryByText('No registered resident accounts were found.')).not.toBeInTheDocument();
+});
+
+test('permission-service failure offers retry without exposing a zero-user directory', () => {
+  const retryAccess = jest.fn();
+  mockUseDatabaseResource.mockImplementation(path => path === 'users/access'
+    ? { data: null, loading: false, error: new Error('Permission service unavailable.'), refresh: retryAccess }
+    : { data: [], loading: false, error: null, refresh: jest.fn(), request: mockUserRequest });
+  render(<User_Management />);
+  expect(screen.getByRole('alert')).toHaveTextContent('Permission service unavailable.');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(retryAccess).toHaveBeenCalled();
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(screen.queryByTestId('user-summary-card')).not.toBeInTheDocument();
 });
 
 test('permission denial still hides all account tables and tab controls', () => {

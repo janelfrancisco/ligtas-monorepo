@@ -1,4 +1,4 @@
-import { asDate, formatPhilippineTimestamp, formatTimestampFields, timestamp, timestampWithMilliseconds } from './monitoring.js'
+import { asDate, centerStatus, formatPhilippineTimestamp, formatTimestampFields, timestamp, timestampWithMilliseconds } from './monitoring.js'
 
 const instant = new Date('2026-11-09T14:29:49.020Z')
 
@@ -44,4 +44,13 @@ test('nested timestamp fields are formatted for audit details and exports', () =
     note: 'unchanged',
   })
   expect(formatTimestampFields({ resolvedAt: 'invalid' })).toEqual({ resolvedAt: 'Not recorded' })
+})
+
+test('evacuation status is operationally closed or derived from occupancy and configured capacity', () => {
+  expect(centerStatus({ status: 'OPEN', capacity: 20000, occupied: 0 })).toBe('AVAILABLE')
+  expect(centerStatus({ status: 'OPEN', capacity: 20000, occupied: 1 })).toBe('AVAILABLE')
+  expect(centerStatus({ status: 'OPEN', capacity: 100, occupied: 80 })).toBe('NEARLY FULL')
+  expect(centerStatus({ status: 'FULL', capacity: 100, occupied: 10 })).toBe('AVAILABLE')
+  expect(centerStatus({ status: 'OPEN', capacity: 100, occupied: 100 })).toBe('FULL')
+  expect(centerStatus({ status: 'CLOSED', capacity: 100, occupied: 0 })).toBe('CLOSED')
 })

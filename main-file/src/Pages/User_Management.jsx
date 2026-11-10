@@ -3,6 +3,7 @@ import React, { useCallback, useMemo, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/FunctionalData.css'
 import '../Components/User_Management.css'
+import '../Components/User_Management_Directory.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
 import GlobalSearch from '../Components/GlobalSearch.jsx'
@@ -52,7 +53,7 @@ const roleLabels = {
   RESIDENT: 'Resident',
 }
 const knownRoles = new Set(['SUPER_ADMIN', 'LGU_ADMIN', 'BARANGAY_OFFICIAL'])
-const accountTabs = [['lgu', 'LGU Admins'], ['bo', 'Barangay Officials (BO)'], ['residents', 'Residents']]
+const accountTabs = [['lgu', 'LGU Administrators'], ['bo', 'Barangay Officials (BO)'], ['residents', 'Residents']]
 const initialTabState = () => ({ search: '', roleFilter: 'All Roles', statusFilter: 'All Status', barangayFilter: '', sort: { key: 0, direction: 'asc' }, page: 1 })
 const roleDescriptions = [
   ['Super Admin', 'Manages system accounts, permissions, and system settings.', 'super-admin'],
@@ -86,6 +87,8 @@ function makeUserRow(account) {
     displayTimestamp(account.lastActiveAt),
     account.id,
     account.displayId || '',
+    displayTimestamp(account.lastLoginAt),
+    account.phone || account.phoneNumber || 'Not recorded',
   ]
   row.source = account
   return row
@@ -153,10 +156,9 @@ export default function User_Management() {
   const pageRows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
   const countFor = role => staffAccounts.filter(account => account.role === role).length
   const summary = [
-    { label: 'Staff Accounts', count: staffAccounts.length, color: 'blue', icon: <UserIcon /> },
-    { label: 'Super Admins', count: countFor('SUPER_ADMIN'), color: 'purple', icon: <ShieldIcon /> },
-    { label: 'LGU Admins', count: countFor('LGU_ADMIN'), color: 'green', icon: <ShieldIcon /> },
+    { label: 'LGU Administrators', count: countFor('SUPER_ADMIN') + countFor('LGU_ADMIN'), color: 'blue', icon: <ShieldIcon /> },
     { label: 'Barangay Officials', count: countFor('BARANGAY_OFFICIAL'), color: 'teal', icon: <UserIcon /> },
+    { label: 'Residents', count: residentAccounts.length, color: 'green', icon: <UserIcon /> },
   ]
 
   const refresh = async () => {
@@ -215,11 +217,11 @@ export default function User_Management() {
     setNotice(`Password reset instructions sent to ${person.email}.`)
   }
   const exportRows = () => downloadCsv(residentTab ? 'ligtas-residents.csv' : 'ligtas-staff-accounts.csv', residentTab ? [
-    ['Name', 'Email', 'Barangay', 'Contact Number', 'Account Status'],
-    ...filteredRows.map(row => [row[0], row[1], row[3], row.source?.phone || row.source?.phoneNumber || 'Not recorded', row[4]]),
+    ['Name', 'Email', 'Account ID', 'Barangay', 'Contact Number', 'Account Status', 'Last Active', 'Last Login'],
+    ...filteredRows.map(row => [row[0], row[1], row[7] || row[6], row[3], row[9], row[4], row[5], row[8]]),
   ] : [
-    ['Display ID', 'Name', 'Email', 'Role', 'Barangay', 'Status', 'Last active', 'Last login'],
-    ...filteredRows.map(row => [row[7] || row[6], ...row.slice(0, 6), timestamp(row.source?.lastLoginAt)]),
+    ['Account ID', 'Name', 'Email', 'Role', 'Barangay', 'Status', 'Last active', 'Last login'],
+    ...filteredRows.map(row => [row[7] || row[6], ...row.slice(0, 6), row[8]]),
   ])
   const changeSort = key => setSort(current => ({
     key,
@@ -260,12 +262,12 @@ export default function User_Management() {
           {roleDescriptions.map(([title, description, roleClass]) => <article className={'um-role-guide-card ' + roleClass} key={title}><b>{title}</b><p>{description}</p></article>)}
         </section>}
 
-        {canManage && <section className="um-summary">{summary.map(card => <article className={card.color} key={card.label}><i>{card.icon}</i><p>{card.label}</p><b>{card.count}</b></article>)}</section>}
+        {canView && !usersResource.loading && !usersResource.error && <section className="um-summary" aria-label="Account totals">{summary.map(card => <article data-testid="user-summary-card" className={card.color} key={card.label}><i>{card.icon}</i><p>{card.label}</p><b>{card.count}</b></article>)}</section>}
 
         {notice && <div className="um-feedback" role="status"><ShieldNoticeIcon />{notice}<button type="button" onClick={() => setNotice('')} aria-label="Dismiss message">×</button></div>}
 
         {accessResource.loading && <div className="um-state">Checking account permissions…</div>}
-        {!accessResource.loading && accessResource.error && <div className="um-state um-state-error" role="alert">{accessResource.error.message || 'Unable to check account permissions.'}</div>}
+        {!accessResource.loading && accessResource.error && <div className="um-state um-state-error" role="alert"><span>{accessResource.error.message || 'Unable to check account permissions.'}</span><button type="button" onClick={refresh}>Retry</button></div>}
 
         {!accessResource.loading && !accessResource.error && !canView && <section className="um-access-card">
           <ShieldNoticeIcon />
@@ -280,8 +282,8 @@ export default function User_Management() {
             setActiveTab(accountTabs[next][0]); event.currentTarget.parentElement.children[next].focus()
           }}>{label}</button>)}</div><section className="um-directory" id="um-account-panel" role="tabpanel" aria-labelledby={'um-tab-' + activeTab}>
           <div className="um-directory-top"><p><ShieldNoticeIcon className="um-directory-shield" />{tabLabel} {canManage && !residentTab ? null : <span>Read-only access</span>}</p><div><RefreshButton label="Refresh accounts" loading={accessResource.loading || usersResource.loading} onClick={refresh} /><button type="button" onClick={exportRows} disabled={!filteredRows.length}>Export CSV</button></div></div>
-          {usersResource.error && <p className="data-error" role="alert">{usersResource.error.message || 'Unable to load staff accounts.'}</p>}
-          {residentTab && !residentAccounts.length && !usersResource.loading && !usersResource.error && <p className="um-resident-note" role="status">Resident records are unavailable. Resident accounts are managed in the mobile app.</p>}
+          {usersResource.error && <div className="data-error" role="alert"><span>{usersResource.error.message || 'Unable to load accounts.'}</span><button type="button" onClick={() => usersResource.refresh()}>Retry</button></div>}
+          {residentTab && !residentAccounts.length && !usersResource.loading && !usersResource.error && <p className="um-resident-note" role="status">No registered resident accounts were found.</p>}
           {activeTab === 'lgu' && <p className="um-tab-note">Includes Super Admin accounts.</p>}
           <div className="um-controls">
             <label><SearchIcon /><input aria-label="Search accounts" type="search" value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} placeholder="Search by name, email, barangay, or account ID…" /></label>
@@ -289,20 +291,24 @@ export default function User_Management() {
             <select aria-label="Filter by status" value={statusFilter} onChange={event => { setStatusFilter(event.target.value); setPage(1) }}><option>All Status</option><option>Active</option><option>Inactive</option></select>
           </div>
           <div className="um-scroll"><table className={residentTab ? "um-resident-table" : ""} aria-label={tabLabel + " accounts"}><thead><tr>
-            {(residentTab ? [['Name', 0], ['Email', 1], ['Barangay', 3]] : [['Name', 0], ['Email', 1], ['Role', 2], ['Barangay', 3], ['Status', 4], ['Last Active', 5]]).map(([title, key]) => <th key={title}><button type="button" onClick={() => changeSort(key)}>{title}{sortLabel(key)}</button></th>)}
-            {residentTab ? <><th>Contact Number</th><th><button type="button" onClick={() => changeSort(4)}>Account Status{sortLabel(4)}</button></th></> : <th>Last Login</th>}<th>Actions</th>
+            {(residentTab
+              ? [['Name', 0], ['Email', 1], ['Account ID', 7], ['Barangay', 3], ['Contact Number', 9], ['Account Status', 4], ['Last Active', 5], ['Last Login', 8]]
+              : [['Name', 0], ['Email', 1], ['Role', 2], ['Barangay', 3], ['Account ID', 7], ['Status', 4], ['Last Active', 5], ['Last Login', 8]]
+            ).map(([title, key]) => <th key={title}><button type="button" onClick={() => changeSort(key)}>{title}{sortLabel(key)}</button></th>)}
+            <th>Actions</th>
           </tr></thead><tbody>
             {pageRows.map(row => {
               const person = formatUserDetail(row)
               const roleClass = person.backendRole.toLowerCase().replaceAll('_', '-')
               return <tr key={person.id}>
-                <td><div className="um-person"><i>{person.photoURL ? <img src={person.photoURL} alt={person.name + ' profile'} /> : initials(person.name)}</i><span><b data-no-translate>{person.name}</b><small data-no-translate>{person.displayId || person.id}</small></span></div></td>
+                <td><div className="um-person"><i>{person.photoURL ? <img src={person.photoURL} alt={person.name + ' profile'} /> : initials(person.name)}</i><span><b data-no-translate>{person.name}</b></span></div></td>
                 <td data-no-translate>{person.email}</td>
                 {!residentTab && <td><em className={'role ' + roleClass}>{person.role}</em></td>}
-                <td data-no-translate>{person.location}</td>
-                {residentTab && <td data-no-translate>{person.phone}</td>}
+                {residentTab
+                  ? <><td data-no-translate>{person.displayId || person.id || 'Not recorded'}</td><td data-no-translate>{person.location}</td><td data-no-translate>{person.phone}</td></>
+                  : <><td data-no-translate>{person.location}</td><td data-no-translate>{person.displayId || person.id || 'Not recorded'}</td></>}
                 <td><em className={'status ' + person.status.toLowerCase()}>{person.status}</em></td>
-                {!residentTab && <><td data-no-translate>{person.lastActive}</td><td data-no-translate>{person.lastLogin}</td></>}
+                <td data-no-translate>{person.lastActive}</td><td data-no-translate>{person.lastLogin}</td>
                 <td><div className="um-actions">
                   <button type="button" aria-label={'View ' + person.name} title="View account" onClick={() => setDetail({ mode: 'view', person })}><EyeIcon /></button>
                   {canManage && !residentTab && <button type="button" className="edit" aria-label={'Edit ' + person.name} title="Edit account" onClick={() => setDetail({ mode: 'edit', person })}><EditIcon /></button>}
@@ -311,7 +317,7 @@ export default function User_Management() {
               </tr>
             })}
           </tbody></table></div>
-          {!usersResource.loading && !usersResource.error && pageRows.length === 0 && <div className="um-empty">{residentTab && !residentAccounts.length ? 'No resident records are available to display.' : 'No accounts match the selected filters.'}</div>}
+          {!usersResource.loading && !usersResource.error && pageRows.length === 0 && !(residentTab && !residentAccounts.length) && <div className="um-empty">No accounts match the selected filters.</div>}
           <footer className="um-pagination"><span>Showing {filteredRows.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, filteredRows.length)} of {filteredRows.length} accounts</span><div><button type="button" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</button><span>Page {currentPage} of {totalPages}</span><button type="button" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</button></div></footer>
         </section></>}
       </main>

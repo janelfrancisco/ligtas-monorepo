@@ -9,6 +9,11 @@ test('registration sends canonical data consumed by the directory, map and mobil
  const body=centerRegistrationPayload(valid);expect(body).toEqual({name:'Test shelter',barangayId:'barangay_borol_1st',address:valid.location,capacity:200,occupied:20,contactPerson:'Center manager',contactNumber:valid.contactNumber,facilities:['Restrooms'],latitude:14.8187,longitude:120.9054});
  const records=monitoringRecords({evacuationCenters:[{id:'saved',...body,status:'OPEN'}]});expect(records[0].id).toBe('center:saved');expect(records[0].position).toEqual([14.8187,120.9054]);
 });
+test('registration preserves a configured capacity of 20,000 without a hidden maximum',()=>{
+ const body=centerRegistrationPayload({...valid,capacity:'20000',occupancy:'0'});
+ expect(body.capacity).toBe(20000);
+ expect(body.occupied).toBe(0);
+});
 test.each([{barangayId:''},{latitude:'',longitude:''},{latitude:'14.6',longitude:'120.98'},{capacity:'1.5'},{occupancy:'201'},{occupancy:'-1'}])('invalid input is rejected before saving: %p',patch=>{expect(Object.keys(validateCenter({...valid,...patch})).length).toBeGreaterThan(0);});
 test('the form keeps pin, coordinates and selected barangay in its submission',async()=>{
  const submit=jest.fn().mockResolvedValue(undefined),close=jest.fn();render(<RegisterCenter onSubmit={submit} onClose={close}/>);

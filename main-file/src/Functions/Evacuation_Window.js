@@ -4,17 +4,19 @@ import {
 } from './Evacuation_Centers.js';
 
 export const getEvacuationWindowData = (center) => {
-  const [name, location, capacity, occupied, status, tone, facilities, contact, id, displayId] = center;
+  const [name, location, capacity, occupied, status, tone, facilities, contact, id, displayId, source] = center;
 
   return {
     name,
     id,
     displayId: displayId || id || '',
+    source: source || {},
     location,
     capacity,
     occupied,
     status,
     tone,
+    barangayId: source?.barangayId || '',
     facilities,
     available: status === 'CLOSED' ? 0 : getAvailableCapacity(capacity, occupied),
     occupancyRate: getOccupancyPercentage(occupied, capacity),

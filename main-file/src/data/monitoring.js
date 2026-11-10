@@ -35,10 +35,11 @@ export function roadMidpoint(path) {
 
 export function centerStatus(item) {
   const status = String(item.status || '').toUpperCase();
-  if (status === 'CLOSED' || status === 'FULL') return status;
+  if (status === 'CLOSED') return status;
   const capacity = Number(item.capacity ?? item.maxCapacity ?? 0);
   const occupied = Number(item.occupied ?? item.currentOccupancy ?? item.occupancyCount ?? 0);
-  if (capacity <= 0) return 'CAPACITY UNKNOWN';
+  if (!Number.isFinite(capacity) || capacity <= 0) return status === 'FULL' ? 'FULL' : 'CAPACITY UNKNOWN';
+  if (!Number.isFinite(occupied) || occupied < 0) return 'CAPACITY UNKNOWN';
   return occupied >= capacity ? 'FULL' : occupied / capacity >= .8 ? 'NEARLY FULL' : 'AVAILABLE';
 }
 

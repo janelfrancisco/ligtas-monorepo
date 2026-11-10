@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import '../Components/Dashboard.css'
 import '../Components/Evacuation_Centers.css'
+import '../Components/Evacuation_Center_Edit.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
 import shield from '../Components/Assets/shield.png'
@@ -28,9 +29,10 @@ import marker from '../Components/Assets/marker.png'
 import eyePrivate from '../Components/Assets/eye_private.png'
 import Register_Centers from './Register_Centers.jsx'
 import Evacuation_Window from './Evacuation_Window.jsx'
-import { getOccupancyPercentage } from '../Functions/Evacuation_Centers.js'
+import { getAvailableCapacity, getOccupancyPercentage } from '../Functions/Evacuation_Centers.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import { getSessionUser } from '../api/client.js'
 
 const menu = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const centers = []
@@ -38,17 +40,18 @@ const centers = []
 const Evacuation_Centers = () => {
   const navigate = useNavigate()
   const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const canEditCenter = getSessionUser()?.role === 'SUPER_ADMIN'
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [selectedCenter, setSelectedCenter] = useState(null)
   const { data: centerBackendData, request: saveCenter, refresh: refreshCenters, loading, error } = useDatabaseResource('evacuation-centers', centers)
 
   const transformCenter = (item) => {
-    if (Array.isArray(item)) return [...item.slice(0, 9), item[9] || item[8] || '']
+    if (Array.isArray(item)) return [...item.slice(0, 10), item[10] || {}]
     const capacity = Number(item.capacity ?? item.maxCapacity ?? 0)
     const occupancy = Number(item.occupied ?? item.currentOccupancy ?? item.occupancyCount ?? 0)
     const status = centerStatus(item)
-    const tone = status === 'AVAILABLE' ? 'available' : status === 'NEARLY FULL' ? 'nearly-full' : 'full'
-    return [item.name || 'Unnamed center', item.locationText || item.address || 'Not specified', capacity, occupancy, status, tone, Array.isArray(item.facilities) ? item.facilities : [], {person: item.contactPerson || 'Not recorded', phone: item.contactNumber || 'Not recorded'}, item.id || null, item.displayId || item.id || '']
+    const tone = status === 'AVAILABLE' ? 'available' : status === 'NEARLY FULL' ? 'nearly-full' : status === 'CLOSED' ? 'closed' : 'full'
+    return [item.name || item.centerName || 'Unnamed center', item.address || item.locationText || item.location || 'Not specified', capacity, occupancy, status, tone, Array.isArray(item.facilities) ? item.facilities : [], {person: item.contactPerson || 'Not recorded', phone: item.contactNumber || 'Not recorded'}, item.id || null, item.displayId || item.id || '', item]
   }
   const allCenters = (Array.isArray(centerBackendData) ? centerBackendData : centers).map(transformCenter)
 
@@ -68,6 +71,24 @@ const Evacuation_Centers = () => {
     setQuery('')
     if (created?.id) setSelectedMapId('center:' + created.id)
     setSavedMessage(values.centerName.trim() + ' registered. Its location and details are available to the mobile app.')
+  }
+
+  const updateCenter = async (id, body) => {
+    try {
+      const saved = await saveCenter('/' + encodeURIComponent(id), { method: 'PATCH', body })
+      if (saved) {
+        setSelectedCenter(transformCenter(saved))
+        setSavedMessage(`${saved.name || 'Evacuation center'} updated. The saved center details are available to the website and mobile app.`)
+      }
+      return saved
+    } catch (error) {
+      if (error.status === 409) {
+        const latestCenters = await refreshCenters()
+        const latest = Array.isArray(latestCenters) ? latestCenters.find(item => item.id === id) : null
+        if (latest) setSelectedCenter(transformCenter(latest))
+      }
+      throw error
+    }
   }
 
   return (
@@ -95,9 +116,9 @@ const Evacuation_Centers = () => {
             return (
               <article key={name + '-' + index}>
                 <div className="ec-center-head"><div><h2 data-no-translate>{name}</h2><p className="ec-record-id" data-no-translate>{displayId || id || 'ID not assigned'}</p><p><img src={marker} alt="" /><span data-no-translate>{location}</span></p></div><b className={tone}>{status}</b></div>
-                <div className="ec-metrics"><span><small>Capacity</small><b>{capacity}</b></span><span><small>Current Occupancy</small><b>{occupancy}</b></span><span><small>Available Space</small><b>{status === 'CLOSED' ? 0 : Math.max(0, capacity - occupancy)}</b></span></div>
+                <div className="ec-metrics"><span><small>Capacity</small><b>{capacity}</b></span><span><small>Current Occupancy</small><b>{occupancy}</b></span><span><small>Available Space</small><b>{status === 'CLOSED' ? 0 : getAvailableCapacity(capacity, occupancy)}</b></span></div>
                 <div className="ec-bar"><p><small>Occupancy</small><small>{percent}%</small></p><i><i className={tone} style={{ width: percent + '%' }} /></i></div>
-                <footer><div>{services.map((service, serviceIndex) => <span data-no-translate key={service + serviceIndex}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter([name, location, capacity, occupancy, status, tone, services, contact, id, displayId])}><img src={eyePrivate} alt="" />View Details</button></footer>
+                <footer><div>{services.map((service, serviceIndex) => <span data-no-translate key={service + serviceIndex}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter(allCenters.find(center => center[8] === id) || [name, location, capacity, occupancy, status, tone, services, contact, id, displayId])}><img src={eyePrivate} alt="" />View Details</button></footer>
               </article>
             )
           })}</div>
@@ -109,7 +130,7 @@ const Evacuation_Centers = () => {
       </section>
     </main>
     {isRegisterOpen && <Register_Centers onClose={() => setIsRegisterOpen(false)} onSubmit={registerCenter} />}
-    {selectedCenter && <Evacuation_Window center={selectedCenter} onClose={() => setSelectedCenter(null)} />}
+    {selectedCenter && <Evacuation_Window center={selectedCenter} canEdit={canEditCenter} onSaveCenter={updateCenter} onClose={() => setSelectedCenter(null)} />}
   </div>
   )
 }

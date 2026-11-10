@@ -5,6 +5,8 @@ import {
   getEvacuationWindowData,
   isEscapeKey,
 } from '../Functions/Evacuation_Window.js';
+import { centerEditInitialValues, centerEditPayload, validateCenterEdit } from '../Functions/Evacuation_Center_Edit.js';
+import { barangayOptions } from '../data/barangays.js';
 
 const iconPaths = {
   building: (
@@ -55,12 +57,48 @@ const WindowIcon = ({ name, className = '' }) => (
   </svg>
 );
 
-const Evacuation_Window = ({ center, onClose }) => {
+const facilityOptions = ['Medical Aid', 'Food Services', 'Restrooms', 'Generator', 'Wi-Fi', 'Sleeping Area'];
+
+const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter }) => {
   const closeButtonRef = useRef(null);
   const details = getEvacuationWindowData(center);
   const [occupants, setOccupants] = useState([]);
   const [occupantsLoading, setOccupantsLoading] = useState(Boolean(details.id));
   const [occupantsError, setOccupantsError] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState(() => centerEditInitialValues(details.source));
+  const [formErrors, setFormErrors] = useState({});
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const editFacilityOptions = [...new Set([...facilityOptions, ...details.facilities])];
+
+  const startEditing = () => {
+    setForm(centerEditInitialValues(details.source));
+    setFormErrors({});
+    setSaveError('');
+    setEditing(true);
+  };
+
+  const saveChanges = async (event) => {
+    event.preventDefault();
+    if (saving || !details.id || !onSaveCenter) return;
+    const currentStatus = String(details.source.status ?? 'OPEN').toUpperCase() === 'CLOSED' ? 'CLOSED' : 'OPEN';
+    const nextErrors = validateCenterEdit(form, details.occupied, currentStatus);
+    setFormErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+    if (form.status === 'CLOSED' && currentStatus !== 'CLOSED' && !window.confirm('Close this evacuation center? It will no longer accept new check-ins.')) return;
+
+    setSaving(true);
+    setSaveError('');
+    try {
+      await onSaveCenter(details.id, centerEditPayload(form, details.source));
+      setEditing(false);
+    } catch (error) {
+      setSaveError(error?.message || 'Unable to save evacuation center changes.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   useEffect(() => {
     setOccupants([]);
@@ -132,7 +170,7 @@ const Evacuation_Window = ({ center, onClose }) => {
           </button>
         </header>
 
-        <div className="evacuation-window__body">
+        {!editing && <div className="evacuation-window__body">
           <section className="evacuation-window__section">
             <h3>Occupancy</h3>
             <div className="evacuation-window__occupancy-card">
@@ -218,7 +256,38 @@ const Evacuation_Window = ({ center, onClose }) => {
               </div>
             </div>
           </section>
-        </div>
+        </div>}
+
+        {editing && <form className="evacuation-window__edit-form" onSubmit={saveChanges} noValidate>
+          <div className="evacuation-window__edit-grid">
+            <label>Center name<input aria-label="Center name" value={form.name} onChange={event => setForm(current => ({ ...current, name: event.target.value }))} maxLength={200} /></label>
+            {formErrors.name && <p className="evacuation-window__edit-error">{formErrors.name}</p>}
+            <label>Complete address<input aria-label="Complete address" value={form.address} onChange={event => setForm(current => ({ ...current, address: event.target.value }))} maxLength={500} /></label>
+            {formErrors.address && <p className="evacuation-window__edit-error">{formErrors.address}</p>}
+            <label>Barangay<select aria-label="Center barangay" value={form.barangayId} onChange={event => setForm(current => ({ ...current, barangayId: event.target.value }))}><option value="">Select barangay</option>{barangayOptions.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+            {formErrors.barangayId && <p className="evacuation-window__edit-error">{formErrors.barangayId}</p>}
+            <div className="evacuation-window__edit-pair">
+              <label>Latitude<input aria-label="Center latitude" inputMode="decimal" value={form.latitude} onChange={event => setForm(current => ({ ...current, latitude: event.target.value }))} /></label>
+              <label>Longitude<input aria-label="Center longitude" inputMode="decimal" value={form.longitude} onChange={event => setForm(current => ({ ...current, longitude: event.target.value }))} /></label>
+            </div>
+            {formErrors.coordinates && <p className="evacuation-window__edit-error">{formErrors.coordinates}</p>}
+            <label>Total capacity<input aria-label="Total capacity" type="number" min="1" step="1" value={form.capacity} onChange={event => setForm(current => ({ ...current, capacity: event.target.value }))} /></label>
+            <p className="evacuation-window__edit-hint">Current occupancy: {details.occupied}. Occupancy is managed by check-in and check-out records.</p>
+            {formErrors.capacity && <p className="evacuation-window__edit-error">{formErrors.capacity}</p>}
+            <label>Operational status<select aria-label="Operational status" value={form.status} onChange={event => setForm(current => ({ ...current, status: event.target.value }))}><option value="OPEN">Open</option><option value="CLOSED">Closed</option></select></label>
+            {formErrors.status && <p className="evacuation-window__edit-error">{formErrors.status}</p>}
+            <p className="evacuation-window__edit-hint">Full and nearly full availability is calculated from capacity and current occupancy.</p>
+            <label>Contact person<input aria-label="Contact person" value={form.contactPerson} onChange={event => setForm(current => ({ ...current, contactPerson: event.target.value }))} maxLength={500} /></label>
+            <label>Contact number<input aria-label="Contact number" value={form.contactNumber} onChange={event => setForm(current => ({ ...current, contactNumber: event.target.value }))} maxLength={500} /></label>
+            {formErrors.contact && <p className="evacuation-window__edit-error">{formErrors.contact}</p>}
+            <fieldset><legend>Available facilities</legend>{editFacilityOptions.map(facility => <label key={facility}><input type="checkbox" checked={form.facilities.includes(facility)} onChange={() => setForm(current => ({ ...current, facilities: current.facilities.includes(facility) ? current.facilities.filter(item => item !== facility) : [...current.facilities, facility] }))} />{facility}</label>)}</fieldset>
+            {formErrors.facilities && <p className="evacuation-window__edit-error">{formErrors.facilities}</p>}
+          </div>
+          {saveError && <p className="evacuation-window__edit-error" role="alert">{saveError}</p>}
+          <div className="evacuation-window__edit-actions"><button type="button" onClick={() => { setEditing(false); setFormErrors({}); setSaveError(''); }} disabled={saving}>Cancel</button><button className="primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</button></div>
+        </form>}
+
+        {!editing && canEdit && details.id && <footer className="evacuation-window__actions"><button type="button" onClick={startEditing}>Edit Center</button></footer>}
       </section>
     </div>
   );

@@ -1,0 +1,59 @@
+.user-management-page .um-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.user-management-page .um-summary article {
+  min-width: 0;
+}
+
+.user-management-page .um-directory table {
+  min-width: 1320px;
+}
+
+.user-management-page .um-directory .um-resident-table {
+  min-width: 1260px;
+}
+
+.user-management-page .data-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 16px;
+  padding: 10px 12px;
+  border: 1px solid #f3c7cd;
+  border-radius: 7px;
+  color: #a22338;
+  background: #fff7f8;
+  font-size: 11px;
+}
+
+.user-management-page .data-error button {
+  border: 1px solid #d697a1;
+  border-radius: 6px;
+  padding: 5px 10px;
+  color: #8e1f32;
+  background: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  .user-management-page .um-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .user-management-page .um-summary article {
+    min-height: 108px;
+    padding: 11px 9px;
+  }
+
+  .user-management-page .um-summary p {
+    font-size: 8px;
+  }
+
+  .user-management-page .um-summary b {
+    font-size: 20px;
+  }
+}

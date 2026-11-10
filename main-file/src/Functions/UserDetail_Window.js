@@ -1,7 +1,7 @@
 import { timestamp } from '../data/monitoring.js';
 import { formatBarangay } from '../data/barangays.js';
 
-const roleLabels = { SUPER_ADMIN: 'Super Admin', LGU_ADMIN: 'LGU Admin', BARANGAY_OFFICIAL: 'Barangay Official' };
+const roleLabels = { SUPER_ADMIN: 'Super Admin', LGU_ADMIN: 'LGU Admin', BARANGAY_OFFICIAL: 'Barangay Official', RESIDENT: 'Resident' };
 
 export const formatUserDetail = (row) => {
   const [name, email, role, location, status, lastActive, id] = row;
