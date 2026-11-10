@@ -21,11 +21,11 @@ import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
-import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { filterAuditLogs, paginateItems } from '../Functions/Audit_logs.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import EmergencyModeToggle from '../Components/EmergencyModeToggle.jsx'
 
 const nav = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [documentIcon, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
 const PAGE_SIZE = 10
@@ -69,7 +69,7 @@ function AuditDetails({ value }) {
 
 export default function Audit_Logs() {
   const navigate = useNavigate()
-  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const emergencyMode = useEmergencyMode()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All Categories')
   const [role, setRole] = useState('All Roles')
@@ -113,7 +113,7 @@ const logs = (Array.isArray(logsBackendData) ? logsBackendData : placeholderLogs
     <header className='header'>
       <label className='search-bar'><img src={search} alt='' /><input type='search' placeholder='Search audit logs...' value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></label>
       <div className='header-right'>
-        <button className={`emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} type='button' onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
+        <EmergencyModeToggle className="emergency emergency-toggle" mode={emergencyMode} />
         <Notification><button className='notification' type='button'><img src={bell} alt='' /><i>2</i></button></Notification>
         <Profile_Overlay onLogout={() => navigate('/Login')}><img className='avatar' src={user} alt='Admin User' /><span className='admin'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
       </div>

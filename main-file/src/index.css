@@ -65,6 +65,11 @@ code {
   outline-offset: 3px;
 }
 
+.emergency-toggle:disabled {
+  cursor: wait;
+  opacity: .75;
+}
+
 .emergency-toggle.is-active {
   border-color: #e30625;
   color: #fff;

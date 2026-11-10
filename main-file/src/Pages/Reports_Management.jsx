@@ -26,11 +26,11 @@ import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
-import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { getActiveReportGroup } from '../Functions/Reports_Management.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import EmergencyModeToggle from '../Components/EmergencyModeToggle.jsx'
 
 const navItems = [
   [layout, 'Dashboard', '/Dashboard'],
@@ -144,7 +144,7 @@ const Reports_Management = () => {
   const [searchParams] = useSearchParams()
   const incomingSearch = searchParams.get('search') || ''
   const navigate = useNavigate()
-  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const emergencyMode = useEmergencyMode()
   const { data: rawReportsData, request: saveReport, refresh: refreshReports, loading, error } = useDatabaseResource('reports', emptyReportsPlaceholder)
   const rawReports = Array.isArray(rawReportsData) ? rawReportsData : emptyReportsPlaceholder
 
@@ -215,7 +215,7 @@ const Reports_Management = () => {
 
       <header className="rm-header">
         <GlobalSearch className="rm-global-search" />
-        <div className="rm-header-actions"><button type="button" className={`rm-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`}onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button><Notification><button type="button" className="rm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="rm-avatar" /><span className="rm-user"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
+        <div className="rm-header-actions"><EmergencyModeToggle className="rm-emergency emergency-toggle" mode={emergencyMode} /><Notification><button type="button" className="rm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="rm-avatar" /><span className="rm-user"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
       </header>
 
       <main className="rm-main">

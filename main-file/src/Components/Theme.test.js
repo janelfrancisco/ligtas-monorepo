@@ -16,6 +16,12 @@ themeRoot.walkRules(rule => {
 });
 
 describe('LigTAS shared dark theme', () => {
+  test('the dark search field leaves room for suggestions below the control', () => {
+    const searchField = darkRules.find(rule => rule.selector.endsWith('.global-search.settings-search)'));
+    expect(searchField).toBeDefined();
+    expect(searchField.nodes.some(node => node.prop === 'overflow' && ['hidden', 'clip'].includes(node.value))).toBe(false);
+  });
+
   test('remaining module surfaces and global search use dark theme tokens', () => {
     const selectors = darkRules.map(rule => rule.selector).join('\n');
     [
