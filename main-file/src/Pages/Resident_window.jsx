@@ -18,7 +18,7 @@ export default function Resident_window({ person, onClose }) {
     return () => { document.body.style.overflow = originalOverflow }
   }, [])
 
-  return <div className="rw-backdrop" role="presentation" onMouseDown={onClose}>
+  return <div className="rw-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
     <section className="rw-window" role="dialog" aria-modal="true" aria-labelledby="rw-title" onMouseDown={event => event.stopPropagation()}>
       <button className="rw-close" type="button" onClick={onClose} aria-label="Close window"><CloseIcon /></button>
       <h2 id="rw-title">User Details</h2>

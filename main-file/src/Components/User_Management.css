@@ -16,6 +16,9 @@
 .um-directory th:nth-child(1){width:18%}.um-directory th:nth-child(2){width:17%}.um-directory th:nth-child(3){width:11%}.um-directory th:nth-child(4){width:18%}.um-directory th:nth-child(5){width:10%}.um-directory th:nth-child(6){width:14%}.um-directory th:nth-child(7){width:12%}
 .um-directory th:last-child,.um-directory td:last-child{padding-right:16px}
 .um-directory tbody tr:hover{background:#fbfdff}
+.um-directory tbody tr.um-clickable-row{cursor:pointer;transition:background-color .14s ease}
+.um-directory tbody tr.um-clickable-row:hover{background:#f1f6ff}
+.um-directory tbody tr.um-clickable-row:focus-visible{outline:2px solid #3574c9;outline-offset:-2px}
 .um-directory td{height:55px}
 .um-actions{justify-content:flex-start}
 @media(max-width:820px){.um-main{padding:98px 16px 28px}}
@@ -41,8 +44,8 @@
 @media(max-width:640px){.um-controls select:nth-of-type(1),.um-controls select:nth-of-type(2){width:100%}.um-directory{border-radius:10px}}
 
 /* Match Evacuation Centers' primary register button. */
-.um-add{min-width:205px;min-height:46px;height:46px;padding:0 18px;border-radius:8px;box-shadow:0 2px 4px rgba(24,81,211,.25);font-size:12px;font-weight:600}
-.um-add span{display:grid;width:19px;height:19px;place-items:center;border:1px solid rgba(255,255,255,.56);border-radius:50%;font-size:16px;font-weight:400;line-height:1}
+.user-management-page .um-add{min-width:205px;min-height:46px;height:46px;padding:0 18px;border-radius:8px;box-shadow:0 2px 4px rgba(24,81,211,.25);font-size:12px;font-weight:500;line-height:1.5}
+.user-management-page .um-add span{display:grid;width:19px;height:19px;place-items:center;border:1px solid rgba(255,255,255,.56);border-radius:50%;font-size:16px;font-weight:400;line-height:1}
 .um-person>i.administrator{margin-left:0;background:linear-gradient(135deg,#3f4e5a,#c79572 48%,#718495 49%)}
 @media(max-width:640px){.um-add{min-width:34px;width:34px;height:34px;min-height:34px}.um-add span{width:18px;height:18px}}
 
@@ -124,5 +127,5 @@
 @media(max-width:640px) {
  .user-management-page .um-heading { flex-wrap:wrap; gap:12px; }
  .user-management-page .um-heading > div { min-width:0; flex:1 1 220px; }
- .user-management-page .um-add { width:auto; min-width:0; height:auto; min-height:36px; padding:8px 12px; font-size:11px; line-height:1.5; }
+ .user-management-page .um-add { width:auto; min-width:0; height:auto; min-height:36px; padding:8px 12px; font-size:12px; line-height:1.5; }
 }

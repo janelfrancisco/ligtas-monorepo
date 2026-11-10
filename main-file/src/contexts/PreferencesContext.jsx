@@ -11,6 +11,12 @@ const defaults = {
 };
 const Context = createContext(null);
 const preferenceKey = `ligtas.preferences.${getSessionUser()?.id || 'current'}`;
+const pendingPreferenceKey = `${preferenceKey}.pending`;
+
+function readPendingPreferences() {
+  try { return JSON.parse(localStorage.getItem(pendingPreferenceKey) || '{}'); }
+  catch { return {}; }
+}
 const translatedNodes = new WeakMap();
 const translatedAttributes = new WeakMap();
 
@@ -43,7 +49,7 @@ function translateElement(element, language) {
 }
 
 function getInitialPreferences() {
-  try { return { ...defaults, ...JSON.parse(localStorage.getItem(preferenceKey) || '{}') }; }
+  try { return { ...defaults, ...JSON.parse(localStorage.getItem(preferenceKey) || '{}'), ...readPendingPreferences() }; }
   catch { return defaults; }
 }
 
@@ -68,10 +74,12 @@ export function PreferencesProvider({ children }) {
     if (activeRef.current) setLoaded(false);
     try {
       const value = await apiRequest(databasePaths.settings);
+      const pending = readPendingPreferences();
       if (activeRef.current && value && typeof value === 'object') {
         setPreferences(current => ({
           ...current,
           ...value,
+          ...pending,
           notifications: { ...defaults.notifications, ...current.notifications, ...(value.notifications || {}) },
         }));
       }
@@ -114,11 +122,18 @@ export function PreferencesProvider({ children }) {
     const previous = preferences;
     const next = { ...previous, ...changes, notifications: { ...previous.notifications, ...(changes.notifications || {}) } };
     setPreferences(next);
+    const keepsThemeLocally = typeof changes.theme === 'boolean';
+    if (keepsThemeLocally) {
+      try { localStorage.setItem(pendingPreferenceKey, JSON.stringify({ theme: changes.theme })); } catch { /* Keep the selected theme in memory. */ }
+    }
     try {
       if (isDatabaseConfigured) await apiRequest(databasePaths.settings, { method: 'PATCH', body: changes });
+      if (keepsThemeLocally && readPendingPreferences().theme === changes.theme) {
+        try { localStorage.removeItem(pendingPreferenceKey); } catch { /* The saved preference remains available in memory. */ }
+      }
       return next;
     } catch (error) {
-      setPreferences(previous);
+      if (!keepsThemeLocally) setPreferences(previous);
       throw error;
     }
   }, [preferences]);

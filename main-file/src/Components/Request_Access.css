@@ -13,16 +13,20 @@
 }
 
 .request-access-modal {
+  display: flex;
+  flex-direction: column;
   position: relative;
   width: min(468px, 100%);
   max-height: calc(100dvh - 48px);
-  overflow-y: auto;
+  overflow: hidden;
   padding: 29px 22px 22px;
   color: #173e51;
   background: #ffffff;
   border-radius: 14px;
   box-shadow: 0 18px 38px rgba(11, 35, 48, 0.24);
 }
+
+.request-access-form { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 
 .request-access-modal,
 .request-access-modal button,
@@ -172,6 +176,8 @@
   padding-left: 11px;
 }
 
+.request-access-role-wrap select { padding-left: 11px; }
+
 .request-access-textarea-wrap {
   margin-bottom: 17px;
 }
@@ -233,4 +239,51 @@
     grid-template-columns: 1fr;
     gap: 0;
   }
+}
+
+/* Match the shared LigTAS form and dialog scale. */
+.request-access-modal {
+  width: min(520px, 100%);
+  padding: 30px 28px 26px;
+  color: #172233;
+  border: 1px solid #d6e4ef;
+  border-radius: 14px;
+  box-shadow: 0 20px 55px rgba(21, 42, 68, .2);
+}
+.request-access-heading { margin-bottom: 24px; }
+.request-access-heading h2 { color: #172233; font-size: 21px; font-weight: 600; line-height: 1.35; }
+.request-access-heading p { color: #607084; font-size: 12px; line-height: 1.6; }
+.request-access-form > label,
+.request-access-grid label { margin-bottom: 6px; color: #34465e; font-size: 12px; font-weight: 500; line-height: 1.5; }
+.request-access-input-wrap,
+.request-access-grid .request-access-input-wrap,
+.request-access-textarea-wrap { margin-bottom: 16px; }
+.request-access-field-icon { width: 16px; height: 16px; color: #71839a; }
+.request-access-modal input,
+.request-access-modal select,
+.request-access-modal textarea {
+  color: #172233;
+  background: #fff;
+  border-color: #cfdceb;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.request-access-modal input,
+.request-access-modal select,
+.request-access-modal .request-access-input-wrap input { height: 44px; }
+.request-access-modal input:focus,
+.request-access-modal select:focus,
+.request-access-modal textarea:focus { border-color: #2459d9; box-shadow: 0 0 0 3px rgba(36, 89, 217, .12); }
+.request-access-modal input::placeholder,
+.request-access-modal textarea::placeholder { color: #8190a2; }
+.request-access-modal textarea { min-height: 92px; height: auto; }
+.request-access-submit { height: 44px; background: #2459d9; border-radius: 9px; font-size: 13px !important; }
+.request-access-submit:hover { background: #1e4cba; }
+.request-access-close { top: 17px; right: 18px; width: 32px; height: 32px; color: #607084; font-size: 22px !important; }
+.request-access-close:hover,
+.request-access-close:focus-visible { color: #172233; background: #edf4fb; }
+@media (max-width: 520px) {
+  .request-access-modal { padding: 25px 18px 20px; }
+  .request-access-heading h2 { font-size: 19px; }
 }

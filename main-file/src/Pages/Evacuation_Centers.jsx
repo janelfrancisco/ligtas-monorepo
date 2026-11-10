@@ -26,10 +26,10 @@ import search from '../Components/Assets/search.png'
 import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import marker from '../Components/Assets/marker.png'
-import eyePrivate from '../Components/Assets/eye_private.png'
 import Register_Centers from './Register_Centers.jsx'
 import Evacuation_Window from './Evacuation_Window.jsx'
 import { getAvailableCapacity, getOccupancyPercentage } from '../Functions/Evacuation_Centers.js'
+import { centerEditInitialValues, centerEditPayload } from '../Functions/Evacuation_Center_Edit.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
 import { getSessionUser } from '../api/client.js'
@@ -43,6 +43,9 @@ const Evacuation_Centers = () => {
   const canEditCenter = getSessionUser()?.role === 'SUPER_ADMIN'
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [selectedCenter, setSelectedCenter] = useState(null)
+  const [editingOnOpen, setEditingOnOpen] = useState(false)
+  const [cardActionError, setCardActionError] = useState('')
+  const [statusActionId, setStatusActionId] = useState('')
   const { data: centerBackendData, request: saveCenter, refresh: refreshCenters, loading, error } = useDatabaseResource('evacuation-centers', centers)
 
   const transformCenter = (item) => {
@@ -56,11 +59,16 @@ const Evacuation_Centers = () => {
   const allCenters = (Array.isArray(centerBackendData) ? centerBackendData : centers).map(transformCenter)
 
   const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState('ALL')
   const [searchParams] = useSearchParams()
   const incomingSearch = searchParams.get('search') || ''
   useEffect(() => { if (incomingSearch) setQuery(incomingSearch) }, [incomingSearch])
   const [selectedMapId, setSelectedMapId] = useState(null)
-  const centerDirectory = allCenters.filter(row => `${row[0]} ${row[1]} ${row[9] || ''}`.toLowerCase().includes(query.trim().toLowerCase()))
+  const centerDirectory = allCenters.filter(row => {
+    const matchesQuery = `${row[0]} ${row[1]} ${row[9] || ''}`.toLowerCase().includes(query.trim().toLowerCase())
+    const matchesStatus = statusFilter === 'ALL' || row[4] === statusFilter
+    return matchesQuery && matchesStatus
+  })
   const mapRecords = useMemo(() => monitoringRecords({evacuationCenters: centerBackendData}).filter(item => (item.title + ' ' + item.description).toLowerCase().includes(query.trim().toLowerCase())), [centerBackendData, query])
   const summary = [['Total Centers', allCenters.length, 'blue'], ['Available', allCenters.filter(row => row[4] === 'AVAILABLE').length, 'green'], ['Nearly Full', allCenters.filter(row => row[4] === 'NEARLY FULL').length, 'yellow'], ['Full / Closed', allCenters.filter(row => ['FULL','CLOSED'].includes(row[4])).length, 'red']]
 
@@ -77,7 +85,7 @@ const Evacuation_Centers = () => {
     try {
       const saved = await saveCenter('/' + encodeURIComponent(id), { method: 'PATCH', body })
       if (saved) {
-        setSelectedCenter(transformCenter(saved))
+        if (selectedCenter?.[8] === id) setSelectedCenter(transformCenter(saved))
         setSavedMessage(`${saved.name || 'Evacuation center'} updated. The saved center details are available to the website and mobile app.`)
       }
       return saved
@@ -85,9 +93,37 @@ const Evacuation_Centers = () => {
       if (error.status === 409) {
         const latestCenters = await refreshCenters()
         const latest = Array.isArray(latestCenters) ? latestCenters.find(item => item.id === id) : null
-        if (latest) setSelectedCenter(transformCenter(latest))
+        if (latest && selectedCenter?.[8] === id) setSelectedCenter(transformCenter(latest))
       }
       throw error
+    }
+  }
+
+  const openCenter = (center, edit = false) => {
+    setCardActionError('')
+    setEditingOnOpen(edit)
+    setSelectedCenter(center)
+  }
+
+  const changeCenterStatus = async (center, nextStatus) => {
+    const source = center?.[10] || {}
+    const id = center?.[8]
+    if (!id || !canEditCenter || statusActionId === id) return
+    const form = centerEditInitialValues(source)
+    if (form.status === nextStatus) return
+    if (nextStatus === 'CLOSED' && Number(center[3]) > 0) {
+      setCardActionError('Check out all current occupants before deactivating this center.')
+      return
+    }
+    if (nextStatus === 'CLOSED' && !window.confirm(`Deactivate ${center[0]}? It will no longer accept new check-ins.`)) return
+    setCardActionError('')
+    setStatusActionId(id)
+    try {
+      await updateCenter(id, centerEditPayload({ ...form, status: nextStatus }, source))
+    } catch (statusError) {
+      setCardActionError(statusError?.message || 'Unable to update this center status.')
+    } finally {
+      setStatusActionId('')
     }
   }
 
@@ -107,18 +143,43 @@ const Evacuation_Centers = () => {
     <main className="ec-main">
       <section className="ec-title"><div><h1>Evacuation Center Management</h1><p>View evacuation centers, capacity, and occupancy.</p></div><button className="ec-register-button" type="button" onClick={() => setIsRegisterOpen(true)}><span>+</span> Register New Center</button></section>
       <section className="ec-summary">{summary.map(([label, value, tone]) => <article className={tone} key={label}><span><img src={apartment} alt="" /></span><p>{label}</p><strong>{value}</strong></article>)}</section>
-      {savedMessage && <p role="status" className="data-status">{savedMessage}</p>}{error && <p role="alert" className="data-error">{error.message}</p>}<div className="data-toolbar"><input aria-label="Search shelters" placeholder="Search name or location" value={query} onChange={e => setQuery(e.target.value)} /><RefreshButton label="Refresh centers" loading={loading} onClick={refreshCenters} /></div>
+      {savedMessage && <p role="status" className="data-status">{savedMessage}</p>}{error && <p role="alert" className="data-error">{error.message}</p>}{cardActionError && <p role="alert" className="data-error">{cardActionError}</p>}<div className="data-toolbar"><input aria-label="Search shelters" placeholder="Search name or location" value={query} onChange={e => setQuery(e.target.value)} /><select aria-label="Filter evacuation centers by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}><option value="ALL">All statuses</option><option value="AVAILABLE">Available</option><option value="NEARLY FULL">Nearly full</option><option value="FULL">Full</option><option value="CLOSED">Closed</option><option value="CAPACITY UNKNOWN">Capacity unknown</option></select><RefreshButton label="Refresh centers" loading={loading} onClick={refreshCenters} /></div>
       <section className="ec-layout">
         <section className="ec-directory">
           <header>Shelter Directory</header>
           <div>{!centerDirectory.length && <p className="data-status">No centers match your search.</p>}{centerDirectory.map(([name, location, capacity, occupancy, status, tone, services, contact, id, displayId], index) => {
             const percent = getOccupancyPercentage(occupancy, capacity)
+            const center = allCenters.find(item => item[8] === id) || [name, location, capacity, occupancy, status, tone, services, contact, id, displayId]
+            const isClosed = String(center[10]?.status ?? (status === 'CLOSED' ? 'CLOSED' : 'OPEN')).toUpperCase() === 'CLOSED'
+            const showDetails = () => openCenter(center)
             return (
-              <article key={name + '-' + index}>
+              <article
+                className="ec-center-card"
+                key={name + '-' + index}
+                role="group"
+                tabIndex={0}
+                aria-label={`Evacuation center: ${name}`}
+                onClick={showDetails}
+                onKeyDown={event => {
+                  if (event.target !== event.currentTarget) return
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    showDetails()
+                  }
+                }}
+              >
                 <div className="ec-center-head"><div><h2 data-no-translate>{name}</h2><p className="ec-record-id" data-no-translate>{displayId || id || 'ID not assigned'}</p><p><img src={marker} alt="" /><span data-no-translate>{location}</span></p></div><b className={tone}>{status}</b></div>
                 <div className="ec-metrics"><span><small>Capacity</small><b>{capacity}</b></span><span><small>Current Occupancy</small><b>{occupancy}</b></span><span><small>Available Space</small><b>{status === 'CLOSED' ? 0 : getAvailableCapacity(capacity, occupancy)}</b></span></div>
                 <div className="ec-bar"><p><small>Occupancy</small><small>{percent}%</small></p><i><i className={tone} style={{ width: percent + '%' }} /></i></div>
-                <footer><div>{services.map((service, serviceIndex) => <span data-no-translate key={service + serviceIndex}>{service}</span>)}</div><button type="button" onClick={() => setSelectedCenter(allCenters.find(center => center[8] === id) || [name, location, capacity, occupancy, status, tone, services, contact, id, displayId])}><img src={eyePrivate} alt="" />View Details</button></footer>
+                <footer>
+                  <div className="ec-center-services">{services.map((service, serviceIndex) => <span data-no-translate key={service + serviceIndex}>{service}</span>)}</div>
+                  <div className="ec-center-actions">
+                    {canEditCenter && id && <>
+                      <button className="ec-card-action ec-card-action--edit" type="button" aria-label={`Edit ${name}`} onClick={event => { event.stopPropagation(); openCenter(center, true) }}>Edit</button>
+                      <button className={`ec-card-action ${isClosed ? 'ec-card-action--activate' : 'ec-card-action--deactivate'}`} type="button" disabled={statusActionId === id} aria-label={`${statusActionId === id ? 'Updating' : isClosed ? 'Activate' : 'Deactivate'} ${name}`} onClick={event => { event.stopPropagation(); changeCenterStatus(center, isClosed ? 'OPEN' : 'CLOSED') }}>{statusActionId === id ? 'Updating…' : isClosed ? 'Activate' : 'Deactivate'}</button>
+                    </>}
+                  </div>
+                </footer>
               </article>
             )
           })}</div>
@@ -130,7 +191,7 @@ const Evacuation_Centers = () => {
       </section>
     </main>
     {isRegisterOpen && <Register_Centers onClose={() => setIsRegisterOpen(false)} onSubmit={registerCenter} />}
-    {selectedCenter && <Evacuation_Window center={selectedCenter} canEdit={canEditCenter} onSaveCenter={updateCenter} onClose={() => setSelectedCenter(null)} />}
+    {selectedCenter && <Evacuation_Window key={selectedCenter[8] || selectedCenter[0]} center={selectedCenter} canEdit={canEditCenter} startInEditMode={editingOnOpen} onSaveCenter={updateCenter} onClose={() => setSelectedCenter(null)} />}
   </div>
   )
 }

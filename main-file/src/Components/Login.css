@@ -162,6 +162,22 @@ input:focus{
 .forgot-password-panel .forgot-error,.forgot-password-panel .forgot-success{margin:.65rem 0 0;line-height:1.4}
 .forgot-password-panel .forgot-error{color:#b42318}
 .forgot-password-panel .forgot-success{color:#176b42}
+.forgot-password-panel {
+  padding:16px;
+  border-color:#d6e4ef;
+  border-radius:10px;
+  color:#34465e;
+  background:#f6faff;
+  font-size:13px;
+  line-height:1.6;
+}
+.forgot-password-panel > p { font-size:13px; line-height:1.6; }
+.forgot-password-panel label { color:#34465e; font-size:12px; line-height:1.5; }
+.forgot-password-panel input { min-height:42px; color:#172233; font-size:13px; }
+.forgot-password-panel form > button[type="submit"] { min-height:42px; background:#2459d9; font-size:13px; }
+.forgot-password-panel form > button[type="submit"]:hover:not(:disabled) { background:#1e4cba; }
+.forgot-password-panel .forgot-back { font-size:12px; }
+.forgot-password-panel .forgot-error,.forgot-password-panel .forgot-success { font-size:12px; }
 /* This is the style for the login button*/
 .login-button{
     width: 100%;

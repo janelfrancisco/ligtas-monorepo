@@ -103,7 +103,7 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
   const deny = () => perform(onDeny)
   const resolve = () => perform(onResolve)
   return (
-    <div className="reports-window-backdrop">
+    <div className="reports-window-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !saving && photoIndex === null) onClose() }}>
       <section className="reports-window" inert={photoIndex !== null ? true : undefined} role="dialog" aria-modal={photoIndex === null ? "true" : undefined} aria-labelledby="reports-window-title">
         <header className="reports-window__header">
           <div className="reports-window__heading"><i><WindowIcon name="report" /></i><span><small>REPORT DETAILS</small><h2 id="reports-window-title" data-no-translate>{report.displayId || report.id}</h2></span></div>

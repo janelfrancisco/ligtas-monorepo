@@ -48,7 +48,7 @@ export default function Profile_Window({ onClose, profile = {} }) {
     }
   }, [onClose])
 
-  return createPortal(<div className="profile-window-backdrop" onMouseDown={onClose}>
+  return createPortal(<div className="profile-window-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
     <aside className="profile-window" role="dialog" aria-modal="true" aria-label={profileDetails.name + ' profile'} onMouseDown={event => event.stopPropagation()}>
       <header className="profile-window__hero">
         <div className="profile-window__eyebrow"><Icon type="shield" />ADMIN PROFILE</div>
