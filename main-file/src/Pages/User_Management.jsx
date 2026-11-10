@@ -8,13 +8,14 @@ import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
 import GlobalSearch from '../Components/GlobalSearch.jsx'
 import Add_User from './Add_User.jsx'
+import AccessRequest_Window from './AccessRequest_Window.jsx'
 import UserDetail_Window from './UserDetail_Window.jsx'
 import ResidentWindow from './Resident_window.jsx'
 import { formatUserDetail } from '../Functions/UserDetail_Window.js'
 import AccountIdValue from '../Components/AccountIdValue.jsx'
 import '../Components/AccountIdValue.css'
 import { downloadCsv } from '../data/table.js'
-import { formatBarangay } from '../data/barangays.js'
+import { barangayOptions, formatBarangay } from '../data/barangays.js'
 import { timestamp } from '../data/monitoring.js'
 import { apiRequest, databasePaths, getSessionUser, setSessionUser } from '../api/client.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
@@ -47,6 +48,7 @@ const operationalNavItems = [
   [clipboard, 'Audit Logs', '/Audit_Logs'],
 ]
 const emptyUsers = []
+const emptyRequests = []
 const emptyAccess = { canView: false, canManage: false, visibleRoles: [] }
 const roleLabels = {
   SUPER_ADMIN: 'Super Admin',
@@ -57,11 +59,7 @@ const roleLabels = {
 const knownRoles = new Set(['SUPER_ADMIN', 'LGU_ADMIN', 'BARANGAY_OFFICIAL'])
 const accountTabs = [['lgu', 'LGU Administrators'], ['bo', 'Barangay Officials (BO)'], ['residents', 'Residents']]
 const initialTabState = () => ({ search: '', roleFilter: 'All Roles', statusFilter: 'All Status', barangayFilter: '', sort: { key: 0, direction: 'asc' }, page: 1 })
-const roleDescriptions = [
-  ['Super Admin', 'Manages system accounts, permissions, and system settings.', 'super-admin'],
-  ['LGU Admin', 'MDRRMO personnel responsible for flood monitoring, alerts, and evacuation centers.', 'lgu-admin'],
-  ['Barangay Official', 'Uses the mobile app for report verification and evacuation-related tasks.', 'barangay-official'],
-]
+
 const pageSize = 10
 
 const UserIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.1" /><path d="M5.5 19c.6-3 2.9-4.6 6.5-4.6s5.9 1.6 6.5 4.6" /></svg>
@@ -107,9 +105,16 @@ export default function User_Management() {
   const loadAccounts = useCallback((path, options) => apiRequest(path, options), [])
   const accessResource = useDatabaseResource('users/access', emptyAccess)
   const usersResource = useDatabaseResource(databasePaths.users, emptyUsers, loadAccounts)
+  const accessRequestsPath = databasePaths.auth?.accessRequests || 'access-requests'
+  const accessRequestsResource = useDatabaseResource(accessRequestsPath, emptyRequests, loadAccounts)
   const emergencyMode = useEmergencyMode()
   const [showAdd, setShowAdd] = useState(false)
   const [detail, setDetail] = useState(null)
+  const [selectedAccessRequest, setSelectedAccessRequest] = useState(null)
+  const [registrationRequest, setRegistrationRequest] = useState(null)
+  const [registrationConfirmation, setRegistrationConfirmation] = useState(null)
+  const [requestActionBusy, setRequestActionBusy] = useState(false)
+  const [requestActionError, setRequestActionError] = useState('')
   const [activeTab, setActiveTab] = useState('lgu')
   const [tabStates, setTabStates] = useState(() => Object.fromEntries(accountTabs.map(([id]) => [id, initialTabState()])))
   const { search, roleFilter, statusFilter, barangayFilter, sort, page } = tabStates[activeTab]
@@ -120,6 +125,7 @@ export default function User_Management() {
   const setSort = value => updateTab('sort', value)
   const setPage = value => updateTab('page', value)
   const residentTab = activeTab === 'residents'
+  const canReviewAccessRequests = ['SUPER_ADMIN', 'LGU_ADMIN'].includes(sessionUser?.role)
   const [notice, setNotice] = useState('')
   const access = accessResource.data || emptyAccess
   const canManage = isSuperAdmin && access.canManage === true
@@ -133,6 +139,7 @@ export default function User_Management() {
     [rawAccounts],
   )
   const residentAccounts = useMemo(() => rawAccounts.filter(account => account.role === 'RESIDENT'), [rawAccounts])
+  const accessRequests = Array.isArray(accessRequestsResource.data) ? accessRequestsResource.data : emptyRequests
   const rows = useMemo(() => {
     const accounts = activeTab === 'lgu' ? staffAccounts.filter(account => ['SUPER_ADMIN', 'LGU_ADMIN'].includes(account.role)) : activeTab === 'bo' ? staffAccounts.filter(account => account.role === 'BARANGAY_OFFICIAL') : residentAccounts
     return accounts.map(makeUserRow)
@@ -153,6 +160,16 @@ export default function User_Management() {
       return left.localeCompare(right, undefined, { numeric: true }) * (sort.direction === 'asc' ? 1 : -1)
     })
   }, [rows, search, roleFilter, statusFilter, barangayFilter, sort])
+  const requestRoleForTab = activeTab === 'lgu' ? 'LGU Staff' : activeTab === 'bo' ? 'Barangay Official' : ''
+  const pendingAccessRequests = accessRequests.filter(request => {
+    const requestRole = String(request.role || '').toLowerCase()
+    const matchesRole = activeTab === 'lgu'
+      ? ['lgu staff', 'lgu admin', 'lgu_admin'].includes(requestRole)
+      : activeTab === 'bo' && ['barangay official', 'barangay_official'].includes(requestRole)
+    const query = search.trim().toLowerCase()
+    const matchesQuery = !query || [request.fullName, request.email, request.position, request.barangay, request.reason].join(' ').toLowerCase().includes(query)
+    return matchesRole && String(request.status || '').toLowerCase() === 'pending' && matchesQuery
+  })
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize))
   const currentPage = Math.min(page, totalPages)
   const pageRows = filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
@@ -164,27 +181,71 @@ export default function User_Management() {
   ]
 
   const refresh = async () => {
-    await Promise.all([accessResource.refresh(), usersResource.refresh()])
+    await Promise.all([accessResource.refresh(), usersResource.refresh(), accessRequestsResource.refresh()])
   }
   const submitNewUser = async values => {
     const role = String(values.role || '')
     if (role === 'BARANGAY_OFFICIAL' && !values.location) throw new Error('Choose the official’s barangay.')
-    await usersResource.request('', {
+    const requestId = registrationRequest?.id || ''
+    const created = await usersResource.request('', {
       method: 'POST',
       body: {
         name: String(values.name || '').trim(),
         email: String(values.email || '').trim(),
         phone: String(values.phone || '').trim(),
+        position: String(values.position || '').trim(),
         photoURL: values.photoURL || undefined,
         password: values.password,
         role,
         barangayId: role === 'BARANGAY_OFFICIAL' ? values.location : null,
         disabled: values.status === 'Inactive',
+        accessRequestId: requestId || undefined,
       },
     })
-    setNotice(role === 'SUPER_ADMIN' ? 'Super Admin account created.' : 'Staff account created.')
     setPage(1)
     await refresh()
+    if (requestId) {
+      setRegistrationConfirmation({ name: created?.name || values.name, email: created?.email || values.email })
+      setRegistrationRequest(null)
+    } else {
+      setNotice(role === 'SUPER_ADMIN' ? 'Super Admin account created.' : 'Staff account created.')
+    }
+  }
+  const registrationValues = request => {
+    const requestedBarangay = String(request?.barangay || '').replace(/^barangay\s+/i, '').trim().toLowerCase()
+    const barangay = barangayOptions.find(option => option.label.replace(/^barangay\s+/i, '').toLowerCase() === requestedBarangay)
+    const requestedRole = String(request?.role || '').toLowerCase()
+    return {
+      name: request?.fullName || '',
+      email: request?.email || '',
+      phone: request?.phone || '',
+      role: requestedRole.includes('barangay') ? 'BARANGAY_OFFICIAL' : 'LGU_ADMIN',
+      position: request?.position || '',
+      location: barangay?.value || '',
+      status: 'Active',
+    }
+  }
+  const acceptAndRegister = request => {
+    setRequestActionError('')
+    setSelectedAccessRequest(null)
+    setRegistrationRequest(request)
+    setShowAdd(true)
+  }
+  const rejectAccessRequest = async rejectionReason => {
+    const request = selectedAccessRequest
+    if (!request?.id || !canReviewAccessRequests || requestActionBusy) return
+    setRequestActionBusy(true)
+    setRequestActionError('')
+    try {
+      await accessRequestsResource.request('/' + encodeURIComponent(request.id), { method: 'PATCH', body: { status: 'Rejected', rejectionReason } })
+      await accessRequestsResource.refresh()
+      setSelectedAccessRequest(null)
+      setNotice(`Access request from ${request.fullName || request.email} was rejected. The applicant was emailed the reason.`)
+    } catch (error) {
+      setRequestActionError(error?.message || 'Unable to reject this access request.')
+    } finally {
+      setRequestActionBusy(false)
+    }
   }
   const saveUser = async updated => {
     const saved = await usersResource.request('/' + encodeURIComponent(updated.id), {
@@ -257,12 +318,10 @@ export default function User_Management() {
       <main className="um-main">
         <section className="um-heading">
           <div><h1>User Management</h1><p>Browse account directories and access details.</p></div>
-          {canCreate && <button type="button" className="um-add" onClick={() => setShowAdd(true)}><span>＋</span>Add Staff Account</button>}
+          {canCreate && <button type="button" className="um-add" onClick={() => { setRegistrationRequest(null); setShowAdd(true); }}><span>＋</span>Add Staff Account</button>}
         </section>
 
-        {isSuperAdmin && <section className="um-role-guide" aria-label="Account role responsibilities">
-          {roleDescriptions.map(([title, description, roleClass]) => <article className={'um-role-guide-card ' + roleClass} key={title}><b>{title}</b><p>{description}</p></article>)}
-        </section>}
+
 
         {canView && !usersResource.loading && !usersResource.error && <section className="um-summary" aria-label="Account totals">{summary.map(card => <article data-testid="user-summary-card" className={card.color} key={card.label}><i>{card.icon}</i><p>{card.label}</p><b>{card.count}</b></article>)}</section>}
 
@@ -283,7 +342,7 @@ export default function User_Management() {
             const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (index + (event.key === 'ArrowRight' ? 1 : -1) + 3) % 3
             setActiveTab(accountTabs[next][0]); event.currentTarget.parentElement.children[next].focus()
           }}>{label}</button>)}</div><section className="um-directory" id="um-account-panel" role="tabpanel" aria-labelledby={'um-tab-' + activeTab}>
-          <div className="um-directory-top"><p><ShieldNoticeIcon className="um-directory-shield" />{tabLabel} {canManage && !residentTab ? null : <span>Read-only access</span>}</p><div><RefreshButton label="Refresh accounts" loading={accessResource.loading || usersResource.loading} onClick={refresh} /><button type="button" onClick={exportRows} disabled={!filteredRows.length}>Export CSV</button></div></div>
+          <div className="um-directory-top"><p><ShieldNoticeIcon className="um-directory-shield" />{tabLabel} {canManage && !residentTab ? null : <span>Read-only access</span>}</p><div><RefreshButton label="Refresh accounts" loading={accessResource.loading || usersResource.loading || accessRequestsResource.loading} onClick={refresh} /><button type="button" onClick={exportRows} disabled={!filteredRows.length}>Export CSV</button></div></div>
           {usersResource.error && <div className="data-error" role="alert"><span>{usersResource.error.message || 'Unable to load accounts.'}</span><button type="button" onClick={() => usersResource.refresh()}>Retry</button></div>}
           {residentTab && !residentAccounts.length && !usersResource.loading && !usersResource.error && <p className="um-resident-note" role="status">No registered resident accounts were found.</p>}
           {activeTab === 'lgu' && <p className="um-tab-note">Includes Super Admin accounts.</p>}
@@ -302,7 +361,22 @@ export default function User_Management() {
             {pageRows.map(row => {
               const person = formatUserDetail(row)
               const roleClass = person.backendRole.toLowerCase().replaceAll('_', '-')
-              return <tr key={person.id}>
+              return <tr
+                key={person.id}
+                className="um-clickable-row"
+                tabIndex={0}
+                aria-label={`View details for ${person.name}`}
+                title="Click to view account details"
+                onClick={event => {
+                  if (event.target.closest('button, a, input, select, textarea')) return
+                  setDetail({ mode: 'view', person })
+                }}
+                onKeyDown={event => {
+                  if (event.target !== event.currentTarget || !['Enter', ' '].includes(event.key)) return
+                  event.preventDefault()
+                  setDetail({ mode: 'view', person })
+                }}
+              >
                 <td title={person.name}><div className="um-person"><i>{person.photoURL ? <img src={person.photoURL} alt={person.name + ' profile'} /> : initials(person.name)}</i><span><b data-no-translate>{person.name}</b></span></div></td>
                 <td data-no-translate title={person.email}>{person.email}</td>
                 {!residentTab && <td><em className={'role ' + roleClass}>{person.role}</em></td>}
@@ -320,11 +394,24 @@ export default function User_Management() {
             })}
           </tbody></table></div>
           {!usersResource.loading && !usersResource.error && pageRows.length === 0 && !(residentTab && !residentAccounts.length) && <div className="um-empty">No accounts match the selected filters.</div>}
+          {!residentTab && <section className="um-access-requests" aria-label={`${requestRoleForTab} access requests`}>
+            <header><div><h2>Pending Access Requests</h2><p>Requests for {requestRoleForTab}</p></div><span>{pendingAccessRequests.length} pending</span></header>
+            {accessRequestsResource.error && <div className="data-error" role="alert"><span>{accessRequestsResource.error.message || 'Unable to load access requests.'}</span><button type="button" onClick={() => accessRequestsResource.refresh()}>Retry</button></div>}
+            {accessRequestsResource.loading && <p className="um-access-requests__empty" role="status">Loading access requests…</p>}
+            {!accessRequestsResource.loading && !accessRequestsResource.error && pendingAccessRequests.length === 0 && <p className="um-access-requests__empty">No pending {requestRoleForTab.toLowerCase()} requests.</p>}
+            {!accessRequestsResource.loading && !accessRequestsResource.error && pendingAccessRequests.length > 0 && <div className="um-scroll"><table aria-label={`Pending ${requestRoleForTab} access requests`}><thead><tr><th>Name</th><th>Email</th><th>Position</th><th>Barangay</th><th>Request status</th></tr></thead><tbody>
+              {pendingAccessRequests.map(request => <tr key={request.id} tabIndex={0} aria-label={`Review access request from ${request.fullName || request.email}`} title="Click to review this request" onClick={() => { setRequestActionError(''); setSelectedAccessRequest(request); }} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); setRequestActionError(''); setSelectedAccessRequest(request); } }}>
+                <td data-no-translate>{request.fullName || 'Name not provided'}</td><td data-no-translate>{request.email || 'Email not provided'}</td><td>{request.position || 'Not provided'}</td><td>{request.barangay || 'Not provided'}</td><td><em className="um-request-pending">Pending</em></td>
+              </tr>)}
+            </tbody></table></div>}
+          </section>}
           <footer className="um-pagination"><span>Showing {filteredRows.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, filteredRows.length)} of {filteredRows.length} accounts</span><div><button type="button" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</button><span>Page {currentPage} of {totalPages}</span><button type="button" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</button></div></footer>
         </section></>}
       </main>
 
-      {showAdd && <Add_User onClose={() => setShowAdd(false)} onSubmit={submitNewUser} allowedRoles={['SUPER_ADMIN', 'LGU_ADMIN', 'BARANGAY_OFFICIAL']} />}
+      {showAdd && <Add_User key={registrationRequest?.id || 'new-user'} onClose={() => { setShowAdd(false); setRegistrationRequest(null); }} onSubmit={submitNewUser} allowedRoles={['LGU_ADMIN', 'BARANGAY_OFFICIAL']} initialValues={registrationRequest ? registrationValues(registrationRequest) : undefined} title={registrationRequest ? 'Register Requested Account' : 'Add New User'} submitLabel={registrationRequest ? 'Register' : 'Add User'} />}
+      {selectedAccessRequest && <AccessRequest_Window request={selectedAccessRequest} canRegister={canManage} canReject={canReviewAccessRequests} busy={requestActionBusy} error={requestActionError} onClose={() => { if (!requestActionBusy) setSelectedAccessRequest(null); }} onAcceptAndRegister={() => acceptAndRegister(selectedAccessRequest)} onReject={rejectAccessRequest} />}
+      {registrationConfirmation && <div className="um-register-confirm-backdrop"><section className="um-register-confirm" role="alertdialog" aria-modal="true" aria-labelledby="um-register-confirm-title"><span aria-hidden="true">✓</span><h2 id="um-register-confirm-title">Account registered</h2><p><b data-no-translate>{registrationConfirmation.name}</b> has been registered successfully{registrationConfirmation.email ? <> as <b data-no-translate>{registrationConfirmation.email}</b></> : ''}.</p><button type="button" onClick={() => setRegistrationConfirmation(null)}>Done</button></section></div>}
       {detail?.person.backendRole === 'RESIDENT' ? <ResidentWindow person={detail.person} onClose={() => setDetail(null)} /> : detail && <UserDetail_Window
         key={detail.person.id + detail.mode}
         mode={detail.mode}

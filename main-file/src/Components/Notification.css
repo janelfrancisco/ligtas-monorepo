@@ -40,25 +40,41 @@
   font-weight: 700;
 }
 
-.notification-overlay__heading span {
-  color: #7c8999;
+.notification-overlay__heading .notification-overlay__mark-read {
+  padding: 6px 0;
+  border: 0;
+  color: #2865c6;
+  background: transparent;
+  font: inherit;
   font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
 }
 
-.notification-overlay__list article {
+.notification-overlay__mark-read:hover:not(:disabled) { text-decoration: underline; }
+.notification-overlay__mark-read:focus-visible { outline: 2px solid #1762d8; outline-offset: 3px; border-radius: 3px; }
+.notification-overlay__mark-read:disabled { color: #7c8999; cursor: default; }
+
+.notification-overlay__list > button {
   display: grid;
   grid-template-columns: 9px minmax(0, 1fr);
   gap: 7px;
   min-height: 63px;
   padding: 11px 14px 9px;
+  width: 100%;
+  border: 0;
+  color: inherit;
   background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.notification-overlay__list article.unread {
+.notification-overlay__list > button.unread {
   background: #edf6ff;
 }
 
-.notification-overlay__list article > i {
+.notification-overlay__list > button > i {
   width: 6px;
   height: 6px;
   margin-top: 5px;
@@ -66,15 +82,15 @@
   background: #dfe5ec;
 }
 
-.notification-overlay__list article.unread > i {
+.notification-overlay__list > button.unread > i {
   background: #1762e5;
 }
 
-.notification-overlay__list article div {
+.notification-overlay__list > button > span {
   min-width: 0;
 }
 
-.notification-overlay__list article b {
+.notification-overlay__list > button b {
   display: block;
   color: #475363;
   font-size: 12px;
@@ -82,8 +98,8 @@
   line-height: 1.2;
 }
 
-.notification-overlay__list article p,
-.notification-overlay__list article small {
+.notification-overlay__list > button p,
+.notification-overlay__list > button small {
   display: block;
   margin: 3px 0 0;
   color: #5d6979;
@@ -91,7 +107,12 @@
   line-height: 1.22;
 }
 
-.notification-overlay__list article small {
+.notification-overlay__list > button:hover:not(:disabled),
+.notification-overlay__list > button:focus-visible { background: #f3f8fe; }
+.notification-overlay__list > button:focus-visible { outline: 2px solid #1762d8; outline-offset: -3px; }
+.notification-overlay__list > button:disabled { cursor: wait; opacity: .75; }
+
+.notification-overlay__list > button small {
   margin-top: 2px;
   color: #778392;
   font-size: 9px;
@@ -131,3 +152,12 @@
 .notification-unavailable { background:#9a6700; }
 .notification-empty { padding:18px; font-size:12px; }
 .notification-overlay__panel > p { padding:12px; font-size:12px; }
+.notification-overlay__panel { width:min(360px,calc(100vw - 24px)); border-color:#d6e4ef; border-radius:12px; box-shadow:0 12px 30px rgba(20,45,75,.16); }
+.notification-overlay__heading { min-height:52px; padding:0 16px; }
+.notification-overlay__heading b { color:#172233; font-size:15px; line-height:1.5; }
+.notification-overlay__heading .notification-overlay__mark-read { font-size:12px; }
+.notification-overlay__list > button { min-height:72px; padding:13px 16px; gap:10px; }
+.notification-overlay__list > button b { color:#34465e; font-size:13px; line-height:1.4; }
+.notification-overlay__list > button p { color:#52647a; font-size:12px; line-height:1.5; }
+.notification-overlay__list > button small { color:#718096; font-size:11px; line-height:1.5; }
+.notification-overlay__all { min-height:44px; font-size:12px; }

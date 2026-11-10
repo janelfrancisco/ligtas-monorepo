@@ -142,7 +142,13 @@ const Settings = () => {
 
   const updateProfile = (field) => (event) => setProfile((current) => updateField(current, field, event.target.value))
   const updatePassword = (field) => (event) => setPassword((current) => updateField(current, field, event.target.value))
-  const persistPreference = (changes) => updatePreferences(changes).catch(error => notify(error.message || 'Unable to save settings.', 'error'))
+  const persistPreference = (changes) => updatePreferences(changes).catch(error => {
+    if (typeof changes.theme === 'boolean') {
+      notify(`Dark mode is saved on this device, but account sync failed: ${error.message || 'connection unavailable.'}`, 'error')
+      return
+    }
+    notify(error.message || 'Unable to save settings.', 'error')
+  })
   const toggleTheme = () => { const next = !theme; setTheme(next); void persistPreference({ theme: next }) }
   const toggleNotification = (name) => { const next = { ...notifications, [name]: !notifications[name] }; setNotifications(next); void persistPreference({ notifications: next }) }
   const updateLanguage = (event) => { const next = event.target.value; setLanguage(next); void persistPreference({ language: next }) }

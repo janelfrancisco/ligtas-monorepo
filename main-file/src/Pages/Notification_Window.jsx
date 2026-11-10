@@ -40,7 +40,7 @@ export default function Notification_Window({ onClose, inbox, onNotificationClic
     }
   }, [onClose])
 
-  return <div className="notification-window-backdrop" onMouseDown={onClose}>
+  return <div className="notification-window-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
     <aside className="notification-window" role="dialog" aria-modal="true" aria-label="All notifications" onMouseDown={event => event.stopPropagation()}>
       <header className="notification-window__header">
         <span><b>Notifications</b><small>{unreadCount === null ? 'Unread count unavailable' : unreadCount + ' unread'}</small></span>

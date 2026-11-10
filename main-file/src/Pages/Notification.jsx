@@ -11,7 +11,7 @@ export default function Notification({ children }) {
   const [isWindowOpen, setIsWindowOpen] = useState(false)
   const rootRef = useRef(null)
   const inbox = useNotificationInbox()
-  const { notifications, unreadCount, loading, error, refresh } = inbox
+  const { notifications, unreadCount, loading, error, saving, refresh, markAllRead } = inbox
   const openNotification = async item => {
     if (item.unread) await inbox.markRead(item.id)
     setIsOpen(false)
@@ -40,12 +40,12 @@ export default function Notification({ children }) {
   return <div className="notification-overlay" ref={rootRef}>
     {trigger}
     {isOpen && <section className="notification-overlay__panel" role="dialog" aria-label="Notifications">
-      <header className="notification-overlay__heading"><b>Notifications</b><span>{unreadCount === null ? 'Count unavailable' : `${unreadCount} unread`}</span></header>
+      <header className="notification-overlay__heading"><b>Notifications</b><button type="button" className="notification-overlay__mark-read" disabled={loading || saving || !unreadCount} onClick={markAllRead}>Mark as read</button></header>
       {loading && <p role="status">Updating notifications…</p>}
       {error && <p role="alert">Could not load notifications. <button onClick={refresh}>Retry</button></p>}
       <div className="notification-overlay__list">
         {!loading && !error && !notifications.length && <p className="notification-empty">No notifications for your account.</p>}
-        {notifications.slice(0,4).map(item => <article className={item.unread ? 'unread' : ''} key={item.id}><i aria-hidden="true"/><div><b>{item.title}</b><p>{item.description}</p><small>{item.time}</small></div></article>)}
+        {notifications.slice(0,4).map(item => <button type="button" className={item.unread ? 'unread' : ''} key={item.id} disabled={saving} onClick={() => openNotification(item)}><i aria-hidden="true"/><span><b>{item.title}</b><p>{item.description}</p><small>{item.time}</small></span></button>)}
       </div>
       <button type="button" className="notification-overlay__all" onClick={() => {setIsOpen(false);setIsWindowOpen(true);refresh()}}>View all notifications</button>
     </section>}

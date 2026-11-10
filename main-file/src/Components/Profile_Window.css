@@ -452,3 +452,7 @@
  .profile-window .profile-window__body { padding-right:14px; padding-left:14px; }
  .profile-window .profile-window__details article { padding:12px; }
 }
+.profile-window .profile-window__eyebrow { font-size:12px; }
+.profile-window .profile-window__person em { font-size:11px; }
+.profile-window .profile-window__details small { font-size:11px; }
+.profile-window .profile-window__activity article time { font-size:11px; }

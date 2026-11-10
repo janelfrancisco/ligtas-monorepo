@@ -2,6 +2,25 @@ import React, { useEffect } from 'react';
 import '../Components/Request_Access.css';
 import { isBackdropClick } from '../Functions/Request_Access.js';
 
+const positionsByRole = {
+  'Barangay Official': [
+    'Punong Barangay (Barangay Captain)',
+    'Barangay Kagawad',
+    'Barangay Secretary',
+    'Barangay Tanod',
+    'Barangay DRRM Committee Member',
+  ],
+  'LGU Staff': [
+    'Municipal Mayor',
+    'Municipal Vice Mayor',
+    'Municipal Administrator',
+    'MDRRMO Head',
+    'MDRRMO Personnel',
+    'Municipal Department Head',
+    'LGU Staff',
+  ],
+};
+
 const FieldIcon = ({ type }) => {
   const iconProps = {
     viewBox: '0 0 24 24',
@@ -26,6 +45,9 @@ const FieldIcon = ({ type }) => {
 };
 
 const Request_Access = ({ onClose, onSubmit }) => {
+  const [selectedRole, setSelectedRole] = React.useState('');
+  const [selectedPosition, setSelectedPosition] = React.useState('');
+
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const closeOnEscape = (event) => {
@@ -73,10 +95,13 @@ const Request_Access = ({ onClose, onSubmit }) => {
             <input id="request-phone" name="phone" type="tel" placeholder="e.g. +63 917 123 4567" autoComplete="tel" required />
           </div>
 
-          <label htmlFor="request-position">POSITION / DESIGNATION</label>
-          <div className="request-access-input-wrap">
-            <FieldIcon type="briefcase" />
-            <input id="request-position" name="position" type="text" placeholder="e.g. Barangay Captain" required />
+          <label htmlFor="request-role">ROLE REQUESTED</label>
+          <div className="request-access-input-wrap request-access-select-wrap request-access-role-wrap">
+            <select id="request-role" name="role" value={selectedRole} onChange={event => { setSelectedRole(event.target.value); setSelectedPosition(''); }} required>
+              <option value="" disabled>Select</option>
+              <option value="Barangay Official">Barangay Official</option>
+              <option value="LGU Staff">LGU Staff</option>
+            </select>
           </div>
 
           <div className="request-access-grid">
@@ -100,13 +125,11 @@ const Request_Access = ({ onClose, onSubmit }) => {
             </div>
 
             <div>
-              <label htmlFor="request-role">ROLE REQUESTED</label>
+              <label htmlFor="request-position">POSITION / DESIGNATION</label>
               <div className="request-access-input-wrap request-access-select-wrap">
-                <select id="request-role" name="role" defaultValue="" required>
-                  <option value="" disabled>Select</option>
-                  <option>Barangay Official</option>
-                  <option>Emergency Responder</option>
-                  <option>LGU Staff</option>
+                <select id="request-position" name="position" value={selectedPosition} onChange={event => setSelectedPosition(event.target.value)} required disabled={!selectedRole}>
+                  <option value="" disabled>{selectedRole ? 'Select position' : 'Select role first'}</option>
+                  {(positionsByRole[selectedRole] || []).map(position => <option key={position} value={position}>{position}</option>)}
                 </select>
               </div>
             </div>

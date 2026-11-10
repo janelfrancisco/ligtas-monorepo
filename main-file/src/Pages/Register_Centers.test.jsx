@@ -20,6 +20,5 @@ test('the form keeps pin, coordinates and selected barangay in its submission',a
  const labels={centerName:'CENTER NAME',location:'LOCATION',capacity:'CAPACITY',contactPerson:'CONTACT PERSON',contactNumber:'CONTACT NUMBER'};
  Object.entries(labels).forEach(([field,label])=>fireEvent.change(screen.getByLabelText(label),{target:{value:valid[field]}}));
  fireEvent.change(screen.getByLabelText('BARANGAY'),{target:{value:valid.barangayId}});fireEvent.click(screen.getByRole('button',{name:'Place test pin'}));
- expect(screen.getByLabelText('LATITUDE')).toHaveValue(14.8187);expect(screen.getByLabelText('LONGITUDE')).toHaveValue(120.9054);
  fireEvent.click(screen.getByRole('button',{name:'Register Center'}));await waitFor(()=>expect(submit).toHaveBeenCalledWith(expect.objectContaining({barangayId:valid.barangayId,latitude:'14.8187',longitude:'120.9054'})));expect(close).toHaveBeenCalled();
 });

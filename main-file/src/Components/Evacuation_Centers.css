@@ -34,6 +34,7 @@
 .evacuation-page .ec-main > .data-toolbar { gap:10px; padding:14px 0 18px; }
 .evacuation-page .ec-main > .data-toolbar input { min-width:0; min-height:38px; padding:9px 12px; border-color:#ccd9e9; border-radius:8px; font-size:12px; }
 .evacuation-page .ec-main > .data-toolbar input::placeholder { color:#8896a9; }
+.evacuation-page .ec-main > .data-toolbar select { min-width:170px; min-height:38px; padding:8px 32px 8px 12px; border:1px solid #ccd9e9; border-radius:8px; color:#33465e; background:#fff; font:inherit; font-size:12px; }
 .evacuation-page .ec-layout { grid-template-columns:minmax(0,1.65fr) minmax(310px,1fr); align-items:start; gap:18px; }
 .evacuation-page :is(.ec-directory,.ec-right) { min-width:0; }
 .evacuation-page .ec-directory > header { min-height:54px; padding:14px 18px; font-size:14px; font-weight:600; }
@@ -75,6 +76,16 @@
 .evacuation-page .ec-total p { margin-top:5px; color:#64748b; font-size:12px; }
 .evacuation-page .ec-main :is(button,input):focus-visible { outline:2px solid #3574c9; outline-offset:2px; }
 .evacuation-page .ec-directory footer button:hover { background:#eff6ff; border-color:#8eb5ef; }
+.evacuation-page .ec-center-card { cursor:pointer; transition:border-color .16s ease,box-shadow .16s ease,transform .16s ease; }
+.evacuation-page .ec-center-card:hover { border-color:#b7cde8; box-shadow:0 5px 15px rgba(31,66,103,.1); transform:translateY(-1px); }
+.evacuation-page .ec-center-card:focus-visible { outline:2px solid #3574c9; outline-offset:3px; }
+.evacuation-page .ec-directory footer > .ec-center-services { flex:1 1 100%; min-width:0; }
+.evacuation-page .ec-directory footer > .ec-center-actions { display:flex; flex:1 1 auto; align-items:center; justify-content:flex-end; gap:7px; min-width:0; }
+.evacuation-page .ec-directory footer .ec-card-action { min-height:36px; padding:8px 11px; border:1px solid #cbdcf0; border-radius:7px; color:#2055a1; background:#fff; font-size:11px; font-weight:500; line-height:1.4; white-space:nowrap; }
+.evacuation-page .ec-directory footer .ec-card-action--edit { color:#2459a7; border-color:#b9cfee; background:#f7faff; }
+.evacuation-page .ec-directory footer .ec-card-action--deactivate { color:#b4233c; border-color:#f0c8cf; background:#fff7f8; }
+.evacuation-page .ec-directory footer .ec-card-action--activate { color:#167044; border-color:#b8e0c8; background:#f4fff7; }
+.evacuation-page .ec-directory footer .ec-card-action:hover { filter:brightness(.97); }
 @media(max-width:1100px) {
  .evacuation-page .ec-layout { grid-template-columns:minmax(0,1fr); }
  .evacuation-page .ec-right { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); align-items:start; }

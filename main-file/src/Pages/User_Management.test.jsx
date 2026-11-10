@@ -156,6 +156,8 @@ test('backend directory failures show an error and retry instead of zero counts 
   const refresh = jest.fn();
   mockUseDatabaseResource.mockImplementation(path => path === 'users/access'
     ? { data: { canView: true, canManage: true }, loading: false, error: null, refresh: jest.fn() }
+    : path === 'access-requests'
+      ? { data: [], loading: false, error: null, refresh: jest.fn() }
     : { data: [], loading: false, error: new Error('Directory unavailable.'), refresh, request: mockUserRequest });
   render(<User_Management />);
   expect(screen.getByRole('alert')).toHaveTextContent('Directory unavailable.');

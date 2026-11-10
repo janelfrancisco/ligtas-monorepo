@@ -158,6 +158,11 @@
 .reports-window .reports-window__footer button { min-height:38px; padding:9px 14px; border-radius:8px; font-size:12px; font-weight:500; line-height:1.5; box-shadow:none; }
 .reports-window .reports-window__approve { border-color:#2459d9; background:#2459d9; }
 .reports-window .reports-window__approve:hover { background:#1e4cba; }
+.reports-window .reports-window__heading small { font-size:11px; }
+.reports-window .reports-window__level { font-size:11px; }
+.reports-window .reports-window__details small,
+.reports-window .reports-window__summary-cards small { font-size:11px; }
+.reports-window .reports-window__status { font-size:12px; }
 .reports-window button:disabled { opacity:.5; cursor:default; }
 .reports-window button:focus-visible, .report-photo-viewer :is(button,[tabindex]):focus-visible { outline:2px solid #3574c9; outline-offset:3px; }
 .report-photo-backdrop { position:fixed; inset:0; z-index:400; display:grid; place-items:center; padding:24px; background:#102137b8; font-family:Lexend,Arial,sans-serif; }

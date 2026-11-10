@@ -262,3 +262,25 @@
     max-width: none;
   }
 }
+
+/* Keep notification copy readable and aligned with the admin theme. */
+.notification-window { width:min(420px,100vw); color:#34465e; border-left:1px solid #d6e4ef; font-size:12px; }
+.notification-window__header { flex-basis:68px; padding:0 20px; border-color:#d6e4ef; }
+.notification-window__header b { color:#172233; font-size:18px; line-height:1.4; }
+.notification-window__header small { color:#607084; font-size:11px; line-height:1.5; }
+.notification-window__mark-read { color:#2459d9; font-size:12px !important; }
+.notification-window__tabs { flex-basis:44px; padding:0 18px; gap:8px; border-color:#d6e4ef; }
+.notification-window__tabs button { min-height:28px; padding:0 10px; font-size:11px; }
+.notification-window__tabs button.active { background:#2459d9; }
+.notification-window__list > button { min-height:86px; padding:15px 18px 13px; border-color:#e4ebf3; }
+.notification-window__message b { color:#34465e; font-size:13px; line-height:1.45; }
+.notification-window__message p { color:#52647a; font-size:12px; line-height:1.55; }
+.notification-window__message small { color:#718096; font-size:11px; line-height:1.5; }
+.notification-window footer { flex-basis:auto; min-height:38px; padding:10px 14px; color:#718096; font-size:11px; line-height:1.5; }
+.notification-window__close { width:32px; height:32px; }
+.notification-window :is(button, a):focus-visible { outline:2px solid #2459d9; outline-offset:2px; }
+@media(max-width:520px) {
+  .notification-window { width:min(420px,100vw); }
+  .notification-window__header { padding:0 15px; }
+  .notification-window__list > button { padding-right:14px; padding-left:14px; }
+}
