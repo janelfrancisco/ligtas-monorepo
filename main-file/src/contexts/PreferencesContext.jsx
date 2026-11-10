@@ -47,6 +47,10 @@ function getInitialPreferences() {
   catch { return defaults; }
 }
 
+if (typeof document !== 'undefined') {
+  document.documentElement.dataset.theme = getInitialPreferences().theme ? 'dark' : 'light';
+}
+
 export function PreferencesProvider({ children }) {
   const [preferences, setPreferences] = useState(getInitialPreferences);
   const [loaded, setLoaded] = useState(false);

@@ -11,6 +11,8 @@ import Add_User from './Add_User.jsx'
 import UserDetail_Window from './UserDetail_Window.jsx'
 import ResidentWindow from './Resident_window.jsx'
 import { formatUserDetail } from '../Functions/UserDetail_Window.js'
+import AccountIdValue from '../Components/AccountIdValue.jsx'
+import '../Components/AccountIdValue.css'
 import { downloadCsv } from '../data/table.js'
 import { formatBarangay } from '../data/barangays.js'
 import { timestamp } from '../data/monitoring.js'
@@ -301,12 +303,12 @@ export default function User_Management() {
               const person = formatUserDetail(row)
               const roleClass = person.backendRole.toLowerCase().replaceAll('_', '-')
               return <tr key={person.id}>
-                <td><div className="um-person"><i>{person.photoURL ? <img src={person.photoURL} alt={person.name + ' profile'} /> : initials(person.name)}</i><span><b data-no-translate>{person.name}</b></span></div></td>
-                <td data-no-translate>{person.email}</td>
+                <td title={person.name}><div className="um-person"><i>{person.photoURL ? <img src={person.photoURL} alt={person.name + ' profile'} /> : initials(person.name)}</i><span><b data-no-translate>{person.name}</b></span></div></td>
+                <td data-no-translate title={person.email}>{person.email}</td>
                 {!residentTab && <td><em className={'role ' + roleClass}>{person.role}</em></td>}
                 {residentTab
-                  ? <><td data-no-translate>{person.displayId || person.id || 'Not recorded'}</td><td data-no-translate>{person.location}</td><td data-no-translate>{person.phone}</td></>
-                  : <><td data-no-translate>{person.location}</td><td data-no-translate>{person.displayId || person.id || 'Not recorded'}</td></>}
+                  ? <><td className="um-account-cell"><AccountIdValue id={person.id} displayId={person.displayId} compact /></td><td data-no-translate title={person.location}>{person.location}</td><td data-no-translate title={person.phone}>{person.phone}</td></>
+                  : <><td data-no-translate title={person.location}>{person.location}</td><td className="um-account-cell"><AccountIdValue id={person.id} displayId={person.displayId} compact /></td></>}
                 <td><em className={'status ' + person.status.toLowerCase()}>{person.status}</em></td>
                 <td data-no-translate>{person.lastActive}</td><td data-no-translate>{person.lastLogin}</td>
                 <td><div className="um-actions">

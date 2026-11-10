@@ -4,7 +4,14 @@
   --app-font: 'Lexend', Arial, sans-serif;
   --app-page: #edf7ff;
   --app-surface: #ffffff;
+  --app-raised: #f6faff;
+  --app-control: #ffffff;
   --app-border: #d6e4ef;
+  --app-separator: #e5edf3;
+  --app-heading: #172233;
+  --app-subtle: #8190a4;
+  --app-table-header: #f7fbfc;
+  --app-row-hover: #f7fbff;
   --app-sidebar: #233d95;
   --app-primary: #164beb;
   --app-text: #172233;

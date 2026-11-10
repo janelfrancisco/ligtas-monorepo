@@ -17,9 +17,10 @@ import Reports_Analytics from './Pages/Reports_Analytics.jsx';
 import './Components/UiConsistency.css';
 import { PreferencesProvider } from './contexts/PreferencesContext.jsx';
 import './Components/Theme.css';
+import AuthenticatedActivity from './Components/AuthenticatedActivity.jsx';
 
 function RequireSession() {
-  return getAccessToken() ? <PreferencesProvider><Outlet /></PreferencesProvider> : <Navigate to="/Login" replace />;
+  return getAccessToken() ? <PreferencesProvider><AuthenticatedActivity /><Outlet /></PreferencesProvider> : <Navigate to="/Login" replace />;
 }
 
 function App() {

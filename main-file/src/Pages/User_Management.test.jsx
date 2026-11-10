@@ -1,6 +1,7 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import User_Management from './User_Management';
+import { timestamp } from '../data/monitoring.js';
 
 const mockUseDatabaseResource = jest.fn();
 const mockUserRequest = jest.fn();
@@ -182,4 +183,52 @@ test('permission denial still hides all account tables and tab controls', () => 
   useAccounts([resident('one')], {canView:false});render(<User_Management />);
   expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
+});
+
+test('long Firebase UIDs are shortened in tables, remain searchable, and are copyable in the full form', async () => {
+  const uid = '7EEmxk2SgHez8A3h7OfT297';
+  const writeText = jest.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  useAccounts([resident(uid)]);
+  render(<User_Management />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Residents' }));
+
+  expect(screen.getByText('7EEmxk2S…')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Copy full Firebase Account ID' })).toBeInTheDocument();
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search accounts' }), { target: { value: uid } });
+  expect(screen.getByText('Resident ' + uid)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Copy full Firebase Account ID' }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith(uid));
+
+  fireEvent.click(screen.getByRole('button', { name: 'View Resident ' + uid }));
+  expect(screen.getByText(uid)).toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'Copy full Firebase Account ID' })).toHaveLength(2);
+});
+
+test('short display IDs remain unchanged while the copy action retains the Firebase UID', async () => {
+  const uid = 'firebase-uid-which-is-long';
+  const writeText = jest.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  useAccounts([resident(uid, { displayId: 'USR0042' })]);
+  render(<User_Management />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Residents' }));
+
+  expect(screen.getByText('USR0042')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Copy full Firebase Account ID' }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith(uid));
+});
+
+test('all directory timestamps render in Manila time and invalid or missing values stay unrecorded', () => {
+  const validIso = '2026-11-09T02:00:00.000Z';
+  const validFirebaseTimestamp = { _seconds: 1_794_196_800, _nanoseconds: 0 };
+  useAccounts([
+    resident('timed', { lastActiveAt: validIso, lastLoginAt: validFirebaseTimestamp }),
+    resident('missing', { lastActiveAt: null, lastLoginAt: 'not-a-date' }),
+  ]);
+  render(<User_Management />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Residents' }));
+
+  expect(screen.getByText(timestamp(validIso))).toBeInTheDocument();
+  expect(screen.getByText(timestamp(validFirebaseTimestamp))).toBeInTheDocument();
+  expect(screen.getAllByText('Not recorded').length).toBeGreaterThanOrEqual(2);
 });

@@ -38,6 +38,31 @@
   font-weight: 700;
 }
 
+/* Keep account directories readable by scrolling the table instead of shrinking IDs. */
+.um-scroll{width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.um-directory table{width:100%;min-width:1330px;table-layout:fixed}
+.um-directory th,.um-directory td{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.um-directory th:nth-child(1){width:180px}.um-directory th:nth-child(2){width:200px}
+.um-directory th:nth-child(3){width:135px}.um-directory th:nth-child(4){width:170px}
+.um-directory th:nth-child(5){width:150px}.um-directory th:nth-child(6){width:110px}
+.um-directory th:nth-child(7){width:150px}.um-directory th:nth-child(8){width:150px}
+.um-directory th:last-child{width:85px}
+.um-directory .um-resident-table th:nth-child(1){width:180px}
+.um-directory .um-resident-table th:nth-child(2){width:205px}
+.um-directory .um-resident-table th:nth-child(3){width:150px}
+.um-directory .um-resident-table th:nth-child(4){width:160px}
+.um-directory .um-resident-table th:nth-child(5){width:145px}
+.um-directory .um-resident-table th:nth-child(6){width:115px}
+.um-directory .um-resident-table th:nth-child(7),.um-directory .um-resident-table th:nth-child(8){width:150px}
+.um-directory .um-resident-table th:last-child{width:85px}
+.um-directory td:nth-child(1) .um-person,.um-directory td:nth-child(1) .um-person>span{min-width:0;overflow:hidden}
+.um-directory td:nth-child(1) .um-person b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.um-directory td:nth-child(2),.um-directory td:nth-child(4){overflow:hidden;text-overflow:ellipsis}
+.um-account-cell{overflow:hidden!important}
+.um-actions{justify-content:flex-start;gap:8px}
+
+@media(max-width:820px){.um-scroll{margin-inline:0}.um-directory table{min-width:1330px}}
+
 @media (max-width: 640px) {
   .user-management-page .um-summary {
     grid-template-columns: repeat(3, minmax(0, 1fr));
