@@ -21,6 +21,7 @@
 .ra-page.ra-analytics-page .ra-month-chart text { font-size:12px; fill:#64748b; }
 .ra-page.ra-analytics-page .ra-trend-legend { flex-wrap:wrap; gap:8px 14px; margin-top:8px; font-size:10px; }
 .ra-page.ra-analytics-page .ra-status-donut { width:144px; height:144px; margin:15px auto 18px; }
+.ra-page.ra-analytics-page .ra-status-empty { margin:0 0 12px; color:#64748b; font-size:12px; line-height:1.6; text-align:center; }
 .ra-page.ra-analytics-page .ra-status-legend { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 6px; }
 .ra-page.ra-analytics-page .ra-status-legend div { font-size:10px; }
 .ra-page.ra-analytics-page .ra-rank-row { grid-template-columns:22px 125px minmax(0,1fr) 35px; gap:9px; }

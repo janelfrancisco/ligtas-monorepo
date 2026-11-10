@@ -80,7 +80,7 @@ const Reports_Analytics = () => {
   const verification = view?.verification || []
   const period = resource.data?.period?.month ? view?.periodLabel : ''
   const exportEnabled = Boolean(view) && !resource.loading && !resource.error
-  return <div className='ra-page ra-analytics-page' style={{ backgroundColor: '#DBEAFE' }}>
+  return <div className='ra-page ra-analytics-page'>
     <aside className='ra-sidebar'>
       <div>
         <NavLink className='ra-brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></NavLink>
@@ -116,7 +116,8 @@ const Reports_Analytics = () => {
           <div className='ra-trend-legend'><span className='total'>Total</span><span className='approved'>Verified + resolved</span><span className='pending'>Pending</span><span className='denied'>Rejected</span></div>
         </article><article className='ra-panel ra-status-panel'>
           <header className='ra-panel-heading'><div><h2>Report Status Distribution</h2><p>{view?.statusCaption || 'Waiting for backend records'}</p></div></header>
-          <div className='ra-status-donut' role='img' aria-label={view?.statusDescription || 'Status data not loaded'} style={{ background: view?.statusGradient || '#e8edf4' }}><div /></div>
+          <div className='ra-status-donut' role='img' aria-label={view?.statusDescription || 'Status data not loaded'} style={{ background: view?.statusGradient || 'var(--app-chart-empty, #e8edf4)' }}><div /></div>
+          {view && !view.statusLegend.some((item) => Number(item.count) > 0) && <p className='ra-status-empty' role='status'>No report status records are available yet.</p>}
           <div className='ra-status-legend'>{(view?.statusLegend || []).map(item => <div key={item.key}><span className={item.key} style={{ background: item.color }} />{item.label}<b>{item.count}</b><small>{item.percentage}</small></div>)}</div>
         </article></section>
       <section className='ra-ranking-grid' aria-label='Location analytics'><article className='ra-panel ra-barangay-panel'>

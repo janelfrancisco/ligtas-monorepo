@@ -50,7 +50,7 @@
 .al-category-chip.map{color:#bd741b;background:#fff1dc}
 .al-category-chip.user{color:#9842c8;background:#f6e9ff}
 .al-category-chip.system{color:#627181;background:#edf1f4}
-.al-action-cell{color:#202b39!important;font-size:11px!important;font-weight:500}
+.al-action-cell{color:#202b39;font-size:11px!important;font-weight:500}
 .al-empty{margin:0;padding:38px;color:#7a8795;font-size:12px;text-align:center}
 .al-directory footer{display:flex;align-items:center;justify-content:space-between;min-height:37px;gap:12px;padding:12px 18px;border-top:1px solid #e8eff3;color:#7a8ca5;font-size:10px}
 .al-pagination{display:flex;align-items:center;gap:5px}
@@ -119,7 +119,7 @@
 .audit-logs-page .al-person em.admin { color:#7e3b9d; background:#f5eafd; }
 .audit-logs-page .al-person em.responder { color:#2055a1; background:#e5efff; }
 .audit-logs-page .al-person em.resident { color:#18703f; background:#e2f7e9; }
-.audit-logs-page .al-directory .al-action-cell { color:#34465e!important; font-size:12px!important; font-weight:400; }
+.audit-logs-page .al-directory .al-action-cell { color:#34465e; font-size:12px!important; font-weight:400; }
 .audit-logs-page .al-detail-preview { font-size:11px; line-height:1.7; }
 .audit-logs-page .al-details-link { margin-top:5px; font-size:11px; font-weight:500; }
 .audit-logs-page .al-record-details dl { margin-top:10px; padding:10px; border-color:#e1e9f2; }
