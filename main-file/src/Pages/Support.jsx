@@ -18,10 +18,10 @@ import clipboard from '../Components/Assets/clipboard.png'
 import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
-import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { supportContacts } from '../Functions/Support.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import EmergencyModeToggle from '../Components/EmergencyModeToggle.jsx'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 
 const navItems = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
@@ -52,7 +52,7 @@ const SupportIcon = ({ name }) => {
 
 const Support = () => {
   const navigate = useNavigate()
-  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const emergencyMode = useEmergencyMode()
   const { data: supportData, loading, error, refresh } = useDatabaseResource('support', supportPlaceholders)
   const contactOptions = supportContacts(supportData)
 
@@ -73,7 +73,7 @@ const Support = () => {
       <header className='header'>
         <GlobalSearch className='search-bar' />
         <div className='header-right'>
-          <button type='button' className={`emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
+          <EmergencyModeToggle className="emergency emergency-toggle" mode={emergencyMode} />
           <Notification><button type='button' className='notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
           <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='Admin User' className='avatar' /><span className='admin'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
         </div>

@@ -26,12 +26,12 @@ import clipboard from '../Components/Assets/clipboard.png'
 import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
-import warning from '../Components/Assets/warning.png'
 import home from '../Components/Assets/home.png'
 import marker from '../Components/Assets/marker.png'
 import rain from '../Components/Assets/raindrops.png'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import EmergencyModeToggle from '../Components/EmergencyModeToggle.jsx'
 
 import LiveMap from '../Components/LiveMap.jsx'
 import WaterChart from '../Components/WaterLevelChart.jsx'
@@ -59,7 +59,7 @@ const Dashboard = () => {
     return () => media.removeEventListener('change', update)
   }, [])
   const [waterSeries,setWaterSeries] = useState('')
-  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const emergencyMode = useEmergencyMode()
   const mapResource = useMonitoringResource()
   const mapRecords = useMemo(() => monitoringRecords(mapResource.data), [mapResource.data])
   const balagtasMapRecords = useMemo(() => mapRecords.filter(item => item.position && isPointInBalagtas({ latitude: item.position[0], longitude: item.position[1] })), [mapRecords])
@@ -95,7 +95,7 @@ const Dashboard = () => {
 
     <header className="header">
       <GlobalSearch className="search-bar" />
-      <div className="header-right"><button type="button" className={`emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button><Notification><button type="button" className="notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="avatar" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
+      <div className="header-right"><EmergencyModeToggle className="emergency emergency-toggle" mode={emergencyMode} /><Notification><button type="button" className="notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="avatar" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
     </header>
 
     <main className="dashboard-main">

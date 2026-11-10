@@ -23,7 +23,6 @@ import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
-import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import marker from '../Components/Assets/marker.png'
 import eyePrivate from '../Components/Assets/eye_private.png'
@@ -32,6 +31,7 @@ import Evacuation_Window from './Evacuation_Window.jsx'
 import { getAvailableCapacity, getOccupancyPercentage } from '../Functions/Evacuation_Centers.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import EmergencyModeToggle from '../Components/EmergencyModeToggle.jsx'
 import { getSessionUser } from '../api/client.js'
 
 const menu = [[layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'], [document, 'Reports Management', '/Reports_Management'], [stats, 'Reports & Analytics', '/Reports_Analytics'], [bell, 'Alerts Management', '/Alerts_Management'], [apartment, 'Evacuation Centers', '/Evacuation_Centers'], [users, 'User Management', '/User_Management'], [clipboard, 'Audit Logs', '/Audit_Logs']]
@@ -39,7 +39,7 @@ const centers = []
 
 const Evacuation_Centers = () => {
   const navigate = useNavigate()
-  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const emergencyMode = useEmergencyMode()
   const canEditCenter = getSessionUser()?.role === 'SUPER_ADMIN'
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
   const [selectedCenter, setSelectedCenter] = useState(null)
@@ -102,7 +102,7 @@ const Evacuation_Centers = () => {
     </aside>
     <header className="header">
       <label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search shelters..." value={query} onChange={e => setQuery(e.target.value)} /></label>
-      <div className="header-right"><button className={`emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} type="button" onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button><Notification><button className="notification" type="button" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img className="avatar" src={user} alt="Admin User" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
+      <div className="header-right"><EmergencyModeToggle className="emergency emergency-toggle" mode={emergencyMode} /><Notification><button className="notification" type="button" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img className="avatar" src={user} alt="Admin User" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
     </header>
     <main className="ec-main">
       <section className="ec-title"><div><h1>Evacuation Center Management</h1><p>View evacuation centers, capacity, and occupancy.</p></div><button className="ec-register-button" type="button" onClick={() => setIsRegisterOpen(true)}><span>+</span> Register New Center</button></section>

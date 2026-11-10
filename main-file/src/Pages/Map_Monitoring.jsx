@@ -20,11 +20,11 @@ import clipboard from '../Components/Assets/clipboard.png'
 import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
-import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 
 import { useMonitoringResource } from '../data/useMonitoringResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import EmergencyModeToggle from '../Components/EmergencyModeToggle.jsx'
 import { isPointInBalagtas } from '../data/balagtasBoundary.js'
 import MapMonitoringLegend from '../Components/MapMonitoringLegend.jsx'
 import { mapIssueColor } from '../data/mapIssueColor.js'
@@ -78,7 +78,7 @@ const Map_Monitoring = () => {
     }
   }, [isFullscreen, exitFullscreen])
   const navigate = useNavigate()
-  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const emergencyMode = useEmergencyMode()
   const mapResource = useMonitoringResource()
   const { data, loading, error, refresh } = mapResource
   const [query, setQuery] = useState('')
@@ -97,7 +97,7 @@ const Map_Monitoring = () => {
   return (
     <div ref={shellRef} className={"mm-shell" + (isFullscreen ? " mm-fullscreen" : "") + (locationsOpen ? " mm-locations-open" : "")}>
       <aside className="mm-sidebar"><div><NavLink className="mm-brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></NavLink><nav className="mm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav></div><div className="mm-side-footer"><NavLink to="/Support"><img src={help} alt="" />Support</NavLink><NavLink to="/Settings"><img src={settings} alt="" />Settings</NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" />Logout</button></div></aside>
-      <header className="mm-header"><GlobalSearch className="mm-search" /><div className="mm-header-actions"><button type="button" className={`mm-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt="" /><span><strong>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</strong><small>Mobile App Mode</small></span></button><Notification><button type="button" className="mm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><b>2</b></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} className="mm-avatar" alt="Admin User" /><span className="mm-user"><strong>Admin User</strong><small>System Administrator</small></span></Profile_Overlay></div></header>
+      <header className="mm-header"><GlobalSearch className="mm-search" /><div className="mm-header-actions"><EmergencyModeToggle className="mm-emergency emergency-toggle" mode={emergencyMode} heading="strong" /><Notification><button type="button" className="mm-notification" aria-label="2 unread notifications"><img src={bell} alt="" /><b>2</b></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} className="mm-avatar" alt="Admin User" /><span className="mm-user"><strong>Admin User</strong><small>System Administrator</small></span></Profile_Overlay></div></header>
       <main className="mm-workspace functional-map">
         <section className="mm-page-intro"><h1>Map Monitoring</h1><p>View flood reports, road conditions, and evacuation centers.</p>
           <div className="mm-view-controls" role="group" aria-label="Locations panel controls" hidden={!isFullscreen}>

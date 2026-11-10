@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest, isDatabaseConfigured } from '../api/client.js';
 
 const liveResources = new Set(['reports', 'alerts', 'dashboard', 'map', 'analytics', 'evacuation-centers', 'notifications', 'users', 'audit-logs']);
+const focusRefreshResources = new Set(['emergency-mode']);
 const resourceChangedEvent = 'ligtas:resource-changed';
 const clonePlaceholder = (value) => JSON.parse(JSON.stringify(value));
 
@@ -52,15 +53,18 @@ export function useDatabaseResource(path, placeholder, load = apiRequest) {
   }, [refresh]);
 
   useEffect(() => {
-    if (!isDatabaseConfigured || !liveResources.has(path.split('/')[0])) return undefined;
+    const resourceName = path.split('/')[0];
+    if (!isDatabaseConfigured || (!liveResources.has(resourceName) && !focusRefreshResources.has(resourceName))) return undefined;
     const update = () => refresh({ background: true });
-    const timer = window.setInterval(update, 15000);
+    const timer = window.setInterval(update, liveResources.has(resourceName) ? 15000 : 60000);
     window.addEventListener('focus', update);
+    if (focusRefreshResources.has(resourceName)) window.addEventListener('online', update);
     document.addEventListener('visibilitychange', update);
     window.addEventListener(resourceChangedEvent, update);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('focus', update);
+      window.removeEventListener('online', update);
       document.removeEventListener('visibilitychange', update);
       window.removeEventListener(resourceChangedEvent, update);
     };
@@ -79,5 +83,6 @@ export function useDatabaseResource(path, placeholder, load = apiRequest) {
     }
   }, [path]);
 
-  return { data, setData, loading, error, lastSuccessfulAt, autoRefreshEnabled: isDatabaseConfigured && liveResources.has(path.split('/')[0]), usingPlaceholders: !isDatabaseConfigured, refresh, request };
+  const resourceName = path.split('/')[0];
+  return { data, setData, loading, error, lastSuccessfulAt, autoRefreshEnabled: isDatabaseConfigured && (liveResources.has(resourceName) || focusRefreshResources.has(resourceName)), usingPlaceholders: !isDatabaseConfigured, refresh, request };
 }

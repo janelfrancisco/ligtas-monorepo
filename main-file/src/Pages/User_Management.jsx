@@ -19,6 +19,7 @@ import { timestamp } from '../data/monitoring.js'
 import { apiRequest, databasePaths, getSessionUser, setSessionUser } from '../api/client.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import EmergencyModeToggle from '../Components/EmergencyModeToggle.jsx'
 import { publishProfileUpdate } from '../data/profileResource.js'
 
 import shield from '../Components/Assets/shield.png'
@@ -33,7 +34,6 @@ import clipboard from '../Components/Assets/clipboard.png'
 import help from '../Components/Assets/interrogation.png'
 import settingsIcon from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
-import warning from '../Components/Assets/warning.png'
 import userIcon from '../Components/Assets/user.png'
 
 const operationalNavItems = [
@@ -107,7 +107,7 @@ export default function User_Management() {
   const loadAccounts = useCallback((path, options) => apiRequest(path, options), [])
   const accessResource = useDatabaseResource('users/access', emptyAccess)
   const usersResource = useDatabaseResource(databasePaths.users, emptyUsers, loadAccounts)
-  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const emergencyMode = useEmergencyMode()
   const [showAdd, setShowAdd] = useState(false)
   const [detail, setDetail] = useState(null)
   const [activeTab, setActiveTab] = useState('lgu')
@@ -248,7 +248,7 @@ export default function User_Management() {
       <header className="rm-header">
         <GlobalSearch className="rm-global-search" />
         <div className="rm-header-actions">
-          <button type="button" className={'rm-emergency emergency-toggle' + (isEmergencyActive ? ' is-active' : '')} onClick={() => setIsEmergencyActive(current => !current)}><img src={warning} alt="" /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
+          <EmergencyModeToggle className="rm-emergency emergency-toggle" mode={emergencyMode} />
           <Notification><button type="button" className="rm-notification" aria-label="Open notifications"><img src={bell} alt="" /></button></Notification>
           <Profile_Overlay onLogout={() => navigate('/Login')}><img src={userIcon} alt="" className="rm-avatar" /><span className="rm-user"><b>Account</b><small>{isSuperAdmin ? 'Super Admin' : 'LGU Admin'}</small></span></Profile_Overlay>
         </div>

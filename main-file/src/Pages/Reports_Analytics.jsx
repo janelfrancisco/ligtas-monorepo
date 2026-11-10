@@ -22,11 +22,11 @@ import clipboard from '../Components/Assets/clipboard.png'
 import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
-import warning from '../Components/Assets/warning.png'
 import user from '../Components/Assets/user.png'
 import { getPercentage } from '../Functions/Reports_Analytics.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
 import { useEmergencyMode } from '../api/useEmergencyMode.js'
+import EmergencyModeToggle from '../Components/EmergencyModeToggle.jsx'
 
 const navItems = [
   [layout, 'Dashboard', '/Dashboard'], [map, 'Map Monitoring', '/Map_Monitoring'],
@@ -71,7 +71,7 @@ const ProgressRow = ({ row }) => <div className='ra-progress-row'><span>{row[0]}
 
 const Reports_Analytics = () => {
   const navigate = useNavigate()
-  const { isEmergencyActive, toggleEmergency: setIsEmergencyActive } = useEmergencyMode()
+  const emergencyMode = useEmergencyMode()
   const resource = useDatabaseResource('analytics/reports', null, loadReportAnalytics)
   const view = resource.data?.overview
   const metrics = view?.metrics || emptyMetrics
@@ -95,7 +95,7 @@ const Reports_Analytics = () => {
     <header className='ra-header'>
       <GlobalSearch className='ra-global-search' />
       <div className='ra-header-actions'>
-        <button type='button' className={`ra-emergency emergency-toggle${isEmergencyActive ? ' is-active' : ''}`} onClick={() => setIsEmergencyActive((current) => !current)}><img src={warning} alt='' /><span><b>{isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency'}</b><small>Mobile App Mode</small></span></button>
+        <EmergencyModeToggle className="ra-emergency emergency-toggle" mode={emergencyMode} />
         <Notification><button type='button' className='ra-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
         <Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt='Admin User' className='ra-avatar' /><span className='ra-user'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
       </div>
