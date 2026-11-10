@@ -86,7 +86,7 @@ test('LGU Admin sees the full settings interface even when profile loading fails
   expect(await screen.findByRole('alert')).toHaveTextContent('Profile service unavailable.');
 });
 
-test('Super Admin still sees Data and Backup and System Info when status requests fail', async () => {
+test('Super Admin still sees Data and Backup and System Status when status requests fail', async () => {
   mockSession.user.role = 'SUPER_ADMIN';
   mockProfile.role = 'SUPER_ADMIN';
   mockOptionalRequest.mockRejectedValue(new Error('Status service unavailable.'));
@@ -112,7 +112,7 @@ test('Super Admin Settings remains visible when system and backup timestamps are
 
   expect(screen.getByRole('heading', { name: 'Profile Settings' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Data & Backup' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'System Info' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'System Status' })).toBeInTheDocument();
   await waitFor(() => expect(screen.getAllByText('Not available', { exact: true })).toHaveLength(2));
 });
 
@@ -128,7 +128,7 @@ test('Super Admin Settings formats valid backend ISO timestamps', async () => {
   render(<Settings />);
 
   await waitFor(() => expect(screen.getAllByText('11/9/2026, 10:29 PM', { exact: true })).toHaveLength(2));
-  expect(screen.getByRole('heading', { name: 'System Info' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'System Status' })).toBeInTheDocument();
 });
 
 test('non-string profile fields degrade to safe empty values instead of crashing Settings', () => {
