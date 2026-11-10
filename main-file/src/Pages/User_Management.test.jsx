@@ -186,7 +186,7 @@ test('permission denial still hides all account tables and tab controls', () => 
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
 
-test('long Firebase UIDs are shortened in tables, remain searchable, and are copyable in the full form', async () => {
+test('missing readable IDs show a backfill status while the full Firebase UID remains copyable', async () => {
   const uid = '7EEmxk2SgHez8A3h7OfT297';
   const writeText = jest.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -194,7 +194,7 @@ test('long Firebase UIDs are shortened in tables, remain searchable, and are cop
   render(<User_Management />);
   fireEvent.click(screen.getByRole('tab', { name: 'Residents' }));
 
-  expect(screen.getByText('7EEmxk2S…')).toBeInTheDocument();
+  expect(screen.getByText('Pending backfill')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Copy full Firebase Account ID' })).toBeInTheDocument();
   fireEvent.change(screen.getByRole('searchbox', { name: 'Search accounts' }), { target: { value: uid } });
   expect(screen.getByText('Resident ' + uid)).toBeInTheDocument();
@@ -202,8 +202,19 @@ test('long Firebase UIDs are shortened in tables, remain searchable, and are cop
   await waitFor(() => expect(writeText).toHaveBeenCalledWith(uid));
 
   fireEvent.click(screen.getByRole('button', { name: 'View Resident ' + uid }));
-  expect(screen.getByText(uid)).toBeInTheDocument();
+  expect(screen.getAllByText('Pending backfill').length).toBeGreaterThanOrEqual(2);
   expect(screen.getAllByRole('button', { name: 'Copy full Firebase Account ID' })).toHaveLength(2);
+});
+
+test('backend account IDs appear in resident tables and account details', () => {
+  const uid = 'firebase-user-uid';
+  useAccounts([resident(uid, { accountId: 'ACC-00042', displayId: 'USR0009' })]);
+  render(<User_Management />);
+  fireEvent.click(screen.getByRole('tab', { name: 'Residents' }));
+  expect(screen.getByText('ACC-00042')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'View Resident ' + uid }));
+  expect(screen.getAllByText('ACC-00042')).toHaveLength(2);
+  expect(screen.queryByText('USR0009')).not.toBeInTheDocument();
 });
 
 test('short display IDs remain unchanged while the copy action retains the Firebase UID', async () => {

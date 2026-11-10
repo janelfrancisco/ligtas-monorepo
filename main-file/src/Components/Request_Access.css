@@ -283,6 +283,14 @@
 .request-access-close { top: 17px; right: 18px; width: 32px; height: 32px; color: #607084; font-size: 22px !important; }
 .request-access-close:hover,
 .request-access-close:focus-visible { color: #172233; background: #edf4fb; }
+.request-access-submit:disabled { opacity: .68; cursor: wait; transform: none; }
+.request-access-state { margin: 0 0 16px; padding: 12px 14px; border-radius: 9px; color: #34465e; background: #f1f6fb; font-size: 13px; line-height: 1.55; }
+.request-access-state h3 { margin: 0 0 5px; color: #14532d; font-size: 16px; }
+.request-access-state p { margin: 0; }
+.request-access-state.is-success { color: #14532d; background: #edf8f0; }
+.request-access-state.is-error { color: #8b1d1d; background: #fff1f0; }
+.request-access-state.is-error button { margin-top: 8px; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 10px; color: #172233; background: #fff; cursor: pointer; }
+.request-access-reference { margin-top: 10px !important; }
 @media (max-width: 520px) {
   .request-access-modal { padding: 25px 18px 20px; }
   .request-access-heading h2 { font-size: 19px; }

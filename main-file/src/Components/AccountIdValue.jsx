@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { copyTextToClipboard, shortenFirebaseUid } from '../Functions/accountId.js';
+import { copyTextToClipboard } from '../Functions/accountId.js';
 
 export default function AccountIdValue({ id, displayId, compact = false }) {
   const [feedback, setFeedback] = useState('');
   const value = String(id ?? '');
-  const label = displayId || (compact ? shortenFirebaseUid(value) : value) || 'Not recorded';
+  const label = displayId || 'Pending backfill';
 
   const copy = async () => {
     const copied = await copyTextToClipboard(value);

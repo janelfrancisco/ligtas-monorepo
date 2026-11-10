@@ -1,25 +1,7 @@
 import React, { useEffect } from 'react';
 import '../Components/Request_Access.css';
 import { isBackdropClick } from '../Functions/Request_Access.js';
-
-const positionsByRole = {
-  'Barangay Official': [
-    'Punong Barangay (Barangay Captain)',
-    'Barangay Kagawad',
-    'Barangay Secretary',
-    'Barangay Tanod',
-    'Barangay DRRM Committee Member',
-  ],
-  'LGU Staff': [
-    'Municipal Mayor',
-    'Municipal Vice Mayor',
-    'Municipal Administrator',
-    'MDRRMO Head',
-    'MDRRMO Personnel',
-    'Municipal Department Head',
-    'LGU Staff',
-  ],
-};
+import { databasePaths, optionalDatabaseRequest } from '../api/client.js';
 
 const FieldIcon = ({ type }) => {
   const iconProps = {
@@ -45,13 +27,41 @@ const FieldIcon = ({ type }) => {
 };
 
 const Request_Access = ({ onClose, onSubmit }) => {
-  const [selectedRole, setSelectedRole] = React.useState('');
-  const [selectedPosition, setSelectedPosition] = React.useState('');
+  const [options, setOptions] = React.useState({ roles: [], barangays: [] });
+  const [optionsLoading, setOptionsLoading] = React.useState(true);
+  const [optionsError, setOptionsError] = React.useState('');
+  const [retryOptions, setRetryOptions] = React.useState(0);
+  const [submitting, setSubmitting] = React.useState(false);
+  const submittingRef = React.useRef(false);
+  const [submittedId, setSubmittedId] = React.useState('');
+  const [submitted, setSubmitted] = React.useState(false);
+  const [submitError, setSubmitError] = React.useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setOptionsLoading(true);
+    setOptionsError('');
+    optionalDatabaseRequest(databasePaths.auth.accessRequestOptions, { signal: controller.signal })
+      .then((result) => {
+        if (!active) return;
+        const roles = Array.isArray(result?.roles) ? result.roles.filter(item => typeof item?.value === 'string' && typeof item?.label === 'string') : [];
+        const barangays = Array.isArray(result?.barangays) ? result.barangays.filter(item => typeof item?.id === 'string' && typeof item?.name === 'string') : [];
+        if (!roles.length || !barangays.length) throw new Error('Available roles and barangays could not be loaded.');
+        setOptions({ roles, barangays });
+      })
+      .catch((error) => {
+        if (active && error?.name !== 'AbortError') setOptionsError(error?.message || 'Unable to load available roles and barangays.');
+      })
+      .finally(() => { if (active) setOptionsLoading(false); });
+
+    return () => { active = false; controller.abort(); };
+  }, [retryOptions]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const closeOnEscape = (event) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape' && !submittingRef.current) onClose();
     };
 
     document.body.style.overflow = 'hidden';
@@ -64,43 +74,87 @@ const Request_Access = ({ onClose, onSubmit }) => {
   }, [onClose]);
 
   const closeFromBackdrop = (event) => {
-    if (isBackdropClick(event)) onClose();
+    if (isBackdropClick(event) && !submittingRef.current) onClose();
+  };
+
+  const submitRequest = async (event) => {
+    event.preventDefault();
+    if (submittingRef.current || submitted) return;
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    const selectedBarangay = options.barangays.find(item => item.id === values.barangayId);
+    const request = {
+      fullName: String(values.fullName || '').trim(),
+      email: String(values.email || '').trim().toLowerCase(),
+      phone: String(values.phone || '').trim(),
+      position: String(values.position || '').trim(),
+      barangayId: selectedBarangay?.id || '',
+      barangay: selectedBarangay?.name || '',
+      role: String(values.role || ''),
+      reason: String(values.reason || '').trim(),
+    };
+    if (!request.fullName || !request.email || !request.phone || !request.position || !request.barangayId || !request.role || !request.reason) {
+      setSubmitError('Complete every field before submitting.');
+      return;
+    }
+    submittingRef.current = true;
+    setSubmitting(true);
+    setSubmitError('');
+    try {
+      if (typeof onSubmit !== 'function') throw new Error('Access request submission is unavailable.');
+      const result = await onSubmit(request);
+      setSubmittedId(typeof result?.displayId === 'string' ? result.displayId : '');
+      setSubmitted(true);
+    } catch (error) {
+      setSubmitError(error?.message || 'Unable to submit your request. Please try again.');
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="request-access-overlay" role="presentation" onMouseDown={closeFromBackdrop}>
       <section className="request-access-modal" role="dialog" aria-modal="true" aria-labelledby="request-access-title">
-        <button type="button" className="request-access-close" onClick={onClose} aria-label="Close request access form">×</button>
+        <button type="button" className="request-access-close" onClick={onClose} disabled={submitting} aria-label="Close request access form">×</button>
 
         <header className="request-access-heading">
           <h2 id="request-access-title">Request Control Access</h2>
         </header>
 
-        <form className="request-access-form" onSubmit={async (event) => { event.preventDefault(); await onSubmit?.(Object.fromEntries(new FormData(event.currentTarget))); onClose(); }}>
+        {submitted ? <div className="request-access-state is-success" role="status">
+          <h3>Request submitted</h3>
+          <p>Your request was received and is waiting for administrator review.</p>
+          {submittedId && <p className="request-access-reference">Request ID: <strong>{submittedId}</strong></p>}
+          <button type="button" className="request-access-submit" onClick={onClose}>Close</button>
+        </div> : <>
+        {optionsLoading && <p className="request-access-state" role="status">Loading available roles and barangays…</p>}
+        {optionsError && <div className="request-access-state is-error" role="alert"><p>{optionsError}</p><button type="button" onClick={() => setRetryOptions(value => value + 1)}>Retry</button></div>}
+        <form className="request-access-form" onSubmit={submitRequest}>
+          {submitError && <p className="request-access-state is-error" role="alert">{submitError}</p>}
           <label htmlFor="request-full-name">FULL NAME</label>
           <div className="request-access-input-wrap">
             <FieldIcon type="user" />
-            <input id="request-full-name" name="fullName" type="text" placeholder="e.g. Juan Dela Cruz" autoComplete="name" required />
+            <input id="request-full-name" name="fullName" type="text" placeholder="e.g. Juan Dela Cruz" autoComplete="name" maxLength={200} required disabled={optionsLoading || Boolean(optionsError) || submitting} />
           </div>
 
           <label htmlFor="request-email">EMAIL ADDRESS</label>
           <div className="request-access-input-wrap">
             <FieldIcon type="mail" />
-            <input id="request-email" name="email" type="email" placeholder="e.g. juan@balagtas.gov.ph" autoComplete="email" required />
+            <input id="request-email" name="email" type="email" placeholder="e.g. juan@balagtas.gov.ph" autoComplete="email" maxLength={254} required disabled={optionsLoading || Boolean(optionsError) || submitting} />
           </div>
 
           <label htmlFor="request-phone">PHONE NUMBER</label>
           <div className="request-access-input-wrap">
             <FieldIcon type="phone" />
-            <input id="request-phone" name="phone" type="tel" placeholder="e.g. +63 917 123 4567" autoComplete="tel" required />
+            <input id="request-phone" name="phone" type="tel" placeholder="e.g. +63 917 123 4567" autoComplete="tel" maxLength={40} required disabled={optionsLoading || Boolean(optionsError) || submitting} />
           </div>
 
           <label htmlFor="request-role">ROLE REQUESTED</label>
           <div className="request-access-input-wrap request-access-select-wrap request-access-role-wrap">
-            <select id="request-role" name="role" value={selectedRole} onChange={event => { setSelectedRole(event.target.value); setSelectedPosition(''); }} required>
+            <select id="request-role" name="role" defaultValue="" required disabled={optionsLoading || Boolean(optionsError) || submitting}>
               <option value="" disabled>Select</option>
-              <option value="Barangay Official">Barangay Official</option>
-              <option value="LGU Staff">LGU Staff</option>
+              {options.roles.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
           </div>
 
@@ -109,17 +163,9 @@ const Request_Access = ({ onClose, onSubmit }) => {
               <label htmlFor="request-barangay">BARANGAY</label>
               <div className="request-access-input-wrap request-access-select-wrap">
                 <FieldIcon type="pin" />
-                <select id="request-barangay" name="barangay" defaultValue="" required>
+                <select id="request-barangay" name="barangayId" defaultValue="" required disabled={optionsLoading || Boolean(optionsError) || submitting}>
                   <option value="" disabled>Select</option>
-                  <option>Borol 1st</option>
-                  <option>Borol 2nd</option>
-                  <option>Dalig</option>
-                  <option>Longos</option>
-                  <option>Panginay</option>
-                  <option>Pulong Gubat</option>
-                  <option>San Juan</option>
-                  <option>Santol</option>
-                  <option>Wawa</option>
+                  {options.barangays.map(item => <option key={item.id} value={item.id}>{item.label || item.name}</option>)}
                 </select>
               </div>
             </div>
@@ -127,10 +173,8 @@ const Request_Access = ({ onClose, onSubmit }) => {
             <div>
               <label htmlFor="request-position">POSITION / DESIGNATION</label>
               <div className="request-access-input-wrap request-access-select-wrap">
-                <select id="request-position" name="position" value={selectedPosition} onChange={event => setSelectedPosition(event.target.value)} required disabled={!selectedRole}>
-                  <option value="" disabled>{selectedRole ? 'Select position' : 'Select role first'}</option>
-                  {(positionsByRole[selectedRole] || []).map(position => <option key={position} value={position}>{position}</option>)}
-                </select>
+                <FieldIcon type="briefcase" />
+                <input id="request-position" name="position" type="text" placeholder="e.g. MDRRMO Personnel" maxLength={120} required disabled={optionsLoading || Boolean(optionsError) || submitting} />
               </div>
             </div>
           </div>
@@ -138,11 +182,12 @@ const Request_Access = ({ onClose, onSubmit }) => {
           <label htmlFor="request-reason">REASON FOR ACCESS</label>
           <div className="request-access-input-wrap request-access-textarea-wrap">
             <FieldIcon type="document" />
-            <textarea id="request-reason" name="reason" placeholder="Reason for access" required />
+            <textarea id="request-reason" name="reason" placeholder="Reason for access" maxLength={1500} required disabled={optionsLoading || Boolean(optionsError) || submitting} />
           </div>
 
-          <button className="request-access-submit" type="submit">Submit Request</button>
+          <button className="request-access-submit" type="submit" disabled={optionsLoading || Boolean(optionsError) || submitting} aria-busy={submitting}>{submitting ? 'Submitting…' : 'Submit Request'}</button>
         </form>
+        </>}
       </section>
     </div>
   );

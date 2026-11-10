@@ -86,7 +86,7 @@ function makeUserRow(account) {
     disabled ? 'Inactive' : 'Active',
     displayTimestamp(account.lastActiveAt),
     account.id,
-    account.displayId || '',
+    account.accountId || account.displayId || '',
     displayTimestamp(account.lastLoginAt),
     account.phone || account.phoneNumber || 'Not recorded',
   ]
@@ -213,7 +213,8 @@ export default function User_Management() {
   }
   const registrationValues = request => {
     const requestedBarangay = String(request?.barangay || '').replace(/^barangay\s+/i, '').trim().toLowerCase()
-    const barangay = barangayOptions.find(option => option.label.replace(/^barangay\s+/i, '').toLowerCase() === requestedBarangay)
+    const barangay = barangayOptions.find(option => option.value === request?.barangayId)
+      || barangayOptions.find(option => option.label.replace(/^barangay\s+/i, '').toLowerCase() === requestedBarangay)
     const requestedRole = String(request?.role || '').toLowerCase()
     return {
       name: request?.fullName || '',
@@ -221,7 +222,7 @@ export default function User_Management() {
       phone: request?.phone || '',
       role: requestedRole.includes('barangay') ? 'BARANGAY_OFFICIAL' : 'LGU_ADMIN',
       position: request?.position || '',
-      location: barangay?.value || '',
+      location: barangay?.value || request?.barangayId || '',
       status: 'Active',
     }
   }
@@ -282,10 +283,10 @@ export default function User_Management() {
   }
   const exportRows = () => downloadCsv(residentTab ? 'ligtas-residents.csv' : 'ligtas-staff-accounts.csv', residentTab ? [
     ['Name', 'Email', 'Account ID', 'Barangay', 'Contact Number', 'Account Status', 'Last Active', 'Last Login'],
-    ...filteredRows.map(row => [row[0], row[1], row[7] || row[6], row[3], row[9], row[4], row[5], row[8]]),
+    ...filteredRows.map(row => [row[0], row[1], row[7] || 'Pending backfill', row[3], row[9], row[4], row[5], row[8]]),
   ] : [
     ['Account ID', 'Name', 'Email', 'Role', 'Barangay', 'Status', 'Last active', 'Last login'],
-    ...filteredRows.map(row => [row[7] || row[6], ...row.slice(0, 6), row[8]]),
+    ...filteredRows.map(row => [row[7] || 'Pending backfill', ...row.slice(0, 6), row[8]]),
   ])
   const changeSort = key => setSort(current => ({
     key,

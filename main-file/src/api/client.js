@@ -110,7 +110,7 @@ export const optionalDatabaseRequest = (path, options = {}) => (
 );
 
 export const databasePaths = {
-  auth: { login: 'auth/login', passwordReset: 'auth/forgot-password', accessRequests: 'access-requests' },
+  auth: { login: 'auth/login', passwordReset: 'auth/forgot-password', accessRequests: 'access-requests', accessRequestOptions: 'access-requests/options' },
   dashboard: 'dashboard', reports: 'reports', analytics: 'analytics/reports', alerts: 'alerts',
   map: 'map/monitoring', centers: 'evacuation-centers', users: 'users', auditLogs: 'audit-logs',
   notifications: 'notifications', profile: 'profile', settings: 'settings', emergencyMode: 'emergency-mode',
