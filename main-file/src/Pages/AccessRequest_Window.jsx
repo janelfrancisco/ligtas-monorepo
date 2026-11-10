@@ -53,7 +53,7 @@ export default function AccessRequest_Window({ request, canRegister, canReject, 
       <section className="access-request-reject-confirm" role="alertdialog" aria-modal="true" aria-labelledby="access-request-reject-title" aria-describedby="access-request-reject-description" onMouseDown={event => event.stopPropagation()}>
         <span className="access-request-reject-confirm__icon" aria-hidden="true">!</span>
         <h2 id="access-request-reject-title">Reject access request?</h2>
-        <p id="access-request-reject-description">This will notify {request.email || 'the applicant'} by email with the reason you provide.</p>
+        <p id="access-request-reject-description">This saves the reason and sends an email notification only if delivery is configured.</p>
         <form onSubmit={confirmRejection}>
           <label htmlFor="access-request-reject-reason">Reason for rejection</label>
           <textarea id="access-request-reject-reason" value={rejectionReason} onChange={event => { setRejectionReason(event.target.value); setReasonError(''); }} maxLength={1500} rows={4} required placeholder="Explain why this request was rejected" />
@@ -61,7 +61,7 @@ export default function AccessRequest_Window({ request, canRegister, canReject, 
           {(reasonError || error) && <p className="access-request-reject-confirm__error" role="alert">{reasonError || error}</p>}
           <div className="access-request-reject-confirm__actions">
             <button type="button" onClick={() => setShowRejectConfirmation(false)} disabled={busy}>Cancel</button>
-            <button type="submit" disabled={busy}>{busy ? 'Sending email…' : 'Confirm rejection'}</button>
+            <button type="submit" disabled={busy}>{busy ? 'Saving rejection…' : 'Confirm rejection'}</button>
           </div>
         </form>
       </section>

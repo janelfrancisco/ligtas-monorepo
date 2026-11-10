@@ -6,6 +6,10 @@ test('client sends the session and unwraps saved data', async () => {
  await expect(apiRequest('reports')).resolves.toEqual({id:'saved'});
  expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer test-token');
 });
+test('client preserves optional notification metadata for access-request decisions', async () => {
+ global.fetch=jest.fn().mockResolvedValue({ok:true,status:200,text:async()=>JSON.stringify({data:{id:'request-1',status:'Rejected'},notification:{emailSent:false}})});
+ await expect(apiRequest('access-requests/request-1',{method:'PATCH',body:{status:'Rejected',rejectionReason:'Review reason'}})).resolves.toEqual({id:'request-1',status:'Rejected',notification:{emailSent:false}});
+});
 test('HTML responses and network failures produce actionable errors', async () => {
  global.fetch=jest.fn().mockResolvedValue({ok:true,status:200,text:async()=>'<html>Wrong server</html>'});
  await expect(apiRequest('reports')).rejects.toThrow('unexpected response');

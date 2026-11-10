@@ -21,7 +21,6 @@ jest.mock('../api/useEmergencyMode.js', () => ({ useEmergencyMode: () => ({ isEm
 jest.mock('./Profile_Overlay.jsx', () => ({ children }) => <div>{children}</div>);
 jest.mock('./Notification.jsx', () => ({ children }) => <div>{children}</div>);
 jest.mock('../Components/GlobalSearch.jsx', () => () => <div />);
-jest.mock('./Add_User.jsx', () => () => null);
 
 beforeEach(() => {
   mockUserRequest.mockReset();
@@ -218,6 +217,55 @@ test('short display IDs remain unchanged while the copy action retains the Fireb
   expect(screen.getByText('USR0042')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Copy full Firebase Account ID' }));
   await waitFor(() => expect(writeText).toHaveBeenCalledWith(uid));
+});
+
+test('access-request approval registers through POST /users with the request ID', async () => {
+  mockSession.user = { id: 'super-1', role: 'SUPER_ADMIN', name: 'Super Admin' };
+  const request = { id: 'access-req-42', fullName: 'Applicant Example', email: 'applicant@example.test', role: 'LGU Admin', position: 'LGU Staff', barangay: 'Balagtas', phone: '09170000000', status: 'Pending', reason: 'Municipal response work' };
+  const refresh = jest.fn().mockResolvedValue(undefined);
+  const createUser = jest.fn().mockResolvedValue({ name: request.fullName, email: request.email });
+  mockUseDatabaseResource.mockImplementation(path => path === 'users/access'
+    ? { data: { canView: true, canManage: true }, loading: false, error: null, refresh: jest.fn() }
+    : path === 'access-requests'
+      ? { data: [request], loading: false, error: null, refresh, request: jest.fn() }
+      : { data: [], loading: false, error: null, refresh, request: createUser });
+
+  render(<User_Management />);
+  fireEvent.click(screen.getByRole('row', { name: /Review access request from Applicant Example/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Accept and Register' }));
+  expect(screen.getByLabelText('EMAIL ADDRESS')).toHaveProperty('readOnly', true);
+  fireEvent.change(screen.getByLabelText('INITIAL PASSWORD'), { target: { value: 'capstone-password-123' } });
+  fireEvent.change(screen.getByLabelText('STATUS'), { target: { value: 'Active' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Register' }));
+
+  await waitFor(() => expect(createUser).toHaveBeenCalledWith('', expect.objectContaining({
+    method: 'POST',
+    body: expect.objectContaining({ name: request.fullName, email: request.email, accessRequestId: request.id, role: 'LGU_ADMIN' }),
+  })));
+  expect(await screen.findByText(/has been registered successfully/)).toBeInTheDocument();
+});
+
+test('access-request rejection sends a reason and accurately reports that email was not sent', async () => {
+  mockSession.user = { id: 'super-1', role: 'SUPER_ADMIN', name: 'Super Admin' };
+  const request = { id: 'access-req-43', fullName: 'Applicant Example', email: 'applicant@example.test', role: 'LGU Admin', status: 'Pending', reason: 'Municipal response work' };
+  const rejectRequest = jest.fn().mockResolvedValue({ status: 'Rejected', notification: { emailSent: false } });
+  mockUseDatabaseResource.mockImplementation(path => path === 'users/access'
+    ? { data: { canView: true, canManage: true }, loading: false, error: null, refresh: jest.fn() }
+    : path === 'access-requests'
+      ? { data: [request], loading: false, error: null, refresh: jest.fn(), request: rejectRequest }
+      : { data: [], loading: false, error: null, refresh: jest.fn(), request: mockUserRequest });
+
+  render(<User_Management />);
+  fireEvent.click(screen.getByRole('row', { name: /Review access request from Applicant Example/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
+  expect(screen.getByText(/only if delivery is configured/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Reason for rejection'), { target: { value: 'Please provide an official appointment record.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm rejection' }));
+
+  await waitFor(() => expect(rejectRequest).toHaveBeenCalledWith('/access-req-43', {
+    method: 'PATCH', body: { status: 'Rejected', rejectionReason: 'Please provide an official appointment record.' },
+  }));
+  expect(await screen.findByText(/No email notification was sent/)).toBeInTheDocument();
 });
 
 test('all directory timestamps render in Manila time and invalid or missing values stay unrecorded', () => {

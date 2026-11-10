@@ -237,10 +237,11 @@ export default function User_Management() {
     setRequestActionBusy(true)
     setRequestActionError('')
     try {
-      await accessRequestsResource.request('/' + encodeURIComponent(request.id), { method: 'PATCH', body: { status: 'Rejected', rejectionReason } })
+      const result = await accessRequestsResource.request('/' + encodeURIComponent(request.id), { method: 'PATCH', body: { status: 'Rejected', rejectionReason } })
       await accessRequestsResource.refresh()
       setSelectedAccessRequest(null)
-      setNotice(`Access request from ${request.fullName || request.email} was rejected. The applicant was emailed the reason.`)
+      const emailSent = result?.notification?.emailSent === true
+      setNotice(`Access request from ${request.fullName || request.email} was rejected. ${emailSent ? 'The applicant was emailed the reason.' : 'No email notification was sent.'}`)
     } catch (error) {
       setRequestActionError(error?.message || 'Unable to reject this access request.')
     } finally {
@@ -409,7 +410,7 @@ export default function User_Management() {
         </section></>}
       </main>
 
-      {showAdd && <Add_User key={registrationRequest?.id || 'new-user'} onClose={() => { setShowAdd(false); setRegistrationRequest(null); }} onSubmit={submitNewUser} allowedRoles={['LGU_ADMIN', 'BARANGAY_OFFICIAL']} initialValues={registrationRequest ? registrationValues(registrationRequest) : undefined} title={registrationRequest ? 'Register Requested Account' : 'Add New User'} submitLabel={registrationRequest ? 'Register' : 'Add User'} />}
+      {showAdd && <Add_User key={registrationRequest?.id || 'new-user'} onClose={() => { setShowAdd(false); setRegistrationRequest(null); }} onSubmit={submitNewUser} allowedRoles={['LGU_ADMIN', 'BARANGAY_OFFICIAL']} initialValues={registrationRequest ? registrationValues(registrationRequest) : undefined} emailReadOnly={Boolean(registrationRequest)} title={registrationRequest ? 'Register Requested Account' : 'Add New User'} submitLabel={registrationRequest ? 'Register' : 'Add User'} />}
       {selectedAccessRequest && <AccessRequest_Window request={selectedAccessRequest} canRegister={canManage} canReject={canReviewAccessRequests} busy={requestActionBusy} error={requestActionError} onClose={() => { if (!requestActionBusy) setSelectedAccessRequest(null); }} onAcceptAndRegister={() => acceptAndRegister(selectedAccessRequest)} onReject={rejectAccessRequest} />}
       {registrationConfirmation && <div className="um-register-confirm-backdrop"><section className="um-register-confirm" role="alertdialog" aria-modal="true" aria-labelledby="um-register-confirm-title"><span aria-hidden="true">✓</span><h2 id="um-register-confirm-title">Account registered</h2><p><b data-no-translate>{registrationConfirmation.name}</b> has been registered successfully{registrationConfirmation.email ? <> as <b data-no-translate>{registrationConfirmation.email}</b></> : ''}.</p><button type="button" onClick={() => setRegistrationConfirmation(null)}>Done</button></section></div>}
       {detail?.person.backendRole === 'RESIDENT' ? <ResidentWindow person={detail.person} onClose={() => setDetail(null)} /> : detail && <UserDetail_Window

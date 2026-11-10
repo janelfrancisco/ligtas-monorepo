@@ -28,7 +28,7 @@ const positionsByRole = {
   BARANGAY_OFFICIAL: ['Punong Barangay (Barangay Captain)', 'Barangay Kagawad', 'Barangay Secretary', 'Barangay Tanod', 'Barangay DRRM Committee Member'],
 }
 
-const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OFFICIAL'], initialValues = {}, title = 'Add New User', submitLabel = 'Add User' }) => {
+const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OFFICIAL'], initialValues = {}, emailReadOnly = false, title = 'Add New User', submitLabel = 'Add User' }) => {
   const initialRole = allowedRoles.includes(initialValues.role) ? initialValues.role : allowedRoles[0] || '';
   const [selectedRole, setSelectedRole] = useState(initialRole);
   const [selectedPosition, setSelectedPosition] = useState(initialValues.position || '');
@@ -77,7 +77,7 @@ const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OF
 
           <div className="add-user-group">
             <label htmlFor="add-user-email">EMAIL ADDRESS</label>
-            <div className="add-user-field"><FieldIcon type="mail" /><input id="add-user-email" name="email" type="email" placeholder="e.g. juan@ligtas.gov.ph" autoComplete="email" defaultValue={initialValues.email || ''} required /></div>
+            <div className="add-user-field"><FieldIcon type="mail" /><input id="add-user-email" name="email" type="email" placeholder="e.g. juan@ligtas.gov.ph" autoComplete="email" defaultValue={initialValues.email || ''} readOnly={emailReadOnly} required /></div>
           </div>
 
           <div className="add-user-group">

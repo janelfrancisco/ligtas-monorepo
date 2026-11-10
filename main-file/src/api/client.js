@@ -86,7 +86,15 @@ export async function apiRequest(path, { method = 'GET', body, query, signal, ti
     throw new DatabaseConnectionError(message, response.status);
   }
   if (text && typeof payload === 'string') throw new DatabaseConnectionError('The server returned an unexpected response. Check the API address.', response.status);
-  return payload?.data ?? payload;
+  if (payload?.data !== undefined) {
+    // Keep response metadata such as optional email-delivery status available
+    // to callers while preserving the usual resource-shaped return value.
+    if (payload.notification !== undefined && payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)) {
+      return { ...payload.data, notification: payload.notification };
+    }
+    return payload.data;
+  }
+  return payload;
   } catch (error) {
     if (timedOut) throw new DatabaseConnectionError('The request timed out. Check your connection. For saved changes, refresh before retrying.');
     if (error.name === 'AbortError' || error instanceof DatabaseConnectionError) throw error;
