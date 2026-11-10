@@ -334,3 +334,330 @@ html[data-theme='dark'] ::selection {
   color: #fff;
   background-color: #2458a7;
 }
+
+/* Dashboard surfaces that retain page-specific light-theme colors. */
+html[data-theme='dark'] .dashboard .search-bar {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-control);
+}
+
+html[data-theme='dark'] .dashboard .search-bar:focus-within {
+  border-color: var(--app-focus-ring);
+  box-shadow: 0 0 0 2px rgba(121, 170, 255, .2);
+}
+
+html[data-theme='dark'] .dashboard .search-bar input {
+  color: var(--app-text);
+  background-color: transparent;
+}
+
+html[data-theme='dark'] .dashboard .search-bar input::placeholder,
+html[data-theme='dark'] .dashboard .global-search-options :is(p, small) {
+  color: var(--app-subtle);
+}
+
+html[data-theme='dark'] .dashboard .search-bar > form > img {
+  opacity: .9;
+  filter: brightness(1.5);
+}
+
+html[data-theme='dark'] .dashboard .global-search-clear {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .dashboard .global-search-clear:is(:hover, :focus-visible) {
+  color: var(--app-heading);
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .dashboard .header-right .emergency {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+  box-shadow: none;
+}
+
+html[data-theme='dark'] .dashboard .header-right .emergency small {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .dashboard .header-right .emergency:is(:hover, :focus-visible) {
+  border-color: var(--app-focus-ring);
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .dashboard .header-right .emergency.is-active {
+  color: #ffccd2;
+  border-color: #854454;
+  background-color: #43242c;
+}
+
+html[data-theme='dark'] .dashboard .header-right .notification {
+  border-radius: 8px;
+}
+
+html[data-theme='dark'] .dashboard .header-right .notification:is(:hover, :focus-visible) {
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .dashboard .header-right .notification img {
+  filter: brightness(1.35);
+}
+
+html[data-theme='dark'] .dashboard .dashboard-main :is(
+  .stat-note, .stat-card h2 small, .panel-head p, .threshold-note,
+  .recorded-map-key, .db-map-count, .db-map-missing, .db-map-sync,
+  .db-map-legend p, .db-footnote, .db-record-list time,
+  .center-list article > div span, .center-list small,
+  .weather-metrics span, .weather-metrics small, .weather-metrics b,
+  .weather-current .weather-temperature small, .trend-summary small,
+  .trend-summary em
+) {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .dashboard .db-map-legend-panel,
+html[data-theme='dark'] .dashboard .db-map-legend {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .dashboard .db-map-legend-panel > summary {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .dashboard .db-legend-category {
+  border-color: var(--app-separator);
+}
+
+html[data-theme='dark'] .dashboard .db-legend-category h3 {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .dashboard .db-legend-symbol {
+  color: var(--app-text);
+  border-color: #62748c;
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .db-legend-symbol.db-legend-cluster {
+  color: #fff;
+  border-color: #315b8b;
+  background-color: #244a78;
+}
+
+html[data-theme='dark'] .dashboard .map-help {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: rgba(23, 35, 52, .94);
+}
+
+html[data-theme='dark'] .dashboard .dashboard-sample {
+  color: #ffe29b;
+  background-color: #49391b;
+}
+
+html[data-theme='dark'] .dashboard .dashboard-sample-note,
+html[data-theme='dark'] .dashboard .db-source-state {
+  color: #ffe1b8;
+  border-color: #75552d;
+  background-color: #392d1d;
+}
+
+html[data-theme='dark'] .dashboard .stat-top em {
+  color: var(--app-muted);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .water .stat-top em,
+html[data-theme='dark'] .dashboard .evacuees .stat-top em {
+  color: #ffc49d;
+  background-color: #472b20;
+}
+
+html[data-theme='dark'] .dashboard .families .stat-top em {
+  color: #ffb9c3;
+  background-color: #48232b;
+}
+
+html[data-theme='dark'] .dashboard .sent .stat-top em {
+  color: #ddb9ff;
+  background-color: #3b2850;
+}
+
+html[data-theme='dark'] .dashboard .stat-message {
+  color: var(--app-text);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .water .stat-message,
+html[data-theme='dark'] .dashboard .evacuees .stat-message {
+  color: #ffc49d;
+  background-color: #472b20;
+}
+
+html[data-theme='dark'] .dashboard .families .stat-message {
+  color: #ffb9c3;
+  background-color: #48232b;
+}
+
+html[data-theme='dark'] .dashboard .sent .stat-message {
+  color: #ddb9ff;
+  background-color: #3b2850;
+}
+
+html[data-theme='dark'] .dashboard .recent-list .dashboard-alert-badge.critical {
+  color: #ffb6bf;
+  border-color: #81404b;
+  background-color: #4a202b;
+}
+
+html[data-theme='dark'] .dashboard .recent-list .dashboard-alert-badge.warning {
+  color: #ffd2a4;
+  border-color: #79532d;
+  background-color: #49351f;
+}
+
+html[data-theme='dark'] .dashboard .recent-list .dashboard-alert-badge.information {
+  color: #b9d2ff;
+  border-color: #405d82;
+  background-color: #203858;
+}
+
+html[data-theme='dark'] .dashboard .recent-list .dashboard-alert-badge.neutral {
+  color: var(--app-muted);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .center-list em {
+  color: #8ee6b5;
+}
+
+html[data-theme='dark'] .dashboard .center-list em.critical,
+html[data-theme='dark'] .dashboard .barangay-list > div > span > em.critical {
+  color: #ffb6bf;
+  background-color: #4a202b;
+}
+
+html[data-theme='dark'] .dashboard .barangay-list > div > span > em.high,
+html[data-theme='dark'] .dashboard .center-list em.warning {
+  color: #ffd2a4;
+  background-color: #49351f;
+}
+
+html[data-theme='dark'] .dashboard .barangay-list > div > span > em.medium {
+  color: #ffe29b;
+  background-color: #49391b;
+}
+
+html[data-theme='dark'] .dashboard .barangay-list > div > span > em.low {
+  color: #b9d2ff;
+  background-color: #203858;
+}
+
+html[data-theme='dark'] .dashboard .trend-summary span,
+html[data-theme='dark'] .dashboard .weather-metrics span,
+html[data-theme='dark'] .dashboard .center-summary span {
+  color: var(--app-muted);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .trend-summary span:first-child {
+  background-color: #203858;
+}
+
+html[data-theme='dark'] .dashboard .trend-summary b,
+html[data-theme='dark'] .dashboard .center-summary b {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .dashboard .weather > .weather-current {
+  background-color: #203858;
+}
+
+html[data-theme='dark'] .dashboard .weather > .weather-current .weather-temperature strong {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .dashboard .weather-metrics > span {
+  border: 1px solid var(--app-border);
+}
+
+html[data-theme='dark'] .dashboard .db-summary > div,
+html[data-theme='dark'] .dashboard .db-road-panel .db-road-disclaimer,
+html[data-theme='dark'] .dashboard .db-empty {
+  color: var(--app-muted);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .db-summary dt,
+html[data-theme='dark'] .dashboard .db-record-heading h3,
+html[data-theme='dark'] .dashboard .db-subheading {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .dashboard .db-summary dd {
+  color: var(--app-text);
+}
+
+html[data-theme='dark'] .dashboard .db-badge {
+  color: var(--app-muted);
+  background-color: #303d4e;
+}
+
+html[data-theme='dark'] .dashboard .db-badge.success {
+  color: #8ee6b5;
+  background-color: #153c2b;
+}
+
+html[data-theme='dark'] .dashboard .db-badge.warning {
+  color: #ffd2a4;
+  background-color: #49351f;
+}
+
+html[data-theme='dark'] .dashboard .db-badge.danger {
+  color: #ffb6bf;
+  background-color: #4a202b;
+}
+
+html[data-theme='dark'] .dashboard .chart-grid path {
+  stroke: #34445a;
+}
+
+html[data-theme='dark'] .dashboard .axis,
+html[data-theme='dark'] .dashboard .cursor {
+  stroke: #71839a;
+}
+
+html[data-theme='dark'] .dashboard .chart-labels {
+  fill: var(--app-subtle);
+}
+
+html[data-theme='dark'] .dashboard .tooltip rect {
+  fill: var(--app-raised);
+  stroke: var(--app-border);
+}
+
+html[data-theme='dark'] .dashboard .tooltip text {
+  fill: var(--app-text);
+}
+
+html[data-theme='dark'] .dashboard .tooltip text:last-child {
+  fill: #a9caff;
+}
+
+html[data-theme='dark'] .dashboard :is(button, a, input, select, textarea):focus-visible {
+  outline-color: var(--app-focus-ring);
+}
+
+html[data-theme='dark'] .dashboard :is(button:disabled, [aria-disabled='true']) {
+  color: var(--app-subtle);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+  opacity: .78;
+  cursor: not-allowed;
+}
