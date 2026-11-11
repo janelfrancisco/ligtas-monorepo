@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import ReportTable from './ReportTable';
 
 test('table paginates, sorts and opens the selected report', () => {
-  const reports = Array.from({length:12},(_,i)=>({id:'R'+(i+1),name:'Reporter',location:'Wawa',status:'pending',level:'high',time:'Today'}));
+  const reports = Array.from({length:12},(_,i)=>({id:'R'+(i+1),displayId:'RP-'+String(i+1).padStart(5,'0'),name:'Reporter',location:'Wawa',status:'pending',level:'high',time:'Today'}));
   const view = jest.fn();
   render(<ReportTable reports={reports} onView={view} />);
   expect(screen.getAllByRole('button',{name:'View report'})).toHaveLength(10);
@@ -24,7 +24,14 @@ test('displays a readable report ID while opening the original Firestore record'
   const report = { id: 'firestore-report-id', displayId: 'RPT0007', name: 'Reporter', location: 'Wawa', status: 'pending', level: 'high', time: 'Today' };
   const view = jest.fn();
   render(<ReportTable reports={[report]} onView={view} />);
-  expect(screen.getByText('RPT0007')).toBeInTheDocument();
+  expect(screen.getByText('RP-00007')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'View report' }));
   expect(view).toHaveBeenCalledWith(report);
+});
+
+test('report rows never display the internal document ID when a public reference is pending', () => {
+  const report = { id: 'firestore-private-document-id', displayId: undefined, name: 'Reporter', location: 'Wawa', status: 'pending', level: 'high', time: 'Today' };
+  render(<ReportTable reports={[report]} onView={jest.fn()} />);
+  expect(screen.getByText('Reference pending')).toBeInTheDocument();
+  expect(screen.queryByText('firestore-private-document-id')).not.toBeInTheDocument();
 });

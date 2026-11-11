@@ -23,5 +23,5 @@ test('resolution submits the original report and closes only after success',asyn
 });
 test('failed review stays open and retains the original report with its error',async()=>{
  const close=jest.fn();render(<ReportDetails report={report} onClose={close} onResolve={jest.fn().mockRejectedValue(new Error('Update unavailable'))}/>);
- fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));expect(await screen.findByRole('alert')).toHaveTextContent('Update unavailable');expect(close).not.toHaveBeenCalled();expect(screen.getAllByText('RPT0001').length).toBeGreaterThan(0);
+ fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));expect(await screen.findByRole('alert')).toHaveTextContent('Update unavailable');expect(close).not.toHaveBeenCalled();expect(screen.getAllByText('RP-00001').length).toBeGreaterThan(0);
 });

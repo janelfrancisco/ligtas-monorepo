@@ -4,6 +4,7 @@ import '../Components/Notification.css'
 import NotificationWindow from './Notification_Window.jsx'
 import { isEscapeKey, isOutsideElement } from '../Functions/Notification.js'
 import { useNotificationInbox } from '../data/useNotificationInbox.js'
+import { reportDisplayId } from '../data/reportDisplayId.js'
 
 export default function Notification({ children }) {
   const navigate = useNavigate()
@@ -18,7 +19,9 @@ export default function Notification({ children }) {
     setIsWindowOpen(false)
     const allowedPaths = ['/Reports_Management', '/Alerts_Management', '/Evacuation_Centers', '/Settings']
     if (!allowedPaths.includes(item.targetPath)) return
-    const search = item.displayId || item.targetId
+    const search = item.type === 'reports' || item.kind === 'report'
+      ? reportDisplayId(item.displayId) || item.displayId || item.targetId
+      : item.displayId || item.targetId
     navigate(search ? `${item.targetPath}?search=${encodeURIComponent(search)}` : item.targetPath)
   }
   useEffect(() => {

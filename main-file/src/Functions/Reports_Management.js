@@ -1,3 +1,5 @@
+import { reportDisplayLabel } from '../data/reportDisplayId';
+
 const iconPaths = {
   pin: <><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z" /><circle cx="12" cy="10" r="2" /></>,
   clock: <><circle cx="12" cy="12" r="8" /><path d="M12 7v5l3 2" /></>,
@@ -14,9 +16,9 @@ export const getActiveReportGroup = (reportTabs, activeTab) => reportTabs.find((
 export const filterReports = (reports, searchTerm, status) => {
   const query = searchTerm.trim().toLowerCase();
   return reports.filter((report) => {
-    const searchable = `${report.id} ${report.name} ${report.location} ${report.summary}`.toLowerCase();
+    const searchable = `${report.displayId || ''} ${report.id} ${report.name} ${report.location} ${report.summary}`.toLowerCase();
     return (!query || searchable.includes(query)) && (status === 'all' || report.status === status);
   });
 };
 export const ReportVisual = ({ report }) => <div className="rm-report-placeholder"><span className={`rm-level ${report.level}`}>{report.level}</span><ReportIcon name="image" /><span className={`rm-review-tag ${report.status}`}>{displayReportStatus(report.status)}</span></div>;
-export const ReportCard = ({ report }) => <article className={`rm-report-card ${report.status}`}><ReportVisual report={report} /><div className="rm-report-body"><h2>{report.id}</h2><p className="rm-reporter">{report.name}</p><div className="rm-report-meta"><span><ReportIcon name="pin" />{report.location}</span><span><ReportIcon name="clock" />{report.time}</span><span className="rm-metric"><ReportIcon name="drop" />{report.metric}</span></div><p className="rm-summary">{report.summary}</p><footer className="rm-report-actions"><button type="button"><ReportIcon name="eye" />View</button>{report.status === 'pending' && <button type="button" className="rm-approve"><ReportIcon name="check" />Approve</button>}{report.status === 'pending' && <button type="button" className="rm-reject" aria-label={`Reject ${report.id}`}><ReportIcon name="close" /></button>}</footer></div></article>;
+export const ReportCard = ({ report }) => <article className={`rm-report-card ${report.status}`}><ReportVisual report={report} /><div className="rm-report-body"><h2>{reportDisplayLabel(report.displayId)}</h2><p className="rm-reporter">{report.name}</p><div className="rm-report-meta"><span><ReportIcon name="pin" />{report.location}</span><span><ReportIcon name="clock" />{report.time}</span><span className="rm-metric"><ReportIcon name="drop" />{report.metric}</span></div><p className="rm-summary">{report.summary}</p><footer className="rm-report-actions"><button type="button"><ReportIcon name="eye" />View</button>{report.status === 'pending' && <button type="button" className="rm-approve"><ReportIcon name="check" />Approve</button>}{report.status === 'pending' && <button type="button" className="rm-reject" aria-label={`Reject ${reportDisplayLabel(report.displayId)}`}><ReportIcon name="close" /></button>}</footer></div></article>;

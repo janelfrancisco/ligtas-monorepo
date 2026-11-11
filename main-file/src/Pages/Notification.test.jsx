@@ -39,7 +39,7 @@ test('opening an admin notification marks it read and routes to its matching rec
   fireEvent.click(await screen.findByRole('button',{name:'1 unread notifications'}));
   fireEvent.click(await screen.findByRole('button',{name:'View all notifications'}));
   fireEvent.click(await screen.findByRole('button',{name:/New report submitted/}));
-  await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith('/Reports_Management?search=RPT0007'));
+  await waitFor(()=>expect(mockNavigate).toHaveBeenCalledWith('/Reports_Management?search=RP-00007'));
   expect(apiRequest).toHaveBeenCalledWith('notifications/notice-1',{method:'PATCH'});
 });
 test('map target points and checkboxes share the same selected names, including select all and clear',()=>{

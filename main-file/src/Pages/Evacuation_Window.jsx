@@ -202,6 +202,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
             {!occupantsLoading && !occupantsError && !occupants.length ? <p className="evacuation-window__occupant-note">No active household check-ins recorded.</p> : null}
             <div className="evacuation-window__occupant-list">{occupants.map((household) => <article className="evacuation-window__occupant-household" data-no-translate key={household.id}>
               <strong>{household.household}</strong>
+              {household.householdDisplayId ? <small className="evacuation-window__occupant-reference">{household.householdDisplayId}</small> : null}
               {household.members.map((member, index) => <div className="evacuation-window__occupant-person" key={household.id + '-' + index}><span>{member.name}</span><small>{member.relationship}</small></div>)}
             </article>)}</div>
           </section>
