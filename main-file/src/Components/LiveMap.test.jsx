@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, act } from '@testing-library/react';
+import { render, act, fireEvent, screen } from '@testing-library/react';
 import L from 'leaflet';
 import LiveMap from './LiveMap';
 
@@ -22,4 +22,12 @@ test('zooming and navigating away leaves no delayed Leaflet callbacks using remo
   } finally {
     create.mockRestore();L.Browser.any3d=original3d;global.ResizeObserver=originalObserver;jest.useRealTimers();
   }
+});
+
+test('opt-in center fitting frames the markers and does not refit unchanged polling records',()=>{
+ const observer=global.ResizeObserver;global.ResizeObserver=class{observe(){}disconnect(){}};
+ const svg=L.Browser.svg;L.Browser.svg=true;
+ const fit=jest.spyOn(L.Map.prototype,'fitBounds');
+ const records=[{id:'center:a',kind:'center',title:'Center A',status:'AVAILABLE',description:'Saved center',position:[14.8187,120.9054]},{id:'center:b',kind:'center',title:'Center B',status:'FULL',description:'Saved center',position:[14.815,120.91]}];
+ try {const{rerender,unmount}=render(<LiveMap records={records} municipalityOnly fitRecords/>);expect(fit).toHaveBeenLastCalledWith(records.map(record=>record.position),expect.objectContaining({maxZoom:16,animate:false}));const before=fit.mock.calls.length;rerender(<LiveMap records={records.map(record=>({...record}))} municipalityOnly fitRecords/>);expect(fit).toHaveBeenCalledTimes(before);fireEvent.click(screen.getByRole('button',{name:'Fit visible locations'}));expect(fit).toHaveBeenLastCalledWith(records.map(record=>record.position),expect.objectContaining({maxZoom:16,animate:false}));unmount();}finally{fit.mockRestore();global.ResizeObserver=observer;L.Browser.svg=svg;}
 });

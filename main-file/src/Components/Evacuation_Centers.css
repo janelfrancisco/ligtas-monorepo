@@ -119,3 +119,12 @@
 }
 
 .ec-center-head p.ec-record-id { min-height:0; margin-top:4px; color:#526b86; font-size:9px; font-weight:700; letter-spacing:.04em; }
+
+.evacuation-page .ec-directory article.is-selected { border-color:#3574c9; background:#f2f7ff; box-shadow:0 0 0 2px #3574c926; }
+
+.evacuation-page .ec-center-head b.unknown { color:#64748b; background:#f1f5f9; }
+.evacuation-page .ec-bar i i.unknown { background:#64748b; }
+
+.evacuation-page .ec-map-legend { display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:12px; color:#64748b; font-size:10px; }
+.evacuation-page .ec-map-legend span { display:inline-flex; align-items:center; gap:5px; }
+.evacuation-page .ec-map-legend i { width:8px; height:8px; border-radius:50%; flex-shrink:0; }

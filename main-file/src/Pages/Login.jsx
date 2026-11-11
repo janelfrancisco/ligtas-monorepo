@@ -14,7 +14,7 @@ import arrow_right from '../Components/Assets/arrow_right.png'
 import login from '../Components/Assets/login.jpg'
 import Request_Access from './Request_Access.jsx'
 import { getPasswordInputType, toggleBoolean } from '../Functions/Login.js'
-import { databasePaths, optionalDatabaseRequest, setAccessToken, setSessionUser } from '../api/client.js'
+import { databasePaths, getAccessToken, optionalDatabaseRequest, setAccessToken, setSessionUser } from '../api/client.js'
 
 const Login = () => {
     //Password visibility state.
@@ -28,7 +28,7 @@ const Login = () => {
     const [resetError, setResetError] = React.useState('');
     const navigate = useNavigate();
     const [submitting, setSubmitting] = React.useState(false);
-    React.useEffect(() => { setAccessToken(null); }, []);
+    React.useEffect(() => { if (typeof getAccessToken === 'function' && getAccessToken()) void optionalDatabaseRequest('auth/logout',{method:'POST',timeoutMs:8000}).catch(()=>{});setAccessToken(null); }, []);
     const signIn = async (event) => {
         event.preventDefault();
         if (submitting) return;

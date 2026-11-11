@@ -23,7 +23,7 @@ export default function Resident_window({ person, onClose }) {
       <button className="rw-close" type="button" onClick={onClose} aria-label="Close window"><CloseIcon /></button>
       <h2 id="rw-title">User Details</h2>
       <div className="rw-person-head"><span className={'rw-avatar ' + person.avatar}><img src={userAvatar} alt="" /><b>{residentInitials(person.name)}</b></span><div><h3 data-no-translate>{person.name}</h3><p data-no-translate>{person.email}</p><span className="rw-role">Resident</span><span className={'rw-status ' + person.status.toLowerCase()}>{person.status}</span></div></div>
-      <div className="rw-readonly">Read-only. Resident accounts are managed in the mobile app.</div>
+      <div className="rw-readonly">Profile details are read-only. Residents update their profile in the mobile app.</div>
       <div className="rw-details"><p><PinIcon /><span>Barangay<b data-no-translate>{person.location}</b></span></p><p><CalendarIcon /><span>Joined<b data-no-translate>{person.joined}</b></span></p><p><ClockIcon /><span>Last Active<b data-no-translate>{person.lastActive}</b></span></p><p><ClockIcon /><span>Last Login<b data-no-translate>{person.lastLogin}</b></span></p><p><MailIcon /><span>Email<b data-no-translate>{person.email}</b></span></p><p><MailIcon /><span>Phone<b>{person.phone ? <span data-no-translate>{person.phone}</span> : 'Not recorded'}</b></span></p><p><PinIcon /><span>Account ID<b className="rw-account-id"><AccountIdValue id={person.id} displayId={person.accountId || person.displayId} /></b></span></p></div>
       <div className="rw-actions"><button type="button" onClick={onClose}>Close</button></div>
     </section>

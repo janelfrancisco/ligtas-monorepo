@@ -4,7 +4,7 @@ import '../Components/Reports_Analytics.css'
 import '../Components/Reports_Analytics.print.css'
 import '../Components/ReportsAnalyticsLayout.css'
 import { EvacueesByBarangay, CenterUtilization } from '../Components/EvacuationAnalyticsCharts'
-import { loadReportAnalytics } from '../data/reportAnalytics.js'
+import { loadReportAnalytics, reportStatusDistribution } from '../data/reportAnalytics.js'
 import { downloadCsv } from '../data/table.js'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
@@ -19,7 +19,6 @@ import bell from '../Components/Assets/bell.png'
 import apartment from '../Components/Assets/apartment.png'
 import users from '../Components/Assets/users.png'
 import clipboard from '../Components/Assets/clipboard.png'
-import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
 import user from '../Components/Assets/user.png'
@@ -74,11 +73,11 @@ const Reports_Analytics = () => {
   const emergencyMode = useEmergencyMode()
   const resource = useDatabaseResource('analytics/reports', null, loadReportAnalytics)
   const view = resource.data?.overview
+  const distribution = reportStatusDistribution(view?.statusLegend);
   const metrics = view?.metrics || emptyMetrics
   const barangays = view?.barangays || []
   const roads = view?.roads || []
   const verification = view?.verification || []
-  const period = resource.data?.period?.month ? view?.periodLabel : ''
   const exportEnabled = Boolean(view) && !resource.loading && !resource.error
   return <div className='ra-page ra-analytics-page'>
     <aside className='ra-sidebar'>
@@ -87,7 +86,7 @@ const Reports_Analytics = () => {
         <nav className='ra-nav' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
       </div>
       <div className='ra-sidebar-footer'>
-        <NavLink to='/Support'><img src={help} alt='' /><span>Support</span></NavLink>
+
         <NavLink to='/Settings'><img src={settings} alt='' /><span>Settings</span></NavLink>
         <button type='button' onClick={() => navigate('/Login')}><img src={exit} alt='' /><span>Logout</span></button>
       </div>
@@ -111,27 +110,27 @@ const Reports_Analytics = () => {
         {metrics.map(([icon, label, value, note, color]) => <article className='ra-metric-card' key={label}><span className={`ra-metric-icon ${color}`}><MetricIcon name={icon} /></span><p>{label}</p><h2>{value}</h2><small className={label === 'Total Flood Reports' ? 'ra-positive' : ''}>{note}</small></article>)}
       </section>
       <section className='ra-flood-grid' aria-label='Flood report analytics'><article className='ra-panel ra-trends-panel'>
-          <header className='ra-panel-heading'><div><h2>Monthly Report Trends</h2><p>{view?.trendCaption || 'Waiting for monthly records'}</p></div></header>
+          <header className='ra-panel-heading'><div><h2>Monthly Report Trends</h2></div></header>
           <div className="ra-month-chart-scroll"><TrendChart chart={view?.charts.trend} /></div>
           <div className='ra-trend-legend'><span className='total'>Total</span><span className='approved'>Verified + resolved</span><span className='pending'>Pending</span><span className='denied'>Rejected</span></div>
         </article><article className='ra-panel ra-status-panel'>
-          <header className='ra-panel-heading'><div><h2>Report Status Distribution</h2><p>{view?.statusCaption || 'Waiting for backend records'}</p></div></header>
-          <div className='ra-status-donut' role='img' aria-label={view?.statusDescription || 'Status data not loaded'} style={{ background: view?.statusGradient || 'var(--app-chart-empty, #e8edf4)' }}><div /></div>
-          {view && !view.statusLegend.some((item) => Number(item.count) > 0) && <p className='ra-status-empty' role='status'>No report status records are available yet.</p>}
-          <div className='ra-status-legend'>{(view?.statusLegend || []).map(item => <div key={item.key}><span className={item.key} style={{ background: item.color }} />{item.label}<b>{item.count}</b><small>{item.percentage}</small></div>)}</div>
+          <header className='ra-panel-heading'><div><h2>Report Status Distribution</h2></div></header>
+          <div className='ra-status-donut' role='img' aria-label={view ? distribution.description || 'No report status records' : 'Status data not loaded'} style={{ background: distribution.gradient }}><div /></div>
+          {view && distribution.total === 0 && <p className='ra-status-empty' role='status'>No report status records are available yet.</p>}
+          <div className='ra-status-legend'>{distribution.legend.map(item => <div key={item.key}><span className={item.key} style={{ background: item.color }} />{item.label}<b>{item.count}</b><small>{item.percentage}</small></div>)}</div>
         </article></section>
       <section className='ra-ranking-grid' aria-label='Location analytics'><article className='ra-panel ra-barangay-panel'>
-          <header className='ra-panel-heading'><div><h2><Pin />Most Reported Barangays</h2><p>Report submissions by barangay{period ? ', ' + period : ''}</p></div></header>
+          <header className='ra-panel-heading'><div><h2><Pin />Most Reported Barangays</h2></div></header>
           <div className='ra-barangay-list'>{barangays.map(([name, count], index) => <div className='ra-rank-row' key={`${name}-${index}`}><span className={index === 0 ? 'active' : ''}>{index + 1}</span><b>{name}</b><i><em style={{ width: `${getPercentage(count, view?.barangayMaximum || 1)}%` }} /></i><strong>{count}</strong></div>)}</div>
           <footer className='ra-rank-footer'><span>Total: <b>{view?.total ?? '—'} reports</b> across {barangays.length} saved barangay groups</span><b>{view?.barangayLeader || ''}</b></footer>
         </article><article className='ra-panel ra-roads-panel'>
-          <header className='ra-panel-heading'><div><h2><Alert />Most Affected Roads</h2><p>Reports by road or location{period ? ', ' + period : ''}</p></div></header>
+          <header className='ra-panel-heading'><div><h2><Alert />Most Affected Roads</h2></div></header>
           <div className='ra-road-list'>{roads.map(([name, barangay, count], index) => <div className='ra-road-row' key={`${name}-${index}`}><span>{index + 1}</span><div><b>{name}</b><small>{barangay}</small><i><em style={{ width: `${getPercentage(count, view?.roadMaximum || 1)}%` }} /></i></div><strong>{count}</strong></div>)}</div>
           {!roads.length && <p className='ra-analytics-empty'>No named road reports loaded.</p>}
         </article></section>
       <section className='ra-evacuation-grid' aria-label='Evacuation analytics'><EvacueesByBarangay data={view?.evacuation} /><CenterUtilization data={view?.evacuation} /></section>
       <section className='ra-performance-grid' aria-label='Performance analytics'><article className='ra-panel ra-verify-panel'>
-          <header className='ra-panel-heading'><div><h2><span className='ra-purple'><MetricIcon name='stopwatch' /></span>Average Verification Time</h2><p>Submission to review, by severity</p></div></header>
+          <header className='ra-panel-heading'><div><h2><span className='ra-purple'><MetricIcon name='stopwatch' /></span>Average Verification Time</h2></div></header>
           <div className='ra-time-total'><b>{view?.verificationTotal || '—'}</b><span className='ra-faster'>{view?.verificationNote || ''}</span></div>
           <div className='ra-progress-list'>{verification.map(row => <ProgressRow key={row[0]} row={row} />)}</div>
         </article></section>

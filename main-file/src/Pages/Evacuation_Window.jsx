@@ -40,7 +40,7 @@ const WindowIcon = ({ name, className = '' }) => (
   </svg>
 );
 
-const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, startInEditMode = false }) => {
+const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, startInEditMode = false, confirmClose }) => {
   const closeButtonRef = useRef(null);
   const details = getEvacuationWindowData(center);
   const [occupants, setOccupants] = useState([]);
@@ -66,7 +66,10 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
     const nextErrors = validateCenterEdit(form, details.occupied, currentStatus);
     setFormErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
-    if (form.status === 'CLOSED' && currentStatus !== 'CLOSED' && !window.confirm('Close this evacuation center? It will no longer accept new check-ins.')) return;
+    if (form.status === 'CLOSED' && currentStatus !== 'CLOSED') {
+      const confirmed = confirmClose ? await confirmClose() : window.confirm('Close this evacuation center? It will no longer accept new check-ins.');
+      if (!confirmed) return;
+    }
 
     setSaving(true);
     setSaveError('');

@@ -47,7 +47,7 @@ export function MapLegend() {
     </section>)}
   </div>;
 }
-export function RoadOverview({ overview, resource, formatDate, onMap }) {
+export function RoadOverview({ overview, resource, formatDate }) {
   const ready = Boolean(resource.data?.syncedAt);
   return <article className="panel road-guide db-road-panel">
     <div className="panel-head"><h2>Recorded Road Conditions</h2></div>
@@ -61,7 +61,6 @@ export function RoadOverview({ overview, resource, formatDate, onMap }) {
     </article>)}</div>
     {!overview.recent.length && <p className="db-empty">{ready ? 'No validated road reports with a recorded condition.' : resource.loading ? 'Loading road records...' : 'Road records are unavailable.'}</p>}
     <p className="db-road-disclaimer">Missing reports do not establish that a road is safe or passable.</p>
-    <button type="button" className="dashboard-map-action" onClick={onMap}>View Road Map ›</button>
   </article>;
 }
 export function CenterSummary({ centers, ready }) {

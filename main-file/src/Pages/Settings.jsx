@@ -14,7 +14,6 @@ import bell from '../Components/Assets/bell.png'
 import apartment from '../Components/Assets/apartment.png'
 import users from '../Components/Assets/users.png'
 import clipboard from '../Components/Assets/clipboard.png'
-import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
 import user from '../Components/Assets/user.png'
@@ -217,7 +216,7 @@ const Settings = () => {
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
       const collections = Array.isArray(backup?.collections) ? backup.collections : []
       setBackupStatus({ lastBackupAt: backup?.exportedAt || null, collections: collections.map(item => ({ name: textValue(item?.name), count: Array.isArray(item?.records) ? item.records.length : 0, truncated: item?.truncated === true })), partial: true })
-      notify('Partial backup downloaded. This export cannot be restored automatically.')
+      notify('Backup downloaded.')
     } catch (error) { notify(error.message || 'Unable to create the backup export.', 'error') }
   }
   const refreshSystemStatus = async () => {
@@ -254,7 +253,7 @@ const Settings = () => {
           <nav className='settings-nav' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
         </div>
         <div className='settings-sidebar-footer'>
-          <NavLink to='/Support'><img src={help} alt='' />Support</NavLink>
+
           <NavLink to='/Settings'><img src={settings} alt='' />Settings</NavLink>
           <button type='button' onClick={() => navigate('/Login')}><img src={exit} alt='' />Logout</button>
         </div>
@@ -335,10 +334,9 @@ const Settings = () => {
             {isSuperAdmin && <section className='settings-card settings-backup-card'>
               <header className='settings-card-heading'><SettingIcon name='database' /><h2>Data &amp; Backup</h2></header>
               <div className='settings-backup-date'><span>Automatic backup schedule</span><b>Not configured</b></div>
-              <div className='settings-backup-date'><span>Last partial export</span><b>{displaySystemTime(backupStatus?.lastBackupAt)}</b></div>
+              <div className='settings-backup-date'><span>Last download</span><b>{displaySystemTime(backupStatus?.lastBackupAt)}</b></div>
               {backupStatusError && <p role='alert'>{backupStatusError} <button type='button' className='settings-outline-button' onClick={refreshBackupStatus}>Retry backup status</button></p>}
-              <p className='settings-backup-note'>Partial export: up to 500 records per category. Device registrations and nested records are excluded. Restore is unavailable.</p>
-              <button type='button' className='settings-outline-button' onClick={downloadBackup}>Download Partial Backup</button>
+              <button type='button' className='settings-outline-button' title='Exports up to 500 records per category. Device registrations and nested records are excluded. Automatic restore is unavailable.' onClick={downloadBackup}>Download Backup</button>
             </section>}
 
             {isSuperAdmin && <section className='settings-card settings-system-card'>

@@ -129,3 +129,10 @@
  .user-management-page .um-heading > div { min-width:0; flex:1 1 220px; }
  .user-management-page .um-add { width:auto; min-width:0; height:auto; min-height:36px; padding:8px 12px; font-size:12px; line-height:1.5; }
 }
+
+.user-management-page .um-directory-top .um-export-csv { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:38px; padding:9px 13px; border:1px solid #cbdcf0; border-radius:8px; background:#fff; color:#2055a1; font-family:inherit; font-size:12px; font-weight:500; }
+.user-management-page .um-export-csv svg { width:16px; height:16px; }
+.user-management-page .um-actions button.deactivate { color:#b45309; background:#fff7ed; }
+.user-management-page .um-actions button:disabled { opacity:.4; cursor:not-allowed; }
+
+.user-management-page { position:relative; overflow-x:hidden; }

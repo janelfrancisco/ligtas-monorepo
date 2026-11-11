@@ -1,3 +1,4 @@
+import { setSessionUser } from '../api/client';
 import React from 'react';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import Reports from './Reports_Management';
@@ -10,7 +11,7 @@ jest.mock('../api/useEmergencyMode',()=>({useEmergencyMode:()=>({isEmergencyActi
 jest.mock('../data/useDatabaseResource',()=>({useDatabaseResource:jest.fn()}));
 jest.mock('../data/table',()=>({...jest.requireActual('../data/table'),downloadCsv:jest.fn()}));
 const save=jest.fn(),refresh=jest.fn();
-beforeEach(()=>{jest.clearAllMocks();useDatabaseResource.mockImplementation(path=>({data:path==='alerts'?[{id:'alert-1',title:'Saved alert',message:'Message',status:'active'}]:[{id:'road-1',type:'road',location:'Wawa',verification:'Verified',status:'passable',submittedAt:'2026-10-01T00:00:00Z'},{id:'road-2',type:'road',location:'Dalig',status:'Pending'},{id:'evac-1',type:'evacuation',location:'Hall',status:'Pending'}],request:save,refresh,loading:false,error:null}));});
+beforeEach(()=>{setSessionUser({id:'admin',role:'LGU_ADMIN'});jest.clearAllMocks();useDatabaseResource.mockImplementation(path=>({data:path==='alerts'?[{id:'alert-1',title:'Saved alert',message:'Message',status:'active'}]:[{id:'road-1',type:'road',location:'Wawa',verification:'Verified',status:'passable',submittedAt:'2026-10-01T00:00:00Z'},{id:'road-2',type:'road',location:'Dalig',status:'Pending'},{id:'evac-1',type:'evacuation',location:'Hall',status:'Pending'}],request:save,refresh,loading:false,error:null}));});
 test('admin retains road filters, cards and CSV while resident report decisions are view-only',()=>{
  render(<Reports/>);fireEvent.change(screen.getByRole('combobox',{name:'Report category'}),{target:{value:'road'}});
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'approved'}});
@@ -79,9 +80,9 @@ test('summary distinguishes initial loading and unavailable data from genuine ze
 
 test('reporter roles appear consistently in the table and details, without labeling unknown reporters',()=>{
  useDatabaseResource.mockImplementation(path=>({data:path==='reports'?[{id:'official',type:'flood',reporterName:'Recorded official',createdByRole:'BARANGAY_OFFICIAL'},{id:'resident',type:'flood',reporterName:'Recorded resident',createdByRole:'RESIDENT'},{id:'unknown',type:'flood',reporterName:'Unknown role',submittedByOfficial:false}]:[],request:save,refresh,loading:false,error:null}));
- render(<Reports/>);const table=within(screen.getByRole('region',{name:'Report table'})).getByRole('table');expect(within(table).getByText('Barangay Official')).toBeInTheDocument();expect(within(table).getByText('Resident')).toBeInTheDocument();
+ render(<Reports/>);const table=within(screen.getByRole('region',{name:'Report table'})).getByRole('table');expect(within(table).getByText('BO')).toBeInTheDocument();expect(within(table).queryByText('Resident')).not.toBeInTheDocument();
  const unknown=within(table).getByText('Unknown role').closest('tr');expect(unknown.querySelector('.reporter-role-badge')).toBeNull();
- const official=within(table).getByText('Recorded official').closest('tr');fireEvent.click(within(official).getByRole('button',{name:'View report'}));expect(within(screen.getByRole('dialog')).getByText('Barangay Official')).toBeInTheDocument();expect(within(screen.getByRole('dialog')).getByText('Recorded official')).toBeInTheDocument();expect(save).not.toHaveBeenCalled();
+ const official=within(table).getByText('Recorded official').closest('tr');fireEvent.click(within(official).getByRole('button',{name:'View report'}));expect(within(screen.getByRole('dialog')).getByText('BO')).toBeInTheDocument();expect(within(screen.getByRole('dialog')).getByText('Recorded official')).toBeInTheDocument();expect(save).not.toHaveBeenCalled();
 });
 
 test('reporter filtering composes with search, sorting, status and pagination without changing totals',()=>{
@@ -103,4 +104,44 @@ test('report public references are searchable and exported without exposing inte
  fireEvent.click(screen.getByRole('button',{name:'Export CSV'}));
  expect(downloadCsv.mock.calls[0][1][1][0]).toBe('RP-00007');
  expect(screen.queryByText('private-firestore-id')).not.toBeInTheDocument();
+});
+
+const bulkRecords = () => [
+  {id:'v1',displayId:'RP-00001',type:'flood',reporterName:'Verified one',status:'Verified'},
+  {id:'v2',displayId:'RP-00002',type:'flood',reporterName:'Verified two',status:'Verified'},
+  {id:'p1',displayId:'RP-00003',type:'flood',reporterName:'Pending one',status:'Pending'},
+];
+test('bulk resolution selects only verified reports and preserves the existing per-record API',async()=>{
+ const records=bulkRecords();useDatabaseResource.mockImplementation(()=>({data:records,request:save,refresh,loading:false,error:null}));save.mockResolvedValue({});render(<Reports/>);
+ expect(screen.getByRole('checkbox',{name:'Select report RP-00003'})).toBeDisabled();
+ fireEvent.click(screen.getByRole('checkbox',{name:'Select verified reports on this page'}));expect(screen.getByText('2 selected')).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Mark as resolved'}));
+ await waitFor(()=>expect(save).toHaveBeenCalledTimes(2));expect(save).toHaveBeenNthCalledWith(1,'/v1',{method:'PATCH',body:{status:'Resolved'}});expect(save).toHaveBeenNthCalledWith(2,'/v2',{method:'PATCH',body:{status:'Resolved'}});
+ await waitFor(()=>expect(screen.getByText('2 report(s) resolved.')).toBeInTheDocument());expect(screen.getByText('0 selected')).toBeInTheDocument();
+});
+test('partial failures keep only failed records selected and show the actual error',async()=>{
+ useDatabaseResource.mockImplementation(()=>({data:bulkRecords(),request:save,refresh,loading:false,error:null}));save.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('Report changed.'));
+ render(<Reports/>);fireEvent.click(screen.getByRole('checkbox',{name:'Select verified reports on this page'}));fireEvent.click(screen.getByRole('button',{name:'Mark as resolved'}));
+ await waitFor(()=>expect(screen.getByRole('alert')).toHaveTextContent('1 failed and remain selected. Report changed.'));
+ expect(screen.getByRole('checkbox',{name:'Select report RP-00001'})).not.toBeChecked();expect(screen.getByRole('checkbox',{name:'Select report RP-00002'})).toBeChecked();
+});
+test('card pagination and selection work across pages and reset when filters change',()=>{
+ const records=Array.from({length:12},(_,i)=>({id:'v'+i,displayId:'RP-'+String(i+1).padStart(5,'0'),type:'flood',reporterName:'Reporter '+i,status:'Verified'}));useDatabaseResource.mockImplementation(()=>({data:records,request:save,refresh,loading:false,error:null}));render(<Reports/>);
+ fireEvent.click(screen.getByRole('button',{name:'View as cards'}));const cards=()=>within(screen.getByRole('region',{name:'Report cards'}));expect(cards().getAllByRole('button',{name:'View',exact:true})).toHaveLength(10);
+ fireEvent.click(cards().getByRole('checkbox',{name:'Select verified reports on this page'}));fireEvent.click(cards().getByRole('button',{name:'Next',exact:true}));expect(cards().getAllByRole('button',{name:'View',exact:true})).toHaveLength(2);fireEvent.click(cards().getByRole('checkbox',{name:'Select verified reports on this page'}));expect(screen.getByText('12 selected')).toBeInTheDocument();
+ fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'pending'}});expect(screen.getByText('0 selected')).toBeInTheDocument();fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'all'}});expect(screen.getByText('0 selected')).toBeInTheDocument();expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();
+ fireEvent.change(screen.getByRole('combobox',{name:'Cards per page'}),{target:{value:'25'}});expect(cards().getAllByRole('button',{name:'View',exact:true})).toHaveLength(12);
+});
+test('barangay officials cannot use municipality-only bulk resolution',()=>{
+ setSessionUser({id:'bo',role:'BARANGAY_OFFICIAL'});useDatabaseResource.mockImplementation(()=>({data:bulkRecords(),request:save,refresh,loading:false,error:null}));render(<Reports/>);expect(screen.queryByRole('button',{name:'Mark as resolved'})).not.toBeInTheDocument();expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();fireEvent.click(screen.getAllByRole('button',{name:'View report'})[0]);expect(screen.queryByRole('button',{name:'Mark Resolved'})).not.toBeInTheDocument();expect(save).not.toHaveBeenCalled();
+});
+test('PDF uses the export label and icon, and report details omit vehicle safety',()=>{
+ useDatabaseResource.mockImplementation(()=>({data:bulkRecords(),request:save,refresh,loading:false,error:null}));render(<Reports/>);expect(screen.getByRole('button',{name:'Export PDF'}).querySelector('svg')).not.toBeNull();expect(screen.queryByRole('button',{name:'Print / Save PDF'})).not.toBeInTheDocument();fireEvent.click(screen.getAllByRole('button',{name:'View report'})[0]);expect(within(screen.getByRole('dialog')).queryByText('VEHICLE SAFETY')).not.toBeInTheDocument();
+});
+
+test('Reset filters restores defaults, clears search and selection, and does not mutate records',()=>{
+ useDatabaseResource.mockImplementation(()=>({data:[...bulkRecords(),{id:'road',type:'road',status:'Verified',reporterName:'Road Resident',createdByRole:'RESIDENT'}],request:save,refresh,loading:false,error:null}));render(<Reports/>);fireEvent.click(screen.getByRole('checkbox',{name:'Select verified reports on this page'}));fireEvent.change(screen.getByRole('combobox',{name:'Report category'}),{target:{value:'road'}});fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'approved'}});fireEvent.change(screen.getByRole('combobox',{name:'Reporter Type'}),{target:{value:'RESIDENT'}});fireEvent.change(screen.getByPlaceholderText('Search by name, location, or report ID...'),{target:{value:'Road'}});fireEvent.click(screen.getByRole('button',{name:'Reset filters'}));expect(screen.getByRole('combobox',{name:'Report category'})).toHaveValue('flood');expect(screen.getByRole('combobox',{name:'Report status'})).toHaveValue('all');expect(screen.getByRole('combobox',{name:'Reporter Type'})).toHaveValue('all');expect(screen.getByPlaceholderText('Search by name, location, or report ID...')).toHaveValue('');expect(screen.getByText('0 selected')).toBeInTheDocument();expect(save).not.toHaveBeenCalled();
+});
+test('Reset filters returns an unchanged card filter to the first page',()=>{
+ useDatabaseResource.mockImplementation(()=>({data:Array.from({length:12},(_,i)=>({id:String(i),type:'flood',status:'Verified',reporterName:'Reporter '+i})),request:save,refresh,loading:false,error:null}));render(<Reports/>);fireEvent.click(screen.getByRole('button',{name:'View as cards'}));fireEvent.click(screen.getByRole('button',{name:'Next',exact:true}));expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Reset filters'}));expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();expect(screen.getByRole('button',{name:'View as cards'})).toHaveAttribute('aria-pressed','true');
 });

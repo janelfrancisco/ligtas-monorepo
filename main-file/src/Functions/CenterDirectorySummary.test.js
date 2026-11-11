@@ -1,0 +1,3 @@
+import { centerDirectorySummary } from './Evacuation_Centers';
+const row=source=>[source.name||'Center','',source.capacity??0,source.occupied??0,'AVAILABLE','','',{},source.id,'',source];
+test('summary uses recorded totals and preserves unknown capacity or occupancy',()=>{expect(centerDirectorySummary([row({id:'a',capacity:100,occupied:0}),row({id:'b',capacity:200,occupied:50})])).toEqual({total:2,available:2,capacity:300,occupancy:50});expect(centerDirectorySummary([row({id:'a',occupied:0})]).capacity).toBeNull();expect(centerDirectorySummary([row({id:'a',capacity:100})]).occupancy).toBeNull();expect(centerDirectorySummary([])).toEqual({total:0,available:0,capacity:0,occupancy:0});});

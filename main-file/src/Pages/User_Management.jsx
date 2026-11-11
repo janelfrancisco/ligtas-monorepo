@@ -1,3 +1,4 @@
+import DeactivateUserDialog from '../Components/DeactivateUserDialog';
 import RefreshButton from '../Components/RefreshButton';
 import React, { useCallback, useMemo, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
@@ -32,7 +33,6 @@ import bell from '../Components/Assets/bell.png'
 import apartment from '../Components/Assets/apartment.png'
 import usersIcon from '../Components/Assets/users.png'
 import clipboard from '../Components/Assets/clipboard.png'
-import help from '../Components/Assets/interrogation.png'
 import settingsIcon from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
 import userIcon from '../Components/Assets/user.png'
@@ -110,6 +110,7 @@ export default function User_Management() {
   const emergencyMode = useEmergencyMode()
   const [showAdd, setShowAdd] = useState(false)
   const [detail, setDetail] = useState(null)
+  const [deactivationPerson, setDeactivationPerson] = useState(null)
   const [selectedAccessRequest, setSelectedAccessRequest] = useState(null)
   const [registrationRequest, setRegistrationRequest] = useState(null)
   const [registrationConfirmation, setRegistrationConfirmation] = useState(null)
@@ -130,6 +131,7 @@ export default function User_Management() {
   const access = accessResource.data || emptyAccess
   const canManage = isSuperAdmin && access.canManage === true
   const canView = access.canView === true
+  const canDeactivateResidents = canView && ['SUPER_ADMIN', 'LGU_ADMIN'].includes(sessionUser?.role)
   const canCreate = canManage
   const navItems = operationalNavItems
   const rawAccounts = Array.isArray(usersResource.data) ? usersResource.data : emptyUsers
@@ -255,7 +257,6 @@ export default function User_Management() {
       body: {
         name: updated.name,
         phone: updated.phone,
-        photoURL: updated.photoURL,
         role: updated.backendRole,
         barangayId: updated.backendRole === 'BARANGAY_OFFICIAL' ? updated.barangayId : null,
         disabled: updated.status === 'Inactive',
@@ -269,6 +270,12 @@ export default function User_Management() {
     setDetail(null)
     await refresh()
   }
+  const deactivateUser = async person => {
+    await usersResource.request('/' + encodeURIComponent(person.id) + '/status', { method: 'PATCH', body: { disabled: true } });
+    setNotice('Account deactivated.');
+    setDeactivationPerson(null);
+    await refresh();
+  };
   const deleteUser = async () => {
     const userId = detail?.person?.id
     if (!userId) return
@@ -302,7 +309,7 @@ export default function User_Management() {
           <nav className="rm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav>
         </div>
         <div className="rm-sidebar-footer">
-          <NavLink to="/Support"><img src={help} alt="" /><span>Support</span></NavLink>
+
           <NavLink to="/Settings"><img src={settingsIcon} alt="" /><span>Settings</span></NavLink>
           <button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" /><span>Logout</span></button>
         </div>
@@ -344,7 +351,7 @@ export default function User_Management() {
             const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (index + (event.key === 'ArrowRight' ? 1 : -1) + 3) % 3
             setActiveTab(accountTabs[next][0]); event.currentTarget.parentElement.children[next].focus()
           }}>{label}</button>)}</div><section className="um-directory" id="um-account-panel" role="tabpanel" aria-labelledby={'um-tab-' + activeTab}>
-          <div className="um-directory-top"><p><ShieldNoticeIcon className="um-directory-shield" />{tabLabel} {canManage && !residentTab ? null : <span>Read-only access</span>}</p><div><RefreshButton label="Refresh accounts" loading={accessResource.loading || usersResource.loading || accessRequestsResource.loading} onClick={refresh} /><button type="button" onClick={exportRows} disabled={!filteredRows.length}>Export CSV</button></div></div>
+          <div className="um-directory-top"><p><ShieldNoticeIcon className="um-directory-shield" />{tabLabel} {(residentTab ? canDeactivateResidents : canManage) ? null : <span>Read-only access</span>}</p><div><RefreshButton label="Refresh accounts" loading={accessResource.loading || usersResource.loading || accessRequestsResource.loading} onClick={refresh} /><button type="button" onClick={exportRows} className="um-export-csv" disabled={!filteredRows.length}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 18v2h14v-2" /></svg>Export CSV</button></div></div>
           {usersResource.error && <div className="data-error" role="alert"><span>{usersResource.error.message || 'Unable to load accounts.'}</span><button type="button" onClick={() => usersResource.refresh()}>Retry</button></div>}
           {residentTab && !residentAccounts.length && !usersResource.loading && !usersResource.error && <p className="um-resident-note" role="status">No registered resident accounts were found.</p>}
           {activeTab === 'lgu' && <p className="um-tab-note">Includes Super Admin accounts.</p>}
@@ -390,7 +397,8 @@ export default function User_Management() {
                 <td><div className="um-actions">
                   <button type="button" aria-label={'View ' + person.name} title="View account" onClick={() => setDetail({ mode: 'view', person })}><EyeIcon /></button>
                   {canManage && !residentTab && <button type="button" className="edit" aria-label={'Edit ' + person.name} title="Edit account" onClick={() => setDetail({ mode: 'edit', person })}><EditIcon /></button>}
-                  {canManage && !residentTab && <button type="button" className="delete" aria-label={'Delete ' + person.name} title="Delete account" onClick={() => setDetail({ mode: 'delete', person })}><TrashIcon /></button>}
+                  {canManage && !residentTab && person.backendRole !== 'BARANGAY_OFFICIAL' && <button type="button" className="delete" aria-label={'Delete ' + person.name} title="Delete account" onClick={() => setDetail({ mode: 'delete', person })}><TrashIcon /></button>}
+                  {((residentTab && canDeactivateResidents) || (person.backendRole === 'BARANGAY_OFFICIAL' && canManage)) && <button type="button" className="deactivate" aria-label={'Deactivate ' + person.name} title={person.status === 'Inactive' ? 'Account already inactive' : 'Deactivate account'} disabled={person.status === 'Inactive'} onClick={() => setDeactivationPerson(person)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.5 5.8a8 8 0 1 0 11 0" /></svg></button>}
                 </div></td>
               </tr>
             })}
@@ -411,6 +419,7 @@ export default function User_Management() {
         </section></>}
       </main>
 
+      {deactivationPerson && <DeactivateUserDialog person={deactivationPerson} onClose={() => setDeactivationPerson(null)} onConfirm={deactivateUser} />}
       {showAdd && <Add_User key={registrationRequest?.id || 'new-user'} onClose={() => { setShowAdd(false); setRegistrationRequest(null); }} onSubmit={submitNewUser} allowedRoles={['LGU_ADMIN', 'BARANGAY_OFFICIAL']} initialValues={registrationRequest ? registrationValues(registrationRequest) : undefined} emailReadOnly={Boolean(registrationRequest)} title={registrationRequest ? 'Register Requested Account' : 'Add New User'} submitLabel={registrationRequest ? 'Register' : 'Add User'} />}
       {selectedAccessRequest && <AccessRequest_Window request={selectedAccessRequest} canRegister={canManage} canReject={canReviewAccessRequests} busy={requestActionBusy} error={requestActionError} onClose={() => { if (!requestActionBusy) setSelectedAccessRequest(null); }} onAcceptAndRegister={() => acceptAndRegister(selectedAccessRequest)} onReject={rejectAccessRequest} />}
       {registrationConfirmation && <div className="um-register-confirm-backdrop"><section className="um-register-confirm" role="alertdialog" aria-modal="true" aria-labelledby="um-register-confirm-title"><span aria-hidden="true">✓</span><h2 id="um-register-confirm-title">Account registered</h2><p><b data-no-translate>{registrationConfirmation.name}</b> has been registered successfully{registrationConfirmation.email ? <> as <b data-no-translate>{registrationConfirmation.email}</b></> : ''}.</p><button type="button" onClick={() => setRegistrationConfirmation(null)}>Done</button></section></div>}

@@ -49,20 +49,20 @@ test('Super Admin can see the staff account management controls', () => {
   fireEvent.click(screen.getByRole('tab', { name: 'Barangay Officials (BO)' }));
   expect(screen.getByRole('button', { name: /Add Staff Account/ })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Edit Barangay Staff' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Delete Barangay Staff' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Delete Barangay Staff' })).toBeNull();expect(screen.getByRole('button', { name: 'Deactivate Barangay Staff' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'View Barangay Staff' }));
   expect(screen.getByRole('button', { name: 'Send Password Reset' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Edit User' }));
   expect(screen.getByLabelText('Email address')).toHaveProperty('readOnly', true);
 });
 
-test('Super Admin delete confirmation uses the selected user ID', async () => {
+test('Super Admin deactivation confirmation uses the selected BO user ID', async () => {
   mockSession.user = { id: 'super-1', role: 'SUPER_ADMIN', name: 'Super Admin' };
   render(<User_Management />);
   fireEvent.click(screen.getByRole('tab', { name: 'Barangay Officials (BO)' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Barangay Staff' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Yes, Delete' }));
-  await waitFor(() => expect(mockUserRequest).toHaveBeenCalledWith('/staff-1', { method: 'DELETE' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Deactivate Barangay Staff' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Deactivate account' }));
+  await waitFor(() => expect(mockUserRequest).toHaveBeenCalledWith('/staff-1/status', { method: 'PATCH', body: {disabled:true} }));
 });
 
 const useAccounts = (accounts, permissions = {}) => mockUseDatabaseResource.mockImplementation(path => path === 'users/access'
@@ -87,7 +87,7 @@ test('role tabs separate records and residents retain the requested fields and r
   expect(screen.queryByRole('button', {name:'Edit Resident one'})).not.toBeInTheDocument();
   expect(screen.queryByRole('button', {name:'Delete Resident one'})).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', {name:'View Resident one'}));
-  expect(screen.getByRole('dialog')).toHaveTextContent('Read-only');
+  expect(screen.getByRole('dialog')).toHaveTextContent('Profile details are read-only');
   expect(mockUserRequest).not.toHaveBeenCalled();
 });
 
@@ -293,3 +293,8 @@ test('all directory timestamps render in Manila time and invalid or missing valu
   expect(screen.getByText(timestamp(validFirebaseTimestamp))).toBeInTheDocument();
   expect(screen.getAllByText('Not recorded').length).toBeGreaterThanOrEqual(2);
 });
+
+for(const role of ['LGU_ADMIN','SUPER_ADMIN'])test(role+' can deactivate resident accounts with a status-only request',async()=>{mockSession.user.role=role;useAccounts([resident('one')]);mockUserRequest.mockResolvedValue({disabled:true});render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Residents'}));fireEvent.click(screen.getByRole('button',{name:'Deactivate Resident one'}));expect(screen.getByRole('alertdialog')).toHaveTextContent('Existing reports and records will be retained');fireEvent.click(screen.getByRole('button',{name:'Deactivate account'}));await waitFor(()=>expect(mockUserRequest).toHaveBeenCalledWith('/one/status',{method:'PATCH',body:{disabled:true}}));await waitFor(()=>expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());});
+test('failed deactivation remains open and does not claim success',async()=>{useAccounts([resident('one')]);mockUserRequest.mockRejectedValue(new Error('Access denied'));render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Residents'}));fireEvent.click(screen.getByRole('button',{name:'Deactivate Resident one'}));fireEvent.click(screen.getByRole('button',{name:'Deactivate account'}));await waitFor(()=>expect(screen.getByRole('alert')).toHaveTextContent('Access denied'));expect(screen.getByRole('alertdialog')).toBeInTheDocument();expect(screen.queryByText('Account deactivated.')).not.toBeInTheDocument();});
+test('inactive residents cannot be deactivated again and CSV has the shared export icon',()=>{useAccounts([resident('one',{disabled:true})]);render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Residents'}));expect(screen.getByRole('button',{name:'Deactivate Resident one'})).toBeDisabled();expect(screen.getByRole('button',{name:'Export CSV'}).querySelector('svg')).not.toBeNull();});
+test('edit user removes photo controls and preserves single-field inputs',()=>{mockSession.user.role='SUPER_ADMIN';render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Barangay Officials (BO)'}));fireEvent.click(screen.getByRole('button',{name:'Edit Barangay Staff'}));expect(screen.getByRole('dialog').querySelector('input[type="file"]')).toBeNull();expect(screen.queryByRole('button',{name:'Change profile picture'})).not.toBeInTheDocument();expect(screen.getByLabelText('Full name')).toBeInTheDocument();expect(screen.getByLabelText('Phone number')).toBeInTheDocument();});

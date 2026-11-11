@@ -58,7 +58,12 @@ test('saved alerts and center records replace sample panels and zero counts rema
 test('map precedes monitoring sections and dashboard buttons preserve routes',()=>{
  useDatabaseResource.mockImplementation(path=>resource(path==='audit-logs'?[]:{}));render(<Dashboard/>);const headings=screen.getAllByRole('heading').map(node=>node.textContent);
  const order=['Flood and Emergency Situation Map','Flood Monitoring','Current Conditions','Emergency Operations'];for(let i=1;i<order.length;i++)expect(headings.indexOf(order[i-1])).toBeLessThan(headings.indexOf(order[i]));
- expect(screen.getByRole('button',{name:'Fit visible locations'})).toBeInTheDocument();for(const [name,path] of [['Open full map','/Map_Monitoring'],['View Road Map','/Map_Monitoring']]){fireEvent.click(screen.getByRole('button',{name:new RegExp(name)}));expect(mockNavigate).toHaveBeenLastCalledWith(path);}
+ expect(screen.getByRole('button',{name:'Fit visible locations'})).toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:/Open full map/i})).not.toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:/View Road Map/i})).not.toBeInTheDocument();
+ expect(document.querySelectorAll('.db-section-heading p')).toHaveLength(0);
+ expect(document.querySelector('.dashboard-update').children).toHaveLength(1);
+ fireEvent.click(screen.getByRole('button',{name:/Map view/i}));expect(mockNavigate).toHaveBeenLastCalledWith('/Map_Monitoring');
 });
 test('road unavailable state remains intact after System Monitoring is removed',()=>{
  useDatabaseResource.mockImplementation(()=>resource({}));render(<Dashboard/>);expect(screen.getByText('Road records are unavailable.')).toBeInTheDocument();

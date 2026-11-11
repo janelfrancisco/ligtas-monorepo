@@ -95,3 +95,5 @@
   .udw-actions { justify-content:stretch; }
   .udw-actions button { flex:1 1 100%; }
 }
+
+.udw-edit .udw-form-grid { grid-template-columns:minmax(0,1fr); }

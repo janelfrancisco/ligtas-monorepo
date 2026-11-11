@@ -1,9 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import '../Components/UserDetail_Window.css'
 import userAvatar from '../Components/Assets/user.png'
 import { getUserInitials } from '../Functions/UserDetail_Window.js'
 import { barangayOptions } from '../data/barangays.js'
-import { compressProfileImage } from '../data/profileImage.js'
 import AccountIdValue from '../Components/AccountIdValue.jsx'
 import '../Components/AccountIdValue.css'
 
@@ -23,8 +22,6 @@ export default function UserDetail_Window({ mode, person, onClose, onModeChange,
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [resetMessage, setResetMessage] = useState('')
-  const [photoBusy, setPhotoBusy] = useState(false)
-  const photoInput = useRef(null)
   const perform = async action => { setSaving(true); setError(null); try { await action() } catch (error) { setError(error.message) } finally { setSaving(false) } }
   useEffect(() => {
     const originalOverflow = document.body.style.overflow
@@ -40,19 +37,6 @@ export default function UserDetail_Window({ mode, person, onClose, onModeChange,
     if (form.backendRole === 'BARANGAY_OFFICIAL' && !form.barangayId) { setError('Choose a barangay for this official account.'); return }
     await perform(() => onSave({ ...form, lastActive: person.lastActive, avatar: person.avatar, joined: person.joined }))
   }
-  const choosePhoto = async event => {
-    const [file] = event.target.files
-    if (!file) return
-    setPhotoBusy(true)
-    try {
-      const photoURL = await compressProfileImage(file)
-      setField('photoURL', photoURL)
-      setError(null)
-    } catch (photoError) {
-      setError(photoError?.message || 'Unable to process the selected image.')
-      event.target.value = ''
-    } finally { setPhotoBusy(false) }
-  }
   const changeRole = role => setForm(current => ({ ...current, role: roleLabels[role], backendRole: role, barangayId: role === 'BARANGAY_OFFICIAL' ? current.barangayId : '' }))
   const isSelf = person.id && person.id === currentUserId
 
@@ -65,11 +49,6 @@ export default function UserDetail_Window({ mode, person, onClose, onModeChange,
         <h2 id="udw-title">Edit User</h2>
         <p>Update account details and access.</p>
         <form onSubmit={submit}>
-          <div className="udw-edit-avatar">
-            <Avatar person={form} />
-            <input ref={photoInput} className="udw-file-input" type="file" accept="image/*" onChange={choosePhoto} />
-            <button type="button" disabled={photoBusy || saving} onClick={() => photoInput.current?.click()}>{photoBusy ? 'Processing…' : 'Change profile picture'}</button>
-          </div>
           <div className="udw-form-grid">
             <label>Full name<input required value={form.name || ''} onChange={event => setField('name', event.target.value)} /></label>
             <label>Email address<input type="email" aria-label="Email address" value={form.email || ''} readOnly aria-describedby="udw-email-help" /><small id="udw-email-help">The account holder must verify email changes in Settings.</small></label>
@@ -79,7 +58,7 @@ export default function UserDetail_Window({ mode, person, onClose, onModeChange,
           </div>
           <label className="udw-location">Barangay{form.backendRole === 'BARANGAY_OFFICIAL' ? <select required value={form.barangayId || ''} onChange={event => setField('barangayId', event.target.value)}><option value="">Select barangay</option>{barangayOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select> : <select value={form.barangayId || ''} onChange={event => setField('barangayId', event.target.value)}><option value="">No barangay assignment</option>{barangayOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>}</label>
           <details className="udw-edit-meta"><summary>Account reference</summary><span data-no-translate>{person.id || 'Not recorded'}</span></details>
-          <div className="udw-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" disabled={saving || photoBusy} className="primary">{saving ? 'Saving…' : 'Save Changes'}</button></div>
+          <div className="udw-actions"><button type="button" onClick={onClose}>Cancel</button><button type="submit" disabled={saving} className="primary">{saving ? 'Saving…' : 'Save Changes'}</button></div>
         </form>
       </>}
       {mode === 'delete' && <><div className="udw-delete-icon"><TrashIcon /></div><h2 id="udw-title">Delete User?</h2><p className="udw-delete-copy">You are about to permanently remove <b data-no-translate>{person.name}</b> from the system. This action cannot be undone.</p><div className="udw-delete-person"><Avatar person={person} /><span><b data-no-translate>{person.name}</b><small data-no-translate>{person.email}</small></span><em>{person.role}</em></div><div className="udw-actions"><button type="button" onClick={onClose}>Cancel</button><button type="button" className="danger" disabled={saving} onClick={() => perform(onDelete)}>Yes, Delete</button></div></>}

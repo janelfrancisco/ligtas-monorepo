@@ -4,7 +4,7 @@ import ReporterRoleBadge from '../Components/ReporterRoleBadge';
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import '../Components/Reports_Window.css'
-import { getVehicleSafety, isEscapeKey, splitReportMetric, toTitleCase } from '../Functions/Reports_Window.js'
+import { isEscapeKey, splitReportMetric, toTitleCase } from '../Functions/Reports_Window.js'
 
 const WindowIcon = ({ name }) => {
   const paths = {
@@ -77,7 +77,6 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
   const [error, setError] = useState(null)
   const closeButtonRef = useRef(null)
   const metric = splitReportMetric(report.metric)
-  const vehicleSafety = getVehicleSafety(report.metric)
   const attachments = report.attachments || attachmentSlots
   const canReview = !report.readOnly && Boolean(onApprove || onDeny || onResolve)
 
@@ -130,7 +129,6 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
 
           <section className="reports-window__summary-cards">
             <article><small>STATUS</small><b className={`reports-window__status ${report.status}`}>{reportStatusLabel(report.status)}</b></article>
-            <article><small>VEHICLE SAFETY</small><b className={vehicleSafety.tone}><WindowIcon name="warning" />{vehicleSafety.label}</b><span>{vehicleSafety.detail}</span></article>
           </section>
         </main>
 

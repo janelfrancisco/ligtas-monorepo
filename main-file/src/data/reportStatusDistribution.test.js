@@ -1,0 +1,5 @@
+import { reportStatusDistribution } from './reportAnalytics';
+test('omits only unknown statuses and recomputes visible percentages without changing records',()=>{
+ const source=[{key:'pending',label:'Pending',count:1,color:'#de7b00'},{key:'verified',label:'Verified',count:1,color:'#18a550'},{key:'other',label:'Other / unrecorded',count:8,color:'#8996a8'}];const before=JSON.stringify(source);const result=reportStatusDistribution(source);expect(result.total).toBe(2);expect(result.legend.map(item=>item.percentage)).toEqual(['50.0%','50.0%']);expect(result.description).toBe('1 Pending, 1 Verified');expect(result.gradient).not.toContain('#8996a8');expect(JSON.stringify(source)).toBe(before);
+});
+test('unknown-only and empty records do not fabricate known status observations',()=>{for(const source of [[],[{key:'other',label:'Other / unrecorded',count:4,color:'#8996a8'}]]){const result=reportStatusDistribution(source);expect(result.total).toBe(0);expect(result.legend).toEqual([]);expect(result.gradient).not.toContain('NaN');}});

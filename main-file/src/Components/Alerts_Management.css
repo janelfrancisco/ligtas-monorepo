@@ -239,3 +239,21 @@
  .alerts-page .target-grid { grid-template-columns:minmax(0,1fr); }
  .alerts-page .history-heading h3 { flex-basis:100%; }
 }
+
+.alerts-page .alerts-layout > .alert-history-card { grid-column:1 / -1; min-width:0; width:100%; box-sizing:border-box; }
+
+.alerts-page .alert-history-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.alerts-page .alert-history-icon { width:20px; height:20px; flex-shrink:0; color:#2774f4; }
+.alerts-page .alert-history-top label { display:flex; align-items:center; gap:8px; color:#64748b; font-size:11px; }
+.alerts-page .alert-history-top select { min-height:32px; padding:5px 8px; border:1px solid #cbdcf0; border-radius:6px; background:#fff; color:#34465e; font:inherit; }
+.alerts-page .history-alert-button { display:block; width:100%; min-width:0; box-sizing:border-box; text-align:left; font:inherit; cursor:pointer; transition:border-color .15s,box-shadow .15s; }
+.alerts-page .history-alert-button:hover { border-color:#9bbce8; box-shadow:0 2px 8px #2949680d; }
+.alerts-page .history-alert-button:focus-visible { outline:2px solid #3574c9; outline-offset:3px; }
+.alerts-page .history-alert-button .history-heading { display:flex; }
+.alerts-page .history-title { flex:1; min-width:0; font-size:13px; font-weight:500; line-height:1.6; color:#293748; }
+.alerts-page .history-brief-meta { display:flex; flex-wrap:wrap; gap:5px 12px; margin:4px 0; color:#64748b; font-size:11px; line-height:1.6; }
+.alerts-page .history-preview { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:#475569; font-size:12px; line-height:1.7; white-space:pre-line; overflow-wrap:anywhere; }
+.alerts-page .alert-history-pagination { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:16px; padding-top:14px; border-top:1px solid #e8eef5; color:#64748b; font-size:11px; }
+.alerts-page .alert-history-pagination>div { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.alerts-page .alert-history-pagination button { min-height:34px; padding:7px 11px; border:1px solid #cbdcf0; border-radius:7px; background:#fff; color:#2055a1; font:inherit; cursor:pointer; }
+.alerts-page .alert-history-pagination button:disabled { opacity:.4; cursor:not-allowed; }

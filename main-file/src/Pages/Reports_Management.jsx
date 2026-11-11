@@ -1,3 +1,4 @@
+import { getSessionUser } from '../api/client';
 import { reportStatusLabel } from '../data/reportTablePresentation';
 import { reportDisplayId, reportDisplayLabel } from '../data/reportDisplayId';
 import ReporterRoleBadge from '../Components/ReporterRoleBadge';
@@ -6,7 +7,7 @@ import RefreshButton from '../Components/RefreshButton';
 import ReportTable from '../Components/ReportTable.jsx'
 import { downloadCsv } from '../data/table.js'
 import { timestamp } from '../data/monitoring.js'
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import '../Components/Reports_Management.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
@@ -23,7 +24,6 @@ import bell from '../Components/Assets/bell.png'
 import apartment from '../Components/Assets/apartment.png'
 import users from '../Components/Assets/users.png'
 import clipboard from '../Components/Assets/clipboard.png'
-import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
 import search from '../Components/Assets/search.png'
@@ -53,6 +53,7 @@ const reportTabs = [
 const emptyReportsPlaceholder = []
 
 const iconPaths = {
+  reset: <><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" /></>,
   list: <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />,
   cards: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
   pin: <><path d="M12 21s6-5.2 6-11a6 6 0 1 0-12 0c0 5.8 6 11 6 11Z" /><circle cx="12" cy="10" r="2" /></>,
@@ -82,10 +83,11 @@ const ReportVisual = ({ report }) => {
   </div>
 }
 
-const ReportCard = ({ report, onView }) => (
+const ReportCard = ({ report, onView, selection }) => (
   <article className={`rm-report-card ${report.status}`} data-no-translate>
     <ReportVisual report={report} />
     <div className="rm-report-body">
+      {selection && <label className="rm-card-select"><input type="checkbox" aria-label={'Select report ' + (report.displayId ? reportDisplayLabel(report.displayId) : report.name)} disabled={selection.disabled || report.status !== 'approved' || report.readOnly} checked={selection.ids.has(report.id)} onChange={event => selection.toggleMany([report.id], event.target.checked)} />Select</label>}
       <h2>{reportDisplayLabel(report.displayId)}</h2>
       <p className="rm-reporter reporter-name-with-role"><span>{report.name}</span><ReporterRoleBadge role={report.reporterRole} /></p>
       <div className="rm-report-meta">
@@ -100,6 +102,24 @@ const ReportCard = ({ report, onView }) => (
     </div>
   </article>
 )
+
+function ReportCards({ reports, onView, selection }) {
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState(10);
+  const pages = Math.max(1, Math.ceil(reports.length / size));
+  const current = Math.min(page, pages);
+  const start = (current - 1) * size;
+  const pageRows = reports.slice(start, start + size);
+  const eligible = pageRows.filter(row => row.status === 'approved' && !row.readOnly);
+  const allSelected = eligible.length > 0 && eligible.every(row => selection?.ids.has(row.id));
+  return <section aria-label="Report cards">
+    <div className="data-toolbar rm-cards-size"><label>Cards per page <select aria-label="Cards per page" value={size} onChange={event => { setSize(Number(event.target.value)); setPage(1); }}><option>10</option><option>25</option><option>50</option></select></label>
+      {selection && <label><input type="checkbox" aria-label="Select verified reports on this page" disabled={selection.disabled || !eligible.length} checked={allSelected} ref={node => { if (node) node.indeterminate = !allSelected && eligible.some(row => selection.ids.has(row.id)); }} onChange={event => selection.toggleMany(eligible.map(row => row.id), event.target.checked)} />Select page</label>}
+    </div>
+    <div className="rm-report-grid">{pageRows.map(report => <ReportCard report={report} onView={onView} selection={selection} key={report.id} />)}</div>
+    <div className="data-toolbar rm-table-pagination"><span>Showing {start + 1}–{Math.min(start + size, reports.length)} of {reports.length}</span><button type="button" disabled={current === 1} onClick={() => setPage(current - 1)}>Previous</button><span>Page {current} of {pages}</span><button type="button" disabled={current === pages} onClick={() => setPage(current + 1)}>Next</button></div>
+  </section>;
+}
 
 const statusFromBackend = { pending: 'pending', verified: 'approved', approved: 'approved', rejected: 'denied', denied: 'denied', resolved: 'resolved' }
 const levelFromPriority = (priority) => {
@@ -136,13 +156,19 @@ export const transformReport = (report) => ({
 })
 
 const Reports_Management = () => {
+  const canResolve = ['LGU_ADMIN', 'SUPER_ADMIN'].includes(getSessionUser()?.role);
+  const [selectionState, setSelectionState] = useState({ scope: '', ids: [] });
+  const bulkBusy = useRef(false);
+  const [bulkSaving, setBulkSaving] = useState(false);
+  const [bulkResult, setBulkResult] = useState(null);
   const [view, setView] = useState('table')
   const [activeTab, setActiveTab] = useState('flood')
   const [searchTerm, setSearchTerm] = useState('')
   const [status, setStatus] = useState('all')
   const [reporterType, setReporterType] = useState('all')
   const [selectedReport, setSelectedReport] = useState(null)
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [filterReset, setFilterReset] = useState(0)
   const incomingSearch = searchParams.get('search') || ''
   const navigate = useNavigate()
   const emergencyMode = useEmergencyMode()
@@ -191,7 +217,7 @@ const Reports_Management = () => {
   const activeGroup = getActiveReportGroup(reportGroups, activeTab)
   const currentSelectedReport = activeGroup.reports.find(report => report.id === selectedReport?.id) ?? null
   const resolveReport = async report => {
-    if (report.readOnly || report.status !== 'approved') throw new Error('Only verified reports can be marked resolved.')
+    if (!canResolve || report.readOnly || report.status !== 'approved') throw new Error('Only verified reports can be marked resolved.')
     await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: 'Resolved' } })
     await refreshReports()
   }
@@ -204,6 +230,44 @@ const Reports_Management = () => {
     })
   }, [activeGroup, searchTerm, status, reporterType])
 
+  const filterKey = JSON.stringify([activeTab, status, searchTerm, reporterType, filterReset]);
+  useEffect(() => { setSelectionState({ scope: filterKey, ids: [] }); setBulkResult(null); }, [filterKey]);
+  const resetFilters = () => {
+    setSearchTerm(''); setStatus('all'); setReporterType('all'); setActiveTab('flood');
+    setSelectionState({ scope: '', ids: [] }); setBulkResult(null); setFilterReset(value => value + 1);
+    if (searchParams.has('search')) { const next = new URLSearchParams(searchParams); next.delete('search'); setSearchParams?.(next, { replace: true }); }
+  };
+  const eligibleIds = new Set(visibleReports.filter(report => report.status === 'approved' && !report.readOnly).map(report => report.id));
+  const selectedIds = new Set(selectionState.scope === filterKey ? selectionState.ids.filter(id => eligibleIds.has(id)) : []);
+  const toggleMany = (ids, checked) => {
+    if (bulkSaving || !canResolve) return;
+    setBulkResult(null);
+    const next = new Set(selectedIds);
+    ids.forEach(id => { if (eligibleIds.has(id)) { if (checked) next.add(id); else next.delete(id); } });
+    setSelectionState({ scope: filterKey, ids: [...next] });
+  };
+  const selection = canResolve ? { ids: selectedIds, toggleMany, disabled: bulkSaving } : null;
+  const resolveSelected = async () => {
+    if (!canResolve || bulkBusy.current || !selectedIds.size) return;
+    bulkBusy.current = true;
+    const scope = filterKey;
+    const reports = visibleReports.filter(report => selectedIds.has(report.id) && report.status === 'approved');
+    setBulkSaving(true);
+    setBulkResult(null);
+    const failed = [], succeeded = [];
+    for (const report of reports) {
+      try {
+        await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: 'Resolved' } });
+        succeeded.push(report.id);
+      } catch (error) { failed.push({ id: report.id, message: error.message || 'Update failed.' }); }
+    }
+    setSelectionState(current => current.scope === scope ? { scope, ids: current.ids.filter(id => !succeeded.includes(id)) } : current);
+    setBulkResult({ failed: failed.length, message: succeeded.length + ' report(s) resolved.' + (failed.length ? ' ' + failed.length + ' failed and remain selected. ' + failed[0].message : '') });
+    try { await refreshReports(); } catch { setBulkResult(current => ({ ...current, failed: current?.failed || 0, message: (current?.message || '') + ' Refresh unavailable. Reload the list to confirm current statuses.' })); }
+    bulkBusy.current = false;
+    setBulkSaving(false);
+  };
+
   return (
     <div className="rm-page">
       <aside className="rm-sidebar">
@@ -211,7 +275,7 @@ const Reports_Management = () => {
           <NavLink className="rm-brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></NavLink>
           <nav className="rm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav>
         </div>
-        <div className="rm-sidebar-footer"><NavLink to="/Support"><img src={help} alt="" /><span>Support</span></NavLink><NavLink to="/Settings"><img src={settings} alt="" /><span>Settings</span></NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" /><span>Logout</span></button></div>
+        <div className="rm-sidebar-footer"><NavLink to="/Settings"><img src={settings} alt="" /><span>Settings</span></NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" /><span>Logout</span></button></div>
       </aside>
 
       <header className="rm-header">
@@ -220,7 +284,7 @@ const Reports_Management = () => {
       </header>
 
       <main className="rm-main">
-        <section className="rm-page-heading"><div><h1>Reports Management</h1><p>Review flood and road reports and their validation status.</p></div><div className="rm-export-actions"><button type="button" className="rm-csv" onClick={() => downloadCsv(activeTab + '-reports.csv', [['Display ID','Reporter','Location','Status','Date posted','Description'], ...visibleReports.map(row => [reportDisplayLabel(row.displayId),row.name,row.location,row.status,row.time,row.summary])])}><Icon name="download" />Export CSV</button><button type="button" className="rm-pdf" onClick={() => window.print()}>Print / Save PDF</button></div></section>
+        <section className="rm-page-heading"><div><h1>Reports Management</h1><p>Review flood and road reports and their validation status.</p></div><div className="rm-export-actions"><button type="button" className="rm-csv" onClick={() => downloadCsv(activeTab + '-reports.csv', [['Display ID','Reporter','Location','Status','Date posted','Description'], ...visibleReports.map(row => [reportDisplayLabel(row.displayId),row.name,row.location,row.status,row.time,row.summary])])}><Icon name="download" />Export CSV</button><button type="button" className="rm-pdf" onClick={() => window.print()}><Icon name="download" />Export PDF</button></div></section>
         <section className="rm-summary-cards" aria-label="Flood report summary">
           {summaryCards.map(card => <article className={'rm-summary-card rm-summary-' + card.key} key={card.key}>
             <div className="rm-summary-top"><span className="rm-summary-icon"><Icon name={card.icon} /></span><span className="rm-summary-state">{loading ? 'Updating...' : error ? summaryAvailable ? 'Last saved' : 'Unavailable' : summaryAvailable ? 'Recorded' : 'Unavailable'}</span></div>
@@ -228,13 +292,15 @@ const Reports_Management = () => {
           </article>)}
         </section>
         {error && <p className="rm-summary-note" role="status">{summaryAvailable ? 'Summary update unavailable. Showing the last successfully loaded totals.' : 'Flood report summary is unavailable.'}</p>}
-        {activeResource.error && <p className="data-error" role="alert">{activeResource.error.message}</p>}<div className="data-toolbar"><RefreshButton label="Refresh reports" loading={activeResource.loading} onClick={activeResource.refresh} /><div className="rm-view-toggle" role="group" aria-label="Report view"><button type="button" aria-label="View as list" title="View as list" aria-pressed={view === 'table'} onClick={() => setView('table')}><Icon name="list" /></button><button type="button" aria-label="View as cards" title="View as cards" aria-pressed={view === 'cards'} onClick={() => setView('cards')}><Icon name="cards" /></button></div></div><section className="rm-report-area">
-          <div className="rm-filter-row"><label className="rm-report-search"><img src={search} alt="" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} type="search" placeholder="Search by name, location, or report ID..." /></label><label className="rm-status-select rm-category-select"><span className="sr-only">Report category</span><select aria-label="Report category" value={activeTab} onChange={event => { setActiveTab(event.target.value); setStatus('all'); setReporterType('all'); setSearchTerm(''); setSelectedReport(null) }}>{reportGroups.map(group => <option value={group.id} key={group.id}>{group.label}</option>)}</select></label><label className="rm-status-select"><span className="sr-only">Report status</span><select aria-label="Report status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Verified</option><option value="denied">Rejected</option><option value="resolved">Resolved</option><option value="unknown">Unknown</option></select></label><label className="rm-status-select"><span className="sr-only">Reporter Type</span><select aria-label="Reporter Type" value={reporterType} onChange={event => setReporterType(event.target.value)}><option value="all">All Reports</option><option value="BARANGAY_OFFICIAL">Barangay Officials</option><option value="RESIDENT">Residents</option></select></label></div>
-          {visibleReports.length ? view === 'table' ? <ReportTable key={activeTab + status + searchTerm + reporterType} reports={visibleReports} onView={setSelectedReport} /> : <div className="rm-report-grid">{visibleReports.map((report) => <ReportCard report={report} onView={setSelectedReport} key={report.id} />)}</div> : <div className="rm-empty">{activeResource.loading ? 'Loading records…' : activeResource.error ? 'Records could not be loaded. Please retry.' : 'No records match the current search and status filter.'}</div>}
+        {activeResource.error && <p className="data-error" role="alert">{activeResource.error.message}</p>}<div className="data-toolbar rm-report-tools"><RefreshButton label="Refresh reports" loading={activeResource.loading} onClick={activeResource.refresh} /><div className="rm-view-toggle" role="group" aria-label="Report view"><button type="button" aria-label="View as list" title="View as list" aria-pressed={view === 'table'} onClick={() => setView('table')}><Icon name="list" /></button><button type="button" aria-label="View as cards" title="View as cards" aria-pressed={view === 'cards'} onClick={() => setView('cards')}><Icon name="cards" /></button></div></div><section className="rm-report-area">
+          {canResolve && <div className="rm-bulk-toolbar" aria-label="Bulk report resolution"><span>{selectedIds.size} selected</span><button type="button" disabled={!selectedIds.size || bulkSaving} onClick={resolveSelected}>{bulkSaving ? 'Resolving...' : 'Mark as resolved'}</button><small>Verified reports only</small></div>}
+          {bulkResult && <p className={bulkResult.failed ? 'data-error' : 'rm-bulk-result'} role={bulkResult.failed ? 'alert' : 'status'}>{bulkResult.message}</p>}
+          <fieldset className="rm-filter-row rm-filter-fieldset" disabled={bulkSaving}><label className="rm-report-search"><img src={search} alt="" /><input value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} type="search" placeholder="Search by name, location, or report ID..." /></label><label className="rm-status-select rm-category-select"><span className="sr-only">Report category</span><select aria-label="Report category" value={activeTab} onChange={event => { setActiveTab(event.target.value); setStatus('all'); setReporterType('all'); setSearchTerm(''); setSelectedReport(null) }}>{reportGroups.map(group => <option value={group.id} key={group.id}>{group.label}</option>)}</select></label><label className="rm-status-select"><span className="sr-only">Report status</span><select aria-label="Report status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Verified</option><option value="denied">Rejected</option><option value="resolved">Resolved</option><option value="unknown">Unknown</option></select></label><label className="rm-status-select"><span className="sr-only">Reporter Type</span><select aria-label="Reporter Type" value={reporterType} onChange={event => setReporterType(event.target.value)}><option value="all">All Reports</option><option value="BARANGAY_OFFICIAL">Barangay Officials</option><option value="RESIDENT">Residents</option></select></label><button type="button" className="rm-reset-filters" onClick={resetFilters} disabled={bulkSaving}><Icon name="reset" />Reset filters</button></fieldset>
+          {visibleReports.length ? view === 'table' ? <ReportTable key={filterKey} reports={visibleReports} onView={setSelectedReport} selection={selection} /> : <ReportCards key={filterKey} reports={visibleReports} onView={setSelectedReport} selection={selection} /> : <div className="rm-empty">{activeResource.loading ? 'Loading records…' : activeResource.error ? 'Records could not be loaded. Please retry.' : 'No records match the current search and status filter.'}</div>}
         </section>
         <section className="rm-print-records"><h2>{activeGroup.label}</h2><p>{visibleReports.length} matching records · Filter: {status} · Search: {searchTerm || 'All'}</p><table><thead><tr><th>Display ID</th><th>Reporter</th><th>Location</th><th>Status</th><th>Date posted</th><th>Description</th></tr></thead><tbody>{visibleReports.map(row => <tr key={row.id}><td>{reportDisplayLabel(row.displayId)}</td><td>{row.name}</td><td>{row.location}</td><td>{row.status}</td><td>{row.time}</td><td>{row.summary}</td></tr>)}</tbody></table></section>
       </main>
-      {currentSelectedReport && <Reports_Window report={currentSelectedReport} onClose={() => setSelectedReport(null)} onResolve={resolveReport} />}
+      {currentSelectedReport && <Reports_Window report={currentSelectedReport} onClose={() => setSelectedReport(null)} onResolve={canResolve ? resolveReport : undefined} />}
     </div>
   )
 }

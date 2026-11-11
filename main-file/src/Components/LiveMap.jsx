@@ -59,11 +59,14 @@ function clusterNearbyRecords(map, records, zoom, selectedId) {
   return groups;
 }
 
-export default function LiveMap({ records, selectedId, onSelect, municipalityOnly = false, fitBoundaryOnResize = false, fitIcon = null }) {
+export default function LiveMap({ records, selectedId, onSelect, municipalityOnly = false, fitBoundaryOnResize = false, fitIcon = null, fitRecords = false }) {
   const container = useRef(null);
   const instance = useRef(null);
   const tileLayer = useRef(null);
   const framed = useRef(false);
+  const fittedRecordPoints = useRef(null);
+  const recordsRef = useRef(records);
+  recordsRef.current = records;
   const previousSelection = useRef(null);
   const markers = useRef(new Map());
   const roadLayers = useRef(new Map());
@@ -79,6 +82,7 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
     // Leaflet's CSS zoom completion timeout can outlive route unmounts.
     // Keep synchronous camera moves in routed maps. The dashboard overview is
     // framed and bounded to Balagtas so outlying records cannot zoom it to Luzon.
+    fittedRecordPoints.current = null;
     const boundary = municipalityOnly ? BALAGTAS_BOUNDARY.map(point => [point.latitude, point.longitude]) : null;
     const bounds = boundary ? L.latLngBounds(boundary) : null;
     municipalityBounds.current = bounds;
@@ -131,7 +135,10 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
     const observer = new ResizeObserver(() => {
       if (disposed) return;
       map.invalidateSize({ animate: false });
-      if (fitBoundaryOnResize && bounds && !selectedIdRef.current) {
+      if (fitRecords && !selectedIdRef.current) {
+        const points = recordsRef.current.filter(record => record.position && (!municipalityOnly || isInsideBalagtas(record.position))).map(record => record.position);
+        if (points.length) map.fitBounds(points, { padding: [48, 56], maxZoom: 16, animate: false });
+      } else if (fitBoundaryOnResize && bounds && !selectedIdRef.current) {
         map.setMinZoom(0);
         map.fitBounds(bounds, { padding: [18, 18], maxZoom: 15, animate: false });
         map.setMinZoom(map.getZoom());
@@ -139,7 +146,7 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
     });
     observer.observe(container.current);
     return () => { disposed = true; map.off('zoomend', updateViewport); map.off('click', clearSelection); observer.disconnect(); tiles.off('tileerror', tileFailed); map.stop(); map.remove(); instance.current = null; tileLayer.current = null; framed.current = false; previousSelection.current = null; };
-  }, [municipalityOnly, fitBoundaryOnResize]);
+  }, [municipalityOnly, fitBoundaryOnResize, fitRecords]);
   useEffect(() => {
     const map = instance.current;
     if (!map) return undefined;
@@ -262,6 +269,14 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
     }
     previousSelection.current = selectedId;
   }, [selectedId, records]);
+  useEffect(() => {
+    if (!fitRecords || !instance.current || selectedId) return;
+    const points = records.filter(record => record.position && (!municipalityOnly || isInsideBalagtas(record.position))).map(record => record.position);
+    const signature = JSON.stringify([...points].sort((a,b) => a[0] - b[0] || a[1] - b[1]));
+    if (fittedRecordPoints.current === signature) return;
+    fittedRecordPoints.current = signature;
+    if (points.length) instance.current.fitBounds(points, { padding: [48, 56], maxZoom: 16, animate: false });
+  }, [records, selectedId, fitRecords, municipalityOnly]);
   const fit = () => {
     const map = instance.current;
     if (!map) return;
@@ -273,7 +288,8 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
     onSelectRef.current?.(null);
     previousSelection.current = null;
     map.invalidateSize();
-    if (municipalityBounds.current) map.fitBounds(municipalityBounds.current, { padding: fitBoundaryOnResize ? [18, 18] : [24, 24], maxZoom: 15, animate: false });
+    if (fitRecords && points.length) map.fitBounds(points, { padding: [48, 56], maxZoom: 16, animate: false });
+    else if (municipalityBounds.current) map.fitBounds(municipalityBounds.current, { padding: fitBoundaryOnResize ? [18, 18] : [24, 24], maxZoom: 15, animate: false });
     else if (points.length) map.fitBounds(points, { padding: [35, 35], maxZoom: 16 });
     else map.setView([14.8167, 120.9083], 13);
   };

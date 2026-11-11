@@ -16,3 +16,14 @@ export async function loadReportAnalytics(path, options) {
   }
   return data;
 }
+
+// Display only the recorded review statuses; excluded categories are not reassigned.
+export function reportStatusDistribution(source = []) {
+  const keys = new Set(['pending', 'verified', 'rejected', 'resolved']);
+  const entries = source.filter(item => keys.has(item.key) && Number.isFinite(item.count) && item.count >= 0);
+  const total = entries.reduce((sum, item) => sum + item.count, 0);
+  let offset = 0;
+  const legend = entries.map(item => ({ ...item, percentage: (total ? item.count / total * 100 : 0).toFixed(1) + '%' }));
+  const stops = entries.map(item => { const start = offset; offset += total ? item.count / total * 100 : 0; return item.color + ' ' + start + '% ' + offset + '%'; });
+  return { total, legend, description: entries.map(item => item.count + ' ' + item.label).join(', '), gradient: total ? 'conic-gradient(' + stops.join(', ') + ')' : 'var(--app-chart-empty, #e8edf4)' };
+}
