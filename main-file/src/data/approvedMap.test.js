@@ -64,6 +64,30 @@ test('terminal review status is preserved even when a legacy verification field 
   expect(row.path).toEqual([]);
 });
 
+test('Map Monitoring hides only resolved review statuses without changing verification or historical rows', () => {
+  const reports = [
+    { ...report, id: 'pending', status: 'Pending', verification: 'Verified' },
+    { ...report, id: 'under-review', status: 'Under Review', verification: 'Verified' },
+    { ...report, id: 'verified', status: 'Verified', verification: 'Verified' },
+    { ...report, id: 'stale-verification', status: 'Verified', verification: 'Resolved' },
+    { ...report, id: 'resolved', status: 'Resolved', verification: 'Verified' },
+    { ...report, id: 'resolved-spacing', status: ' RESOLVED ', verification: 'Pending' },
+  ];
+  const data = { reports, roadConditions: [{ ...report, id: 'mirror' }], evacuationCenters: [{ id: 'c', status: 'Resolved' }] };
+  const visible = monitoringRecords(data, { hideResolved: true });
+  expect(visible.map(row => row.id)).toEqual(['road:pending', 'road:under-review', 'road:verified', 'road:stale-verification', 'center:c']);
+  expect(visible.find(row => row.id === 'road:verified').activeIssue).toBe(true);
+  expect(monitoringRecords(data).filter(row => row.kind === 'road')).toHaveLength(reports.length);
+  expect(reports[4].status).toBe('Resolved');
+});
+
+test('a resolved canonical report cannot reappear through a verified legacy mirror', () => {
+  const data = { reports: [{ ...report, status: 'Resolved', verification: 'Verified' }],
+    roadConditions: [{ ...report, id: 'mirror' }] };
+  expect(monitoringRecords(data, { hideResolved: true })).toEqual([]);
+  expect(monitoringRecords(data)).toHaveLength(1);
+});
+
 test('a fresh authoritative sync excludes deleted report mirrors but keeps independent road records', () => {
   const rows = monitoringRecords({ reportsAuthoritative: true, reports: [], floodReports: [{ id: 'old' }], roadConditions: [
     { id: 'old', source: 'resident_report', verification: 'Verified' },

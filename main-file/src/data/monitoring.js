@@ -43,7 +43,7 @@ export function centerStatus(item) {
   return occupied >= capacity ? 'FULL' : occupied / capacity >= .8 ? 'NEARLY FULL' : 'AVAILABLE';
 }
 
-export function monitoringRecords(data = {}) {
+export function monitoringRecords(data = {}, { hideResolved = false } = {}) {
   const reports = Array.isArray(data.reports) ? data.reports : [];
   const canonicalIds = new Set([...(data.knownReportRoadIds || []), ...reports.flatMap(item => [item.id, item.roadConditionId].filter(Boolean))]);
   const activeCanonicalIds = new Set(reports.flatMap(item => [item.id, item.roadConditionId].filter(Boolean)));
@@ -55,7 +55,9 @@ export function monitoringRecords(data = {}) {
     return !(data.reportsAuthoritative && linkedReport && !activeCanonicalIds.has(linkedReport));
   }), ...reports.filter(item => /road/i.test(item.type || item.reportType || ''))];
   return [['flood', floods], ['road', roads], ['center', data.evacuationCenters]].flatMap(([kind, items]) =>
-    (Array.isArray(items) ? items : []).map(item => {
+    (Array.isArray(items) ? items : [])
+    .filter(item => !hideResolved || kind === 'center' || String(item.status || '').trim().toLowerCase() !== 'resolved')
+    .map(item => {
       const status = kind === 'center' ? centerStatus(item) : String(item.roadStatus || item.status || item.condition || 'Unknown');
       const terminalReview = ['pending', 'rejected', 'resolved'].includes(String(item.status).toLowerCase()) ? item.status : null;
       const review = kind === 'center' ? '' : String(terminalReview || item.verification || item.reportStatus || (['Pending', 'Verified', 'Rejected', 'Resolved'].includes(item.status) ? item.status : 'Unverified'));

@@ -84,7 +84,7 @@ const Map_Monitoring = () => {
   const incomingSearch = searchParams.get('search') || ''
   const [kind, setKind] = useState('all')
   const [review, setReview] = useState('all')
-  const records = useMemo(() => monitoringRecords(data), [data])
+  const records = useMemo(() => monitoringRecords(data, { hideResolved: true }), [data])
   const balagtasRecords = useMemo(() => records.filter(item => {
     if (!item.position) return true
     return isPointInBalagtas({ latitude: item.position[0], longitude: item.position[1] })
