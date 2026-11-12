@@ -63,3 +63,21 @@ test('refreshes publish a complete set, retain it on failure, and remove deleted
     expect(result.current.data).toBe(complete);
   } finally { unmount(); }
 });
+
+test('resolution events and automatic polling refresh visibility without changing pin verification',async()=>{
+ jest.useFakeTimers();
+ let status='Verified';
+ apiRequest.mockImplementation(async path=>path==='reports'
+  ?[{id:'r',type:'flood',status,verification:'Verified',waterLevel:'Ankle Deep',latitude:14.8181,longitude:120.9047}]
+  :path==='evacuation-centers'?[]:{floodReports:[{id:'r',status:'Verified',verification:'Verified'}]});
+ const {result,unmount}=renderHook(()=>useMonitoringResource());
+ const visible=()=>monitoringRecords(result.current.data,{hideResolved:true});
+ try {
+  await act(async()=>{await Promise.resolve()});expect(visible()).toHaveLength(1);
+  status='Resolved';await act(async()=>{window.dispatchEvent(new Event('ligtas:resource-changed'))});
+  expect(visible()).toEqual([]);expect(result.current.data.reports[0].verification).toBe('Verified');
+  expect(monitoringRecords(result.current.data)).toHaveLength(1);
+  status='Verified';await act(async()=>{jest.advanceTimersByTime(15000)});
+  expect(visible()).toHaveLength(1);expect(visible()[0].activeIssue).toBe(true);
+ }finally{unmount();jest.useRealTimers()}
+});

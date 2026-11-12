@@ -40,3 +40,41 @@ test('fullscreen reuses the map and panel, keeps filters and selection, and exit
 test('fullscreen toggle restores page scrolling and location records',()=>{
  const {container}=render(<MapMonitoring/>);const previous=document.body.style.overflow;fireEvent.click(screen.getByRole('button',{name:'Enter fullscreen'}));expect(document.body.style.overflow).toBe('hidden');fireEvent.click(screen.getByRole('button',{name:'Exit fullscreen'}));expect(document.body.style.overflow).toBe(previous);expect(container.querySelector('.mm-shell')).not.toHaveClass('mm-fullscreen');expect(screen.getByRole('complementary',{name:'Location records'})).not.toHaveAttribute('hidden');
 });
+
+test('only resolved reports are excluded from the map, locations and matching counts',()=>{
+ const reports=[
+  {...saved.reports[0],id:'pending',location:'Pending incident',status:'Pending',verification:'Verified'},
+  {...saved.reports[1],id:'review',roadName:'Under review incident',status:'Under Review',verification:'Pending'},
+  {...saved.reports[0],id:'verified',location:'Verified incident'},
+  {...saved.reports[0],id:'resolved-flood',location:'Resolved flood incident',status:'Resolved',verification:'Verified'},
+  {...saved.reports[1],id:'resolved-road',roadName:'Resolved road incident',status:'Resolved',verification:'Verified'},
+ ];
+ const data={...saved,reports};useMonitoringResource.mockReturnValue({data,loading:false,error:null,refresh:jest.fn()});
+ render(<MapMonitoring/>);
+ expect(screen.getByLabelText('Map under test').dataset.records).toBe('flood:pending,flood:verified,road:review,center:c');
+ const panel=screen.getByRole('complementary',{name:'Location records'});
+ for(const title of ['Pending incident','Under review incident','Verified incident'])expect(within(panel).getByText(title)).toBeInTheDocument();
+ expect(within(panel).queryByText('Resolved flood incident')).not.toBeInTheDocument();
+ expect(within(panel).queryByText('Resolved road incident')).not.toBeInTheDocument();
+ expect(within(panel).getByRole('heading',{name:'Locations 4'})).toBeInTheDocument();
+ expect(screen.getByText('4 matching Balagtas records · 3 mapped · 1 without coordinates')).toBeInTheDocument();
+ expect(data.reports).toHaveLength(5);expect(data.reports[3].status).toBe('Resolved');
+});
+
+test('resolving and reopening a report updates map rows, sidebar and counts without manual refresh',()=>{
+ let data={...saved,reports:[saved.reports[0]],evacuationCenters:[]};const refresh=jest.fn();
+ useMonitoringResource.mockImplementation(()=>({data,loading:false,error:null,refresh}));
+ const {rerender}=render(<MapMonitoring/>);
+ fireEvent.click(screen.getByText('Saved flood location'));
+ expect(screen.getByLabelText('Map under test').dataset.records).toBe('flood:f');
+ data={...data,reports:[{...data.reports[0],status:'Resolved',verification:'Verified'}]};rerender(<MapMonitoring/>);
+ expect(screen.getByLabelText('Map under test').dataset.records).toBe('');
+ expect(screen.queryByText('Saved flood location')).not.toBeInTheDocument();
+ expect(screen.getByText('0 matching Balagtas records · 0 mapped · 0 without coordinates')).toBeInTheDocument();
+ expect(screen.getByText('No locations match the filters.')).toBeInTheDocument();
+ data={...data,reports:[{...data.reports[0],status:'Under Review',verification:'Pending'}]};rerender(<MapMonitoring/>);
+ expect(screen.getByLabelText('Map under test').dataset.records).toBe('flood:f');
+ expect(screen.getByText('Saved flood location')).toBeInTheDocument();
+ expect(screen.getByText('1 matching Balagtas records · 1 mapped · 0 without coordinates')).toBeInTheDocument();
+ expect(refresh).not.toHaveBeenCalled();
+});
