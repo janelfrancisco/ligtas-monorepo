@@ -4,6 +4,7 @@ import Notification from './Notification';
 import { apiRequest } from '../api/client';
 import { alertTargetRecords } from '../data/alertTargets';
 import { toggleAlertTarget } from '../Functions/Alerts_Management';
+import { isPointInBalagtas } from '../data/balagtasBoundary';
 jest.mock('../api/client',()=>({apiRequest:jest.fn()}));
 const mockNavigate=jest.fn();
 jest.mock('react-router-dom',()=>({useNavigate:()=>mockNavigate}));
@@ -48,4 +49,15 @@ test('map target points and checkboxes share the same selected names, including 
   expect(alertTargetRecords(selected).filter(item=>item.selected)).toHaveLength(1);
   expect(alertTargetRecords(toggleAlertTarget(selected,'all',names)).every(item=>item.selected)).toBe(true);
   expect(alertTargetRecords([]).some(item=>item.selected)).toBe(false);
+});
+
+test('San Juan uses its northeastern locality point and keeps the same alert target when selected',()=>{
+  const records=alertTargetRecords([]);
+  const point=records.find(item=>item.markerLabel==='SJ');
+  expect(point.position).toEqual([14.8139,120.9135]);
+  expect(isPointInBalagtas({latitude:point.position[0],longitude:point.position[1]})).toBe(true);
+  const selected=toggleAlertTarget([],point.id,records.map(item=>item.id));
+  expect(alertTargetRecords(selected).find(item=>item.id===point.id)).toEqual({...point,selected:true,status:'Selected target area'});
+  expect(point.id).toBe('Barangay San Juan');
+  expect(toggleAlertTarget(selected,point.id,records.map(item=>item.id))).toEqual([]);
 });
