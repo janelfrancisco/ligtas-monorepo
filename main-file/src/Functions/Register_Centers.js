@@ -24,7 +24,7 @@ export const validateCenter = (values) => {
   if (!values.location.trim()) errors.location = 'Location is required.';
   if (!values.capacity || Number(values.capacity) <= 0) errors.capacity = 'Enter a valid capacity.';
   if (!values.contactPerson.trim()) errors.contactPerson = 'Contact person is required.';
-  if (!values.contactNumber.trim()) errors.contactNumber = 'Contact number is required.';
+  if (!/^[0-9]{11}$/.test(values.contactNumber)) errors.contactNumber = 'Enter an 11-digit contact number.';
   if (values.latitude === '' || values.longitude === '' || !Number.isFinite(Number(values.latitude)) || !Number.isFinite(Number(values.longitude)) || !isPointInBalagtas({ latitude: Number(values.latitude), longitude: Number(values.longitude) })) errors.coordinates = 'Select a suggested address or choose a map location, then pin it inside Balagtas.';
   if (!Number.isSafeInteger(Number(values.capacity))) errors.capacity = 'Capacity must be a whole number.';
   if (!Number.isSafeInteger(Number(values.occupancy)) || Number(values.occupancy) < 0 || Number(values.occupancy) > Number(values.capacity)) errors.occupancy = 'Occupancy must be between zero and capacity.';

@@ -13,6 +13,9 @@ test('table paginates, sorts and opens the selected report', () => {
   expect(view).toHaveBeenCalledWith(reports[10]);
   fireEvent.click(screen.getByRole('button',{name:/Report ID/}));
   fireEvent.click(screen.getAllByRole('button',{name:'View report'})[0]);
+  expect(view).toHaveBeenLastCalledWith(reports[0]);
+  fireEvent.click(screen.getByRole('button',{name:/Report ID/}));
+  fireEvent.click(screen.getAllByRole('button',{name:'View report'})[0]);
   expect(view).toHaveBeenLastCalledWith(reports[11]);
 });
 

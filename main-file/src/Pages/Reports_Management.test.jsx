@@ -4,14 +4,23 @@ import { render, screen, fireEvent, within, waitFor } from '@testing-library/rea
 import Reports from './Reports_Management';
 import { useDatabaseResource } from '../data/useDatabaseResource';
 import { downloadCsv } from '../data/table';
-jest.mock('react-router-dom',()=>({useNavigate:()=>jest.fn(),useSearchParams:()=>[new URLSearchParams()],NavLink:({children})=><span>{children}</span>}));
+let mockSearchParams = new URLSearchParams();
+jest.mock('react-router-dom',()=>({useNavigate:()=>jest.fn(),useSearchParams:()=>[mockSearchParams],NavLink:({children})=><span>{children}</span>}));
 jest.mock('./Profile_Overlay',()=>()=>null);
 jest.mock('./Notification',()=>()=>null);
 jest.mock('../api/useEmergencyMode',()=>({useEmergencyMode:()=>({isEmergencyActive:false,toggleEmergency:jest.fn()})}));
 jest.mock('../data/useDatabaseResource',()=>({useDatabaseResource:jest.fn()}));
 jest.mock('../data/table',()=>({...jest.requireActual('../data/table'),downloadCsv:jest.fn()}));
 const save=jest.fn(),refresh=jest.fn();
-beforeEach(()=>{setSessionUser({id:'admin',role:'LGU_ADMIN'});jest.clearAllMocks();useDatabaseResource.mockImplementation(path=>({data:path==='alerts'?[{id:'alert-1',title:'Saved alert',message:'Message',status:'active'}]:[{id:'road-1',type:'road',location:'Wawa',verification:'Verified',status:'passable',submittedAt:'2026-10-01T00:00:00Z'},{id:'road-2',type:'road',location:'Dalig',status:'Pending'},{id:'evac-1',type:'evacuation',location:'Hall',status:'Pending'}],request:save,refresh,loading:false,error:null}));});
+beforeEach(()=>{mockSearchParams = new URLSearchParams();setSessionUser({id:'admin',role:'LGU_ADMIN'});jest.clearAllMocks();useDatabaseResource.mockImplementation(path=>({data:path==='alerts'?[{id:'alert-1',title:'Saved alert',message:'Message',status:'active'}]:[{id:'road-1',type:'road',location:'Wawa',verification:'Verified',status:'passable',submittedAt:'2026-10-01T00:00:00Z'},{id:'road-2',type:'road',location:'Dalig',status:'Pending'},{id:'evac-1',type:'evacuation',location:'Hall',status:'Pending'}],request:save,refresh,loading:false,error:null}));});
+
+test('dashboard road-category link opens Reports Management filtered to roads', () => {
+ mockSearchParams.set('category','road');
+ render(<Reports />);
+ expect(screen.getByRole('combobox', {name:'Report category'})).toHaveValue('road');
+ expect(screen.getAllByRole('button', {name:'View report'})).toHaveLength(2);
+ expect(screen.getByRole('combobox', {name:'Report status'})).toHaveValue('all');
+});
 test('admin retains road filters, cards and CSV while resident report decisions are view-only',()=>{
  render(<Reports/>);fireEvent.change(screen.getByRole('combobox',{name:'Report category'}),{target:{value:'road'}});
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'approved'}});
@@ -52,7 +61,7 @@ test('LGU can resolve approved reports without approving or rejecting them',asyn
  fireEvent.click(screen.getByRole('button',{name:'View report'}));
  expect(screen.queryByRole('button',{name:'Approve Report'})).not.toBeInTheDocument();
  expect(screen.queryByRole('button',{name:'Deny Report'})).not.toBeInTheDocument();
- fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));
+ fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Resolve report',exact:true}));
  await waitFor(()=>expect(save).toHaveBeenCalledWith('/road-1',{method:'PATCH',body:{status:'Resolved'}}));
  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 });
@@ -115,13 +124,13 @@ test('bulk resolution selects only verified reports and preserves the existing p
  const records=bulkRecords();useDatabaseResource.mockImplementation(()=>({data:records,request:save,refresh,loading:false,error:null}));save.mockResolvedValue({});render(<Reports/>);
  expect(screen.getByRole('checkbox',{name:'Select report RP-00003'})).toBeDisabled();
  fireEvent.click(screen.getByRole('checkbox',{name:'Select verified reports on this page'}));expect(screen.getByText('2 selected')).toBeInTheDocument();
- fireEvent.click(screen.getByRole('button',{name:'Mark as resolved'}));
+ fireEvent.click(screen.getByRole('button',{name:'Mark as resolved'}));fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Resolve reports',exact:true}));
  await waitFor(()=>expect(save).toHaveBeenCalledTimes(2));expect(save).toHaveBeenNthCalledWith(1,'/v1',{method:'PATCH',body:{status:'Resolved'}});expect(save).toHaveBeenNthCalledWith(2,'/v2',{method:'PATCH',body:{status:'Resolved'}});
  await waitFor(()=>expect(screen.getByText('2 report(s) resolved.')).toBeInTheDocument());expect(screen.getByText('0 selected')).toBeInTheDocument();
 });
 test('partial failures keep only failed records selected and show the actual error',async()=>{
  useDatabaseResource.mockImplementation(()=>({data:bulkRecords(),request:save,refresh,loading:false,error:null}));save.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('Report changed.'));
- render(<Reports/>);fireEvent.click(screen.getByRole('checkbox',{name:'Select verified reports on this page'}));fireEvent.click(screen.getByRole('button',{name:'Mark as resolved'}));
+ render(<Reports/>);fireEvent.click(screen.getByRole('checkbox',{name:'Select verified reports on this page'}));fireEvent.click(screen.getByRole('button',{name:'Mark as resolved'}));fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Resolve reports',exact:true}));
  await waitFor(()=>expect(screen.getByRole('alert')).toHaveTextContent('1 failed and remain selected. Report changed.'));
  expect(screen.getByRole('checkbox',{name:'Select report RP-00001'})).not.toBeChecked();expect(screen.getByRole('checkbox',{name:'Select report RP-00002'})).toBeChecked();
 });

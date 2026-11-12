@@ -8,9 +8,8 @@ import { loadReportAnalytics, reportStatusDistribution } from '../data/reportAna
 import { downloadCsv } from '../data/table.js'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
-import GlobalSearch from '../Components/GlobalSearch.jsx'
 
-import shield from '../Components/Assets/shield.png'
+import shield from '../Components/Assets/ligtas-logo-on-dark.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
 import document from '../Components/Assets/document.png'
@@ -82,17 +81,17 @@ const Reports_Analytics = () => {
   return <div className='ra-page ra-analytics-page'>
     <aside className='ra-sidebar'>
       <div>
-        <NavLink className='ra-brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></NavLink>
-        <nav className='ra-nav' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
+        <NavLink className='ra-brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><img className="app-brand-logo" src={shield} alt="LigTAS" /></NavLink>
+        <nav className='ra-nav' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href} aria-label={label}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
       </div>
       <div className='ra-sidebar-footer'>
 
-        <NavLink to='/Settings'><img src={settings} alt='' /><span>Settings</span></NavLink>
-        <button type='button' onClick={() => navigate('/Login')}><img src={exit} alt='' /><span>Logout</span></button>
+        <NavLink to="/Settings" aria-label="Settings"><img src={settings} alt='' /><span>Settings</span></NavLink>
+        <button type="button" aria-label="Logout" onClick={() => navigate('/Login')}><img src={exit} alt='' /><span>Logout</span></button>
       </div>
     </aside>
-    <header className='ra-header'>
-      <GlobalSearch className='ra-global-search' />
+    <header className='ra-header'><h1 className="module-header-title">Reports &amp; Analytics</h1>
+
       <div className='ra-header-actions'>
         <EmergencyModeToggle className="ra-emergency emergency-toggle" mode={emergencyMode} />
         <Notification><button type='button' className='ra-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
@@ -100,14 +99,15 @@ const Reports_Analytics = () => {
       </div>
     </header>
     <main className='ra-main'>
-      <section className='ra-titlebar'>
-        <div><h1>Reports &amp; Analytics</h1><p>Explore report trends and evacuation statistics.</p></div>
-        <div className='ra-title-actions'><button type='button' className='ra-csv' disabled={!exportEnabled} onClick={() => downloadCsv('ligtas-analytics.csv', view.csvRows)}><Download />Export CSV</button><button type='button' className='ra-pdf' disabled={!exportEnabled} onClick={() => window.print()}><Download />Export PDF</button></div>
-      </section>
+
 
       {resource.error && <p className="data-error" role="alert">{resource.error.message}{view ? ' Showing the last successfully loaded records.' : ''}</p>}
       <section className='ra-metrics' aria-label='Summary metrics'>
         {metrics.map(([icon, label, value, note, color]) => <article className='ra-metric-card' key={label}><span className={`ra-metric-icon ${color}`}><MetricIcon name={icon} /></span><p>{label}</p><h2>{value}</h2><small className={label === 'Total Flood Reports' ? 'ra-positive' : ''}>{note}</small></article>)}
+      </section>
+      <section className='ra-titlebar ra-export-toolbar'>
+
+        <div className='ra-title-actions'><button type='button' className='ra-csv' disabled={!exportEnabled} onClick={() => downloadCsv('ligtas-analytics.csv', view.csvRows)}><Download />Export CSV</button><button type='button' className='ra-pdf' disabled={!exportEnabled} onClick={() => window.print()}><Download />Export PDF</button></div>
       </section>
       <section className='ra-flood-grid' aria-label='Flood report analytics'><article className='ra-panel ra-trends-panel'>
           <header className='ra-panel-heading'><div><h2>Monthly Report Trends</h2></div></header>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import Dashboard from './Dashboard';
 import { useMonitoringResource } from '../data/useMonitoringResource';
 const mockNavigate = jest.fn();
@@ -13,6 +13,78 @@ jest.mock('../api/useEmergencyMode', () => ({ useEmergencyMode: () => ({ isEmerg
 jest.mock('../data/useDatabaseResource', () => ({ useDatabaseResource: jest.fn() }));
 beforeEach(() => { mockNavigate.mockClear(); useMonitoringResource.mockReturnValue({ data: {}, loading: false, error: null, refresh: jest.fn() }); });
 const resource = data => ({ data, loading: false, error: null, refresh: jest.fn() });
+
+test('road conditions refresh, open complete reports and link to the road category', () => {
+ const refresh = jest.fn();
+ const reports = [
+  {id:'road-a',type:'road',roadName:'Recorded road',location:'Barangay Wawa',reporterName:'Recorded official',status:'Verified',roadStatus:'Limited Access',description:'Complete road report instructions.',createdAt:'2026-11-12T04:30:00Z',attachments:[{url:'https://example.test/road.jpg'}]},
+  {id:'road-b',type:'road',roadName:'Recorded road',status:'Verified',roadStatus:'Passable',createdAt:'2026-11-12T03:30:00Z'},
+  {id:'rejected',type:'road',roadName:'Rejected road',status:'Rejected',verification:'Verified',roadStatus:'Passable'},
+  {id:'resolved',type:'road',roadName:'Resolved road',status:'Resolved',verification:'Verified',roadStatus:'Not Passable'},
+ ];
+ useMonitoringResource.mockReturnValue({data:{reports,reportsAuthoritative:true,syncedAt:'2026-11-12T05:00:00Z'},loading:false,error:null,refresh});
+ useDatabaseResource.mockImplementation(() => resource({}));
+ render(<Dashboard />);
+ const panel = screen.getByRole('heading', {name:'Recorded Road Conditions'}).closest('article');
+ expect(within(panel).getAllByRole('button', {name:/View road report:/})).toHaveLength(2);
+ const counters = panel.querySelector('.db-summary');
+ expect(counters.children[0]).toHaveTextContent('Passable1');
+ expect(counters.children[1]).toHaveTextContent('Limited Access1');
+ expect(counters.children[2]).toHaveTextContent('Not Passable0');
+ fireEvent.click(within(panel).getByRole('button', {name:'Refresh road reports'}));
+ expect(refresh).toHaveBeenCalledTimes(1);
+ const row = within(panel).getAllByRole('button', {name:'View road report: Recorded road'})[0];
+ expect(row.querySelector('time')).toHaveTextContent('Nov');
+ expect(row.querySelector('time')).not.toHaveTextContent('Manila');
+ row.focus(); fireEvent.click(row);
+ const modal = screen.getByRole('dialog');
+ expect(modal).toHaveTextContent('Complete road report instructions.');
+ expect(modal).toHaveTextContent('Recorded official');
+ expect(modal).toHaveTextContent('Barangay Wawa');
+ expect(within(modal).getByRole('button', {name:'Enlarge report photo 1'})).toBeInTheDocument();
+ expect(within(modal).queryByRole('button', {name:'Mark Resolved'})).not.toBeInTheDocument();
+ fireEvent.click(within(modal).getByRole('button', {name:'Close report details'}));
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+ expect(row).toHaveFocus();
+ fireEvent.click(within(panel).getByRole('button', {name:'View All'}));
+ expect(mockNavigate).toHaveBeenLastCalledWith('/Reports_Management?category=road');
+});
+
+test('recent alerts show three newest unique active records and open complete details', () => {
+ const now = Date.now();
+ const date = minutes => new Date(now - minutes * 60000).toISOString();
+ const message = 'Read the complete safety instructions. '.repeat(20) + 'Final instruction.';
+ const newest = {id:'newest',title:'Newest advisory',status:'published',priority:'Normal',publishedAt:date(1),message,category:'Flood Warning',coverageArea:'municipality',recommendations:['Use the assigned evacuation center.']};
+ const records = [
+  {id:'old',title:'Older critical',status:'active',priority:'Critical',publishedAt:date(10)},
+  {id:'third',title:'Third advisory',status:'monitoring',priority:'High',publishedAt:date(3)},
+  {id:'second',title:'Second advisory',status:'active',priority:'Critical',publishedAt:date(2)},
+  newest, {...newest}, {...newest,id:'duplicate-copy',publishedAt:date(1.5)},
+  {id:'draft',title:'Hidden draft',status:'draft',publishedAt:date(0)},
+  {id:'expired',title:'Expired advisory',status:'published',publishedAt:date(0),expiresAt:date(1)},
+  {id:'inactive',title:'Inactive advisory',status:'published',isActive:false,publishedAt:date(0)},
+ ];
+ useDatabaseResource.mockImplementation(path => resource(path === 'dashboard' ? {updatedAt:date(0),recentAlerts:records} : {}));
+ render(<Dashboard />);
+ const panel = screen.getByRole('heading', {name:'Recent Active Alerts'}).closest('.alerts-panel');
+ expect(within(panel).getAllByRole('heading', {level:3}).map(heading => heading.textContent)).toEqual(['Newest advisory','Second advisory','Third advisory']);
+ expect(panel.querySelectorAll('.dashboard-alert-preview')).toHaveLength(3);
+ expect(within(panel).getByText('Normal')).toBeInTheDocument();
+ expect(panel.querySelector('time')).not.toHaveTextContent('Manila');
+ expect(panel.querySelector('time')).toHaveAttribute('dateTime',newest.publishedAt);
+ const details = within(panel).getByRole('button', {name:'View details: Newest advisory'});
+ details.focus(); fireEvent.click(details);
+ const dialog = screen.getByRole('dialog', {name:'Alert Details'});
+ expect(dialog).toHaveTextContent('Final instruction.');
+ expect(dialog).toHaveTextContent('All barangays in Balagtas');
+ expect(dialog).toHaveTextContent('Use the assigned evacuation center.');
+ expect(within(dialog).getByRole('button', {name:'Close alert details'})).toHaveFocus();
+ fireEvent.keyDown(document, {key:'Escape'});
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+ expect(details).toHaveFocus();
+ fireEvent.click(within(panel).getByRole('button', {name:/View all/i}));
+ expect(mockNavigate).toHaveBeenLastCalledWith('/Alerts_Management');
+});
 test('preview panels are explicitly labeled and missing records never invent occupancy', () => {
  useDatabaseResource.mockImplementation(() => ({ ...resource({}), error: new Error('Offline') }));
  render(<Dashboard />);
@@ -47,7 +119,7 @@ test('the existing refresh button refreshes reports and weather together',()=>{
  expect(dashboardRefresh).toHaveBeenCalledTimes(1);expect(weatherRefresh).toHaveBeenCalledTimes(1);
 });
 test('saved alerts and center records replace sample panels and zero counts remain valid', () => {
- useDatabaseResource.mockImplementation(path => resource(path === 'dashboard' ? { updatedAt: '2026-10-05T04:00:00Z', pendingReports: 0, totalReports: 12, activeAlerts: 1, recentAlerts: [{id:'a',title:'Saved advisory',message:'Verified message',priority:'Normal'}], evacuationCenters:{ totalOccupied: 2,totalCapacity:10,centers:[{id:'c',name:'Recorded center',occupied:2,capacity:10,status:'Open'}]} } : {}));
+ useDatabaseResource.mockImplementation(path => resource(path === 'dashboard' ? { updatedAt: '2026-10-05T04:00:00Z', pendingReports: 0, totalReports: 12, activeAlerts: 1, recentAlerts: [{id:'a',title:'Saved advisory',message:'Verified message',priority:'Normal',status:'published'}], evacuationCenters:{ totalOccupied: 2,totalCapacity:10,centers:[{id:'c',name:'Recorded center',occupied:2,capacity:10,status:'Open'}]} } : {}));
  render(<Dashboard />);
  expect(screen.getByText('Saved advisory')).toBeInTheDocument();
  expect(screen.getByText('Recorded center')).toBeInTheDocument();
@@ -62,7 +134,8 @@ test('map precedes monitoring sections and dashboard buttons preserve routes',()
  expect(screen.queryByRole('button',{name:/Open full map/i})).not.toBeInTheDocument();
  expect(screen.queryByRole('button',{name:/View Road Map/i})).not.toBeInTheDocument();
  expect(document.querySelectorAll('.db-section-heading p')).toHaveLength(0);
- expect(document.querySelector('.dashboard-update').children).toHaveLength(1);
+ expect(screen.getByRole('button',{name:'Refresh dashboard'}).closest('header')).toHaveClass('header');
+ expect(screen.getByRole('button',{name:'Refresh dashboard'}).nextElementSibling).toHaveClass('emergency-toggle');
  fireEvent.click(screen.getByRole('button',{name:/Map view/i}));expect(mockNavigate).toHaveBeenLastCalledWith('/Map_Monitoring');
 });
 test('road unavailable state remains intact after System Monitoring is removed',()=>{

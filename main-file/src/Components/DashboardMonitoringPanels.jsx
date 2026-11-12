@@ -1,6 +1,7 @@
 import RefreshButton from './RefreshButton';
 import React from 'react';
 import { centerOverview, reviewStatus } from '../data/dashboardOverview';
+import { asDate } from '../data/monitoring';
 import { mapIssueColor } from '../data/mapIssueColor';
 import { shortRecordId, activityLabel, relatedRecordLabel } from '../data/dashboardPresentation';
 const tone = value => ({ Passable: 'success', 'Limited Access': 'warning', 'Not Passable': 'danger', pending: 'warning', verified: 'success', rejected: 'danger' })[value] || 'neutral';
@@ -47,18 +48,24 @@ export function MapLegend() {
     </section>)}
   </div>;
 }
-export function RoadOverview({ overview, resource, formatDate }) {
+export function RoadOverview({ overview, resource, formatDate, onView, onReports }) {
   const ready = Boolean(resource.data?.syncedAt);
   return <article className="panel road-guide db-road-panel">
-    <div className="panel-head"><h2>Recorded Road Conditions</h2></div>
+    <div className="panel-head"><h2>Recorded Road Conditions</h2><div className="db-road-actions"><RefreshButton label="Refresh road reports" loading={resource.loading} onClick={resource.refresh} /><button type="button" className="db-road-view-all" onClick={onReports}>View All</button></div></div>
     <SourceState resource={resource} ready={ready} label="Road records" />
     <Summary available={ready} entries={Object.entries(overview.counts).map(([label, value]) => [label, value, label])} />
-    <p className="db-footnote">Validated reports, not unique roads.{overview.unclassified > 0 && ' ' + overview.unclassified + ' reports without a recognized condition are excluded.'}</p>
+    <p className="db-footnote">Verified, unresolved reports. Each report is counted separately.{overview.unclassified > 0 && ' ' + overview.unclassified + ' reports without a recognized condition are excluded.'}</p>
     <h3 className="db-subheading">Recent updates</h3>
-    <div className="db-record-list">{overview.recent.map(item => <article key={item.id}>
-      <div className="db-record-heading"><h3>{item.title}</h3><span className={'db-badge ' + tone(item.condition)}>{item.condition}</span></div>
-      <time>Updated {formatDate(item.updatedAt)} (Manila)</time>
-    </article>)}</div>
+    <div className="db-record-list">{overview.recent.map(item => {
+      const date = asDate(item.updatedAt);
+      const shortDate = date?.toLocaleString('en-PH', {timeZone:'Asia/Manila',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true});
+      return <article key={item.id}>
+        <button type="button" className="db-road-report" aria-label={'View road report: ' + item.title} onClick={event => onView(item, event)}>
+          <span className="db-record-heading"><strong data-no-translate>{item.title}</strong><span className={'db-badge ' + tone(item.condition)}>{item.condition}</span></span>
+          <time dateTime={date?.toISOString()} title={date ? formatDate(item.updatedAt) + ' (Manila)' : undefined}>{shortDate || 'Date unavailable'}</time>
+        </button>
+      </article>;
+    })}</div>
     {!overview.recent.length && <p className="db-empty">{ready ? 'No validated road reports with a recorded condition.' : resource.loading ? 'Loading road records...' : 'Road records are unavailable.'}</p>}
     <p className="db-road-disclaimer">Missing reports do not establish that a road is safe or passable.</p>
   </article>;

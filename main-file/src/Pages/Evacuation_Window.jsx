@@ -1,3 +1,4 @@
+import PhoneInput from '../Components/PhoneInput';
 import { useEffect, useRef, useState } from 'react';
 import '../Components/Evacuation_Window.css';
 import { apiRequest } from '../api/client.js';
@@ -259,7 +260,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
             {formErrors.status && <p className="evacuation-window__edit-error">{formErrors.status}</p>}
             <p className="evacuation-window__edit-hint">Full and nearly full availability is calculated from capacity and current occupancy.</p>
             <label>Contact person<input aria-label="Contact person" value={form.contactPerson} onChange={event => setForm(current => ({ ...current, contactPerson: event.target.value }))} maxLength={500} /></label>
-            <label>Contact number<input aria-label="Contact number" value={form.contactNumber} onChange={event => setForm(current => ({ ...current, contactNumber: event.target.value }))} maxLength={500} /></label>
+            <label>Contact number<PhoneInput aria-label="Contact number" value={form.contactNumber} onChange={event => setForm(current => ({ ...current, contactNumber: event.target.value }))} /></label>
             {formErrors.contact && <p className="evacuation-window__edit-error">{formErrors.contact}</p>}
 
           </div>

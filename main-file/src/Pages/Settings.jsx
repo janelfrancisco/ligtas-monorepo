@@ -1,11 +1,12 @@
+import { validPhone } from '../Components/PhoneInput';
+import PhoneInput from '../Components/PhoneInput';
 import React, { useEffect, useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Settings.css'
 import ProfileOverlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
-import GlobalSearch from '../Components/GlobalSearch.jsx'
 
-import shield from '../Components/Assets/shield.png'
+import shield from '../Components/Assets/ligtas-logo-on-dark.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
 import document from '../Components/Assets/document.png'
@@ -154,6 +155,7 @@ const Settings = () => {
   const updateTimezone = (event) => { const next = event.target.value; setTimezone(next); void persistPreference({ timezone: next }) }
 
   const saveProfile = async () => {
+    if (!validPhone(profile.phone)) return notify('Enter an 11-digit phone number.', 'error')
     try {
       const body = { name: profile.name.trim(), barangayId: profile.barangayId || null }
       if (profile.phone.trim()) body.phone = profile.phone.trim()
@@ -249,18 +251,18 @@ const Settings = () => {
     <div className={`settings-shell${theme ? ' settings-dark' : ''}`}>
       <aside className='settings-sidebar'>
         <div>
-          <NavLink className='settings-brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
-          <nav className='settings-nav' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
+          <NavLink className='settings-brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><img className="app-brand-logo" src={shield} alt="LigTAS" /></NavLink>
+          <nav className='settings-nav' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href} aria-label={label}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
         </div>
         <div className='settings-sidebar-footer'>
 
-          <NavLink to='/Settings'><img src={settings} alt='' />Settings</NavLink>
-          <button type='button' onClick={() => navigate('/Login')}><img src={exit} alt='' />Logout</button>
+          <NavLink to="/Settings" aria-label="Settings"><img src={settings} alt='' />Settings</NavLink>
+          <button type="button" aria-label="Logout" onClick={() => navigate('/Login')}><img src={exit} alt='' />Logout</button>
         </div>
       </aside>
 
-      <header className='settings-header'>
-        <GlobalSearch className='settings-search' />
+      <header className='settings-header'><h1 className="module-header-title">Settings</h1>
+
         <div className='settings-header-actions'>
           <EmergencyModeToggle className="settings-emergency emergency-toggle" mode={emergencyMode} />
           <Notification><button type='button' className='settings-notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
@@ -269,7 +271,7 @@ const Settings = () => {
       </header>
 
       <main className='settings-main'>
-        <section className='settings-page-heading'><h1>Settings</h1><p>Manage your profile, security, and preferences.</p></section>
+
         {message && <div className={`settings-feedback${messageType === 'error' ? ' is-error' : ''}`} role={messageType === 'error' ? 'alert' : 'status'}>{message}</div>}
         {emergencyModeError && <div className='settings-feedback is-error' role='alert'><span>Unable to load emergency mode status. {emergencyModeError.message || ''}</span><button type='button' onClick={refreshEmergencyMode}>Retry status</button></div>}
         {preferencesError && <div className='settings-feedback is-error' role='alert'><span>{preferencesError.message || 'Unable to load saved preferences.'}</span><button type='button' onClick={refreshPreferences}>Retry preferences</button></div>}
@@ -283,7 +285,7 @@ const Settings = () => {
                 <label>Full Name<input value={profile.name} onChange={updateProfile('name')} placeholder={profileLoading ? 'Loading profile…' : 'Your name'} /></label>
                 <label>Role<input value={profile.role.replaceAll('_', ' ')} readOnly /></label>
                 <label className='settings-wide'>Email Address<input type='email' aria-label='Email Address' value={profile.email} readOnly aria-describedby='settings-email-help' placeholder='Your email address' /><small id='settings-email-help'>Use Change Email Address below.</small></label>
-                <label className='settings-wide'>Phone Number<input type='tel' value={profile.phone} onChange={updateProfile('phone')} placeholder='Add a phone number' /></label>
+                <label className='settings-wide'>Phone Number<PhoneInput type='tel' value={profile.phone} onChange={updateProfile('phone')} placeholder="09XXXXXXXXX"  /></label>
                 <label>Barangay<select value={profile.barangayId} onChange={event => setProfile(current => ({ ...current, barangayId: event.target.value }))} required={profile.role === 'BARANGAY_OFFICIAL'} disabled={profile.role === 'BARANGAY_OFFICIAL'}><option value=''>No barangay assignment</option>{barangayOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
                 <div className='settings-profile-picture'><img src={profile.photoURL || user} alt={profile.name ? `${profile.name} profile` : 'Profile'} /><input ref={photoInput} type='file' accept='image/*' onChange={choosePhoto} /><button type='button' className='settings-outline-button' onClick={() => photoInput.current?.click()}>Change profile picture</button></div>
               </div>
@@ -316,9 +318,9 @@ const Settings = () => {
               <header className='settings-card-heading'><SettingIcon name='bell' /><h2>Notification Preferences</h2></header>
               <div className='settings-preference-list'>
                 <div><span><b>Email Notifications</b><small>Email notifications are not configured.</small></span><Toggle checked={notifications.email} onChange={() => toggleNotification('email')} label='Toggle email notifications' /></div>
-                <div><span><b>Push Notifications</b><small>Receive browser notifications</small></span><Toggle checked={notifications.push} onChange={() => toggleNotification('push')} label='Toggle push notifications' /></div>
-                <div><span><b>Critical Alerts</b><small>Emergency flood warnings</small></span><Toggle checked={notifications.critical} onChange={() => toggleNotification('critical')} label='Toggle critical alerts' /></div>
-                <div><span><b>Report Updates</b><small>New and updated flood reports</small></span><Toggle checked={notifications.reports} onChange={() => toggleNotification('reports')} label='Toggle report updates' /></div>
+                <div><span><b>Push Notifications</b></span><Toggle checked={notifications.push} onChange={() => toggleNotification('push')} label='Toggle push notifications' /></div>
+                <div><span><b>Critical Alerts</b></span><Toggle checked={notifications.critical} onChange={() => toggleNotification('critical')} label='Toggle critical alerts' /></div>
+                <div><span><b>Report Updates</b></span><Toggle checked={notifications.reports} onChange={() => toggleNotification('reports')} label='Toggle report updates' /></div>
               </div>
             </section>
           </div>
@@ -326,7 +328,7 @@ const Settings = () => {
           <aside className='settings-secondary-column'>
             <section className='settings-card settings-appearance-card'>
               <header className='settings-card-heading'><SettingIcon name='globe' /><h2>Appearance</h2></header>
-              <div className='settings-option-row'><span><b>Dark Mode</b><small>Use a dark background</small></span><Toggle checked={theme} onChange={toggleTheme} label='Toggle dark mode' /></div>
+              <div className='settings-option-row'><span><b>Dark Mode</b></span><Toggle checked={theme} onChange={toggleTheme} label='Toggle dark mode' /></div>
               <label className='settings-select-label'>Language<select value={language} onChange={updateLanguage}><option>English</option><option>Filipino</option></select></label>
               <label className='settings-select-label'>Timezone<select value={timezone} onChange={updateTimezone}><option>Asia/Manila (GMT+8)</option><option>UTC (GMT+0)</option></select></label>
             </section>

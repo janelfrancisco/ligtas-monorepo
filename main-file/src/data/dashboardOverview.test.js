@@ -7,9 +7,29 @@ test('road counts exclude terminal states, unspecified conditions and linked dup
  const result=roadOverview(data,monitoringRecords(data));expect(result.counts).toEqual({Passable:1,'Limited Access':1,'Not Passable':1});expect(result.recent).toHaveLength(3);expect(result.unclassified).toBe(1);
 });
 test('no reports never implies passable roads',()=>{expect(roadOverview({},[]).counts).toEqual({Passable:0,'Limited Access':0,'Not Passable':0});});
+
+test('road counters count reports on the same road and recent updates keep five verified unresolved records', () => {
+ const reports = Array.from({length:7}, (_, index) => ({
+  id:'road-'+index, type:'road', roadName:'Same recorded road', status:'Verified',
+  roadStatus:index < 3 ? 'Passable' : index < 5 ? 'Limited Access' : 'Not Passable',
+  updatedAt:new Date(Date.parse(when) + index * 60000).toISOString(),
+  description:'Complete report '+index,
+ }));
+ reports.push(
+  {...reports[0],id:'resolved',status:'Resolved',verification:'Verified'},
+  {...reports[0],id:'rejected',status:'Rejected',verification:'Verified'},
+  {...reports[0],id:'denied',status:'Denied',verification:'Verified'},
+  {...reports[0],id:'pending',status:'Pending',verification:'Verified'},
+ );
+ const data = {reports,reportsAuthoritative:true};
+ const overview = roadOverview(data,monitoringRecords(data));
+ expect(overview.counts).toEqual({Passable:3,'Limited Access':2,'Not Passable':2});
+ expect(overview.recent.map(item => item.id)).toEqual(['road:road-6','road:road-5','road:road-4','road:road-3','road:road-2']);
+ expect(overview.recent[0].report).toBe(reports[6]);
+});
 test('flood overview uses canonical records and saved terminal review statuses',()=>{
  const result=floodOverview({reports:[{id:'a',type:'flood',status:'Pending',createdAt:'2026-11-08T00:00:00Z'},{id:'b',type:'flood',status:'Rejected',verification:'Verified',createdAt:when},{id:'c',type:'flood',status:'Verified'},{id:'d',type:'flood',status:'Resolved'},road('e','Passable')]});
- expect(result.counts).toEqual({pending:1,verified:1,rejected:1});expect(result.other).toBe(1);expect(result.recent[0].id).toBe('b');
+ expect(result.counts).toEqual({pending:1,verified:1,rejected:1});expect(result.other).toBe(1);expect(result.recent[0].id).toBe('a');
 });
 test('trend details stay in the selected scale, period and municipal boundary',()=>{
  const trend={id:'flood',count:2,startAt:'2026-11-07T03:00:00Z',endAt:'2026-11-08T03:00:00Z',bins:[{level:2,label:'Knee deep'},{level:4,label:'Chest deep'}],chart:{yTicks:[{label:'Knee deep'},{label:'Chest deep'}]}};

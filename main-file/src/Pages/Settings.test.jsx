@@ -5,7 +5,7 @@ import Settings from './Settings.jsx';
 const mockSession = { user: { id: 'lgu-1', role: 'LGU_ADMIN', name: 'LGU Admin', email: 'admin@example.com' } };
 const mockOptionalRequest = jest.fn();
 const mockProfileRequest = jest.fn();
-const mockProfile = { name: 'LGU Admin', role: 'LGU_ADMIN', email: 'admin@example.com', phone: '555-0100', barangayId: '', photoURL: '' };
+const mockProfile = { name: 'LGU Admin', role: 'LGU_ADMIN', email: 'admin@example.com', phone: '09171234567', barangayId: '', photoURL: '' };
 const mockProfileError = { current: null };
 const mockPreferencesError = { current: null };
 const mockRefreshPreferences = jest.fn();
@@ -39,11 +39,11 @@ beforeEach(() => {
   mockRefreshPreferences.mockReset();
   mockProfileError.current = null;
   mockSession.user.role = 'LGU_ADMIN';
-  Object.assign(mockProfile, { name: 'LGU Admin', role: 'LGU_ADMIN', email: 'admin@example.com', phone: '555-0100', barangayId: '', photoURL: '' });
+  Object.assign(mockProfile, { name: 'LGU Admin', role: 'LGU_ADMIN', email: 'admin@example.com', phone: '09171234567', barangayId: '', photoURL: '' });
 });
 
 test('profile email is read-only and profile save does not bypass email verification', async () => {
-  mockProfileRequest.mockResolvedValue({ ...mockProfile, phone: '555-0100' });
+  mockProfileRequest.mockResolvedValue({ ...mockProfile, phone: '09171234567' });
   render(<Settings />);
   expect(screen.getByLabelText('Email Address')).toHaveProperty('readOnly', true);
   fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));

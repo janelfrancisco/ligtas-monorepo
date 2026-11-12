@@ -1,3 +1,4 @@
+import Pagination from "../Components/Pagination";
 import DeactivateUserDialog from '../Components/DeactivateUserDialog';
 import RefreshButton from '../Components/RefreshButton';
 import React, { useCallback, useMemo, useState } from 'react'
@@ -7,7 +8,6 @@ import '../Components/User_Management.css'
 import '../Components/User_Management_Directory.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
-import GlobalSearch from '../Components/GlobalSearch.jsx'
 import Add_User from './Add_User.jsx'
 import AccessRequest_Window from './AccessRequest_Window.jsx'
 import UserDetail_Window from './UserDetail_Window.jsx'
@@ -24,7 +24,7 @@ import { useEmergencyMode } from '../api/useEmergencyMode.js'
 import EmergencyModeToggle from '../Components/EmergencyModeToggle.jsx'
 import { publishProfileUpdate } from '../data/profileResource.js'
 
-import shield from '../Components/Assets/shield.png'
+import shield from '../Components/Assets/ligtas-logo-on-dark.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
 import document from '../Components/Assets/document.png'
@@ -305,20 +305,20 @@ export default function User_Management() {
     <div className="user-management-page">
       <aside className="rm-sidebar">
         <div>
-          <NavLink className="rm-brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h1>LigTAS</h1><p>Admin Panel</p></div></NavLink>
-          <nav className="rm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav>
+          <NavLink className="rm-brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><img className="app-brand-logo" src={shield} alt="LigTAS" /></NavLink>
+          <nav className="rm-nav" aria-label="Main navigation"><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href} aria-label={label}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav>
         </div>
         <div className="rm-sidebar-footer">
 
-          <NavLink to="/Settings"><img src={settingsIcon} alt="" /><span>Settings</span></NavLink>
-          <button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" /><span>Logout</span></button>
+          <NavLink to="/Settings" aria-label="Settings"><img src={settingsIcon} alt="" /><span>Settings</span></NavLink>
+          <button type="button" aria-label="Logout" onClick={() => navigate('/Login')}><img src={exit} alt="" /><span>Logout</span></button>
         </div>
       </aside>
 
-      <header className="rm-header">
-        <GlobalSearch className="rm-global-search" />
+      <header className="rm-header"><h1 className="module-header-title">User Management</h1>
+
         <div className="rm-header-actions">
-          <EmergencyModeToggle className="rm-emergency emergency-toggle" mode={emergencyMode} />
+          <RefreshButton label="Refresh accounts" loading={accessResource.loading || usersResource.loading || accessRequestsResource.loading} onClick={refresh} /><EmergencyModeToggle className="rm-emergency emergency-toggle" mode={emergencyMode} />
           <Notification><button type="button" className="rm-notification" aria-label="Open notifications"><img src={bell} alt="" /></button></Notification>
           <Profile_Overlay onLogout={() => navigate('/Login')}><img src={userIcon} alt="" className="rm-avatar" /><span className="rm-user"><b>Account</b><small>{isSuperAdmin ? 'Super Admin' : 'LGU Admin'}</small></span></Profile_Overlay>
         </div>
@@ -326,7 +326,7 @@ export default function User_Management() {
 
       <main className="um-main">
         <section className="um-heading">
-          <div><h1>User Management</h1><p>Browse account directories and access details.</p></div>
+
           {canCreate && <button type="button" className="um-add" onClick={() => { setRegistrationRequest(null); setShowAdd(true); }}><span>＋</span>Add Staff Account</button>}
         </section>
 
@@ -351,10 +351,10 @@ export default function User_Management() {
             const next = event.key === 'Home' ? 0 : event.key === 'End' ? 2 : (index + (event.key === 'ArrowRight' ? 1 : -1) + 3) % 3
             setActiveTab(accountTabs[next][0]); event.currentTarget.parentElement.children[next].focus()
           }}>{label}</button>)}</div><section className="um-directory" id="um-account-panel" role="tabpanel" aria-labelledby={'um-tab-' + activeTab}>
-          <div className="um-directory-top"><p><ShieldNoticeIcon className="um-directory-shield" />{tabLabel} {(residentTab ? canDeactivateResidents : canManage) ? null : <span>Read-only access</span>}</p><div><RefreshButton label="Refresh accounts" loading={accessResource.loading || usersResource.loading || accessRequestsResource.loading} onClick={refresh} /><button type="button" onClick={exportRows} className="um-export-csv" disabled={!filteredRows.length}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 18v2h14v-2" /></svg>Export CSV</button></div></div>
+          <div className="um-directory-top"><p><ShieldNoticeIcon className="um-directory-shield" />{tabLabel} {(residentTab ? canDeactivateResidents : canManage) ? null : <span>Read-only access</span>}</p><div><button type="button" onClick={exportRows} className="um-export-csv" disabled={!filteredRows.length}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 18v2h14v-2" /></svg>Export CSV</button></div></div>
           {usersResource.error && <div className="data-error" role="alert"><span>{usersResource.error.message || 'Unable to load accounts.'}</span><button type="button" onClick={() => usersResource.refresh()}>Retry</button></div>}
           {residentTab && !residentAccounts.length && !usersResource.loading && !usersResource.error && <p className="um-resident-note" role="status">No registered resident accounts were found.</p>}
-          {activeTab === 'lgu' && <p className="um-tab-note">Includes Super Admin accounts.</p>}
+
           <div className="um-controls">
             <label><SearchIcon /><input aria-label="Search accounts" type="search" value={search} onChange={event => { setSearch(event.target.value); setPage(1) }} placeholder="Search by name, email, barangay, or account ID…" /></label>
             {activeTab === 'lgu' ? <select aria-label="Filter by role" value={roleFilter} onChange={event => { setRoleFilter(event.target.value); setPage(1) }}><option>All Roles</option><option>Super Admin</option><option>LGU Admin</option></select> : <select aria-label="Filter by barangay" value={barangayFilter} onChange={event => { updateTab('barangayFilter', event.target.value); setPage(1) }}><option value="">All Barangays</option>{barangayFilters.map(name => <option key={name}>{name}</option>)}</select>}
@@ -415,7 +415,7 @@ export default function User_Management() {
               </tr>)}
             </tbody></table></div>}
           </section>}
-          <footer className="um-pagination"><span>Showing {filteredRows.length ? (currentPage - 1) * pageSize + 1 : 0}–{Math.min(currentPage * pageSize, filteredRows.length)} of {filteredRows.length} accounts</span><div><button type="button" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Previous</button><span>Page {currentPage} of {totalPages}</span><button type="button" disabled={currentPage >= totalPages} onClick={() => setPage(currentPage + 1)}>Next</button></div></footer>
+          <Pagination total={filteredRows.length} page={currentPage} pageSize={pageSize} onPageChange={setPage} noun="accounts" />
         </section></>}
       </main>
 

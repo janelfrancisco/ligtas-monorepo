@@ -1,3 +1,4 @@
+import PhoneInput from '../Components/PhoneInput';
 import React, { useEffect, useState } from 'react';
 import '../Components/Add_User.css';
 import { isBackdropClick } from '../Functions/Add_User.js';
@@ -64,7 +65,7 @@ const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OF
         <header className="add-user-heading">
           <div>
             <h2 id="add-user-title">{title}</h2>
-            <p>Fill in the details to create a new account.</p>
+
           </div>
           <button type="button" className="add-user-close" onClick={onClose} aria-label="Close add user form">×</button>
         </header>
@@ -82,13 +83,13 @@ const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OF
 
           <div className="add-user-group">
             <label htmlFor="add-user-phone">PHONE NUMBER</label>
-            <div className="add-user-field"><input id="add-user-phone" name="phone" type="tel" placeholder="Add a phone number" autoComplete="tel" defaultValue={initialValues.phone || ''} /></div>
+            <div className="add-user-field"><PhoneInput id="add-user-phone" name="phone" type="tel" placeholder="09XXXXXXXXX" autoComplete="tel" defaultValue={initialValues.phone || ''}  /></div>
           </div>
 
           <div className="add-user-group">
             <label htmlFor="add-user-password">INITIAL PASSWORD</label>
             <div className="add-user-field"><input id="add-user-password" name="password" type="password" placeholder="At least 12 characters" autoComplete="new-password" minLength={12} required /></div>
-            <small className="add-user-help">Share securely. Ask the account holder to change it after signing in.</small>
+            <small className="add-user-help">Share this temporary password securely.</small>
           </div>
 
           <div className="add-user-row">

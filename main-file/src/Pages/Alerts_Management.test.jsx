@@ -1,5 +1,6 @@
+import { getSessionUser } from '../api/client.js';
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import AlertsManagement from './Alerts_Management';
 import { useDatabaseResource } from '../data/useDatabaseResource';
 jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn(), useSearchParams: () => [new URLSearchParams()], NavLink: ({ children }) => <span>{children}</span> }));
@@ -8,9 +9,10 @@ jest.mock('./Profile_Overlay', () => () => null);
 jest.mock('./Notification', () => ({ children }) => children);
 jest.mock('../api/useEmergencyMode', () => ({ useEmergencyMode: () => ({ isEmergencyActive: false, toggleEmergency: jest.fn() }) }));
 jest.mock('../data/useDatabaseResource', () => ({ useDatabaseResource: jest.fn() }));
+jest.mock('../api/client.js', () => ({ getSessionUser: jest.fn(() => ({ role: 'LGU_ADMIN' })) }));
 const save = jest.fn();
 const resource = data => ({ data, loading: false, error: null, request: save, refresh: jest.fn() });
-beforeEach(() => { save.mockReset(); useDatabaseResource.mockClear(); });
+beforeEach(() => { getSessionUser.mockReturnValue({role: 'LGU_ADMIN'}); save.mockReset(); useDatabaseResource.mockClear(); });
 
 test('resident alert publication stays with the LGU and uses the live feed data', () => {
   useDatabaseResource.mockImplementation(path => resource(path === 'alerts/automation'
@@ -45,4 +47,119 @@ test('history pagination changes pages and page size without removing records',(
 });
 test('an open history dialog follows record updates and handles a removed record',()=>{
  let records=[{id:'a',title:'Advisory',message:'Original message',status:'active'}];useDatabaseResource.mockImplementation(path=>resource(path==='alerts'?records:{}));const{rerender}=render(<AlertsManagement/>);fireEvent.click(screen.getByRole('button',{name:'View alert: Advisory'}));records=[{...records[0],message:'Updated official instructions'}];rerender(<AlertsManagement/>);expect(screen.getByRole('dialog')).toHaveTextContent('Updated official instructions');records=[];rerender(<AlertsManagement/>);expect(screen.getByRole('dialog')).toHaveTextContent('This alert is no longer available.');
+});
+
+const draft = { id: 'draft-1', title: 'Draft advisory', category: 'Flood Warning', priority: 'High', message: 'Stay prepared.', status: 'draft', locationScope: { type: 'barangay', barangayIds: ['barangay_dalig'] } };
+test('save a draft, reload history, and edit its saved fields and targets', async () => {
+ useDatabaseResource.mockImplementation(() => resource([]));
+ const { unmount } = render(<AlertsManagement />);
+ fireEvent.change(screen.getByLabelText(/Alert Type/), { target: { value: 'Flood Warning' } });
+ fireEvent.change(screen.getByLabelText(/Alert Title/), { target: { value: draft.title } });
+ fireEvent.change(screen.getByLabelText(/Alert Message/), { target: { value: draft.message } });
+ fireEvent.click(screen.getByLabelText('Barangay Dalig'));
+ fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }));
+ await waitFor(() => expect(save).toHaveBeenCalledWith('', expect.objectContaining({method:'POST',body:expect.objectContaining({publish:false,barangayIds:['barangay_dalig']})})));
+ unmount();
+ useDatabaseResource.mockImplementation(() => resource([draft]));
+ render(<AlertsManagement />);
+ expect(within(screen.getByRole('button', {name:'View alert: Draft advisory'})).getByText('Draft', {exact:true})).toBeInTheDocument();
+ const alertForm = screen.getByLabelText(/Alert Title/).closest('form');
+ alertForm.scrollIntoView = jest.fn();
+ fireEvent.click(screen.getByRole('button', {name:'Edit',exact:true}));
+ expect(screen.getByLabelText(/Alert Title/)).toHaveValue(draft.title);
+ expect(screen.getByLabelText(/Alert Type/)).toHaveValue(draft.category);
+ expect(screen.getByLabelText(/Severity Level/)).toHaveValue('Warning');
+ expect(screen.getByLabelText(/Alert Message/)).toHaveValue(draft.message);
+ expect(screen.getByRole('heading', {name:/Edit Draft Alert/})).toBeInTheDocument();
+ expect(screen.getByLabelText(/Alert Title/)).toHaveFocus();
+ expect(alertForm.scrollIntoView).toHaveBeenCalledWith({behavior:'smooth',block:'start'});
+ expect(screen.getByLabelText('Barangay Dalig')).toBeChecked();
+ fireEvent.change(screen.getByLabelText(/Alert Message/), {target:{value:'Updated instructions'}});
+ fireEvent.click(screen.getByRole('button',{name:'Save as Draft'}));
+ await waitFor(()=>expect(save).toHaveBeenCalledWith('/draft-1',expect.objectContaining({method:'PATCH',body:expect.objectContaining({message:'Updated instructions',publish:false})})));
+});
+test.each([['Publish','/publish','PATCH'],['Delete','','DELETE']])('draft history supports %s',async(action,suffix,method)=>{
+ useDatabaseResource.mockImplementation(()=>resource([draft]));render(<AlertsManagement/>);
+ fireEvent.click(screen.getByRole('button',{name:action,exact:true}));
+ expect(save).not.toHaveBeenCalled();
+ fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:action+' draft',exact:true}));
+ await waitFor(()=>expect(save).toHaveBeenCalledWith('/draft-1'+suffix,{method}));
+});
+test('publishing edited draft saves changes before publication',async()=>{
+ useDatabaseResource.mockImplementation(()=>resource([draft]));render(<AlertsManagement/>);
+ fireEvent.click(screen.getByRole('button',{name:'Edit',exact:true}));
+ fireEvent.click(screen.getByRole('button',{name:'Publish Alert'}));
+ fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Publish alert',exact:true}));
+ await waitFor(()=>expect(save).toHaveBeenCalledTimes(2));
+ expect(save.mock.calls[0][0]).toBe('/draft-1');expect(save.mock.calls[1]).toEqual(['/draft-1/publish',{method:'PATCH'}]);
+});
+
+test('unauthorized officials cannot use draft controls',()=>{
+ getSessionUser.mockReturnValue({role:'BARANGAY_OFFICIAL'});
+ useDatabaseResource.mockImplementation(()=>resource([draft]));render(<AlertsManagement/>);
+ expect(screen.getByRole('button',{name:'Save as Draft'})).toBeDisabled();
+ expect(screen.getByRole('button',{name:'Publish Alert'})).toBeDisabled();
+ expect(screen.queryByRole('button',{name:'Edit',exact:true})).not.toBeInTheDocument();
+});
+
+const filterRecords = [
+ {id:'d1',title:'Flood preparation',message:'Draft instructions',status:'draft',priority:'High',locationScope:{type:'barangay',barangayIds:['barangay_dalig','barangay_wawa']}},
+ {id:'p1',title:'Flood response',message:'Published instructions',status:'published',priority:'Critical',affectedAreas:['Dalig']},
+ {id:'a1',title:'Weather update',message:'Flood in message only',status:'active',priority:'Normal',coverageArea:'municipality'},
+ {id:'d2',title:'Road preparation',message:'Road instructions',status:'draft',priority:'High',barangayId:'barangay_santol'},
+ {id:'m1',title:'Flood monitoring',message:'Monitoring instructions',status:'monitoring',priority:'High',affectedAreas:['Barangay Borol 1st']},
+];
+const historyEntries = () => screen.queryAllByRole('button',{name:/^View alert:/}).map(button=>button.getAttribute('aria-label').replace('View alert: ',''));
+const changeHistoryFilter = (label,value) => fireEvent.change(within(screen.getByRole('group',{name:'Alert history filters'})).getByLabelText(label),{target:{value}});
+test('history filters combine status, severity, barangay and title; reset restores all records',()=>{
+ useDatabaseResource.mockImplementation(()=>resource(filterRecords));render(<AlertsManagement/>);
+ changeHistoryFilter('Status','draft');expect(historyEntries()).toEqual(['Flood preparation','Road preparation']);
+ changeHistoryFilter('Severity','Warning');changeHistoryFilter('Barangay','Barangay Dalig');
+ changeHistoryFilter('Search by title','  FLOOD  ');expect(historyEntries()).toEqual(['Flood preparation']);
+ expect(screen.getByRole('button',{name:'Edit',exact:true})).toBeInTheDocument();
+ changeHistoryFilter('Status','published');expect(historyEntries()).toEqual([]);expect(screen.getByText('No alerts match your filters.')).toBeInTheDocument();
+ changeHistoryFilter('Severity','Critical');expect(historyEntries()).toEqual(['Flood response']);
+ fireEvent.click(screen.getByRole('button',{name:'Reset Filters'}));
+ expect(historyEntries()).toEqual(['Flood response','Flood preparation','Road preparation','Flood monitoring','Weather update']);
+ const filters=within(screen.getByRole('group',{name:'Alert history filters'}));
+ expect(filters.getByLabelText('Search by title')).toHaveValue('');
+ for(const label of ['Status','Severity','Barangay']) expect(filters.getByLabelText(label)).toHaveValue('');
+ expect(save).not.toHaveBeenCalled();
+});
+test('published filter includes legacy active and monitoring alerts and all severity levels work',()=>{
+ useDatabaseResource.mockImplementation(()=>resource(filterRecords));render(<AlertsManagement/>);
+ changeHistoryFilter('Status','published');expect(historyEntries()).toEqual(['Flood response','Flood monitoring','Weather update']);
+ changeHistoryFilter('Severity','Information');expect(historyEntries()).toEqual(['Weather update']);
+ changeHistoryFilter('Severity','Warning');expect(historyEntries()).toEqual(['Flood monitoring']);
+ changeHistoryFilter('Severity','Critical');expect(historyEntries()).toEqual(['Flood response']);
+});
+test('barangay filter matches multiple targets, legacy area names and municipality alerts',()=>{
+ useDatabaseResource.mockImplementation(()=>resource([...filterRecords,{id:'all',title:'All-area advisory',status:'published',affectedAreas:['All barangays in Balagtas']}]));render(<AlertsManagement/>);
+ changeHistoryFilter('Barangay','Barangay Wawa');expect(historyEntries()).toEqual(['Flood preparation','Weather update','All-area advisory']);
+ changeHistoryFilter('Barangay','Barangay Borol 1st');expect(historyEntries()).toEqual(['Flood monitoring','Weather update','All-area advisory']);
+ changeHistoryFilter('Barangay','Barangay Santol');expect(historyEntries()).toEqual(['Road preparation','Weather update','All-area advisory']);
+ changeHistoryFilter('Barangay','');expect(historyEntries()).toHaveLength(6);
+});
+test('title search excludes matching messages and metadata and keeps details available',()=>{
+ useDatabaseResource.mockImplementation(()=>resource(filterRecords));render(<AlertsManagement/>);
+ changeHistoryFilter('Search by title','flood');expect(historyEntries()).toEqual(['Flood response','Flood preparation','Flood monitoring']);
+ fireEvent.click(screen.getByRole('button',{name:'View alert: Flood response'}));expect(screen.getByRole('dialog')).toHaveTextContent('Published instructions');
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Close',exact:true}));
+ changeHistoryFilter('Search by title','published instructions');expect(historyEntries()).toEqual([]);
+});
+test('filter changes reset pagination and live updates reapply the selected filters',()=>{
+ let records=Array.from({length:24},(_,i)=>({id:'p'+i,title:'Saved alert '+i,status:i%2?'published':'draft',priority:'Normal',coverageArea:'municipality'}));
+ useDatabaseResource.mockImplementation(()=>resource(records));const {rerender}=render(<AlertsManagement/>);
+ fireEvent.click(screen.getByRole('button',{name:'Next',exact:true}));expect(screen.getByText('Page 2 of 3')).toBeInTheDocument();
+ changeHistoryFilter('Status','draft');expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();expect(historyEntries()).toHaveLength(10);
+ records=records.map(record=>({...record,status:'published'}));rerender(<AlertsManagement/>);expect(historyEntries()).toEqual([]);
+ fireEvent.click(screen.getByRole('button',{name:'Reset Filters'}));expect(screen.getByText('Page 1 of 3')).toBeInTheDocument();
+});
+
+test('deleting a draft requires confirmation and cancel preserves it without a write',()=>{
+ useDatabaseResource.mockImplementation(()=>resource([draft]));render(<AlertsManagement/>);
+ fireEvent.click(screen.getByRole('button',{name:'Delete',exact:true}));expect(save).not.toHaveBeenCalled();
+ fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Cancel'}));expect(save).not.toHaveBeenCalled();
+ expect(screen.getByRole('button',{name:'View alert: Draft advisory'})).toBeInTheDocument();
+ expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
 });

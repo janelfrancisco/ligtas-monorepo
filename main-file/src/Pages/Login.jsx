@@ -1,16 +1,13 @@
+import brandLogo from '../Components/Assets/ligtas-logo.png';
 import React from 'react'
 import { useNavigate } from 'react-router-dom'
 //Login.css connection.
 import '../Components/Login.css'
 
 //Importing the Icons from the components assets folder.
-import id_badge from '../Components/Assets/id_badge.png'
-import lock from '../Components/Assets/lock.png'
-import globe from '../Components/Assets/globe.png'
 import interrogation from '../Components/Assets/interrogation.png'
 import eye_visible from '../Components/Assets/eye_visible.png'
 import eye_private from '../Components/Assets/eye_private.png'
-import arrow_right from '../Components/Assets/arrow_right.png'
 import login from '../Components/Assets/login.jpg'
 import Request_Access from './Request_Access.jsx'
 import { getPasswordInputType, toggleBoolean } from '../Functions/Login.js'
@@ -20,12 +17,44 @@ const Login = () => {
     //Password visibility state.
     const [passwordVisible, setPasswordVisible] = React.useState(false);
     const [requestAccessOpen, setRequestAccessOpen] = React.useState(false);
+    const [helpOpen, setHelpOpen] = React.useState(false);
+    const helpButtonRef = React.useRef(null);
+    const helpCloseRef = React.useRef(null);
+    React.useEffect(() => {
+        if (!helpOpen) return;
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        helpCloseRef.current?.focus();
+        const handleKeyDown = (event) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                setHelpOpen(false);
+            }
+            // Close is the modal's only interactive control.
+            if (event.key === 'Tab') {
+                event.preventDefault();
+                helpCloseRef.current?.focus();
+            }
+        };
+        document.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.body.style.overflow = previousOverflow;
+            document.removeEventListener('keydown', handleKeyDown);
+            helpButtonRef.current?.focus();
+        };
+    }, [helpOpen]);
     const [formError, setFormError] = React.useState('');
     const [identifier, setIdentifier] = React.useState('');
     const [forgotPasswordOpen, setForgotPasswordOpen] = React.useState(false);
     const [resetSubmitting, setResetSubmitting] = React.useState(false);
     const [resetMessage, setResetMessage] = React.useState('');
     const [resetError, setResetError] = React.useState('');
+    const identifierInputRef = React.useRef(null);
+    const resetEmailRef = React.useRef(null);
+    React.useEffect(() => {
+        const input = forgotPasswordOpen ? resetEmailRef.current : identifierInputRef.current;
+        input?.focus();
+    }, [forgotPasswordOpen]);
     const navigate = useNavigate();
     const [submitting, setSubmitting] = React.useState(false);
     React.useEffect(() => { if (typeof getAccessToken === 'function' && getAccessToken()) void optionalDatabaseRequest('auth/logout',{method:'POST',timeoutMs:8000}).catch(()=>{});setAccessToken(null); }, []);
@@ -61,12 +90,11 @@ const Login = () => {
     };
   return (
     //Login page structure.
-    <div className="Login-page">
+    <div className={`Login-page${forgotPasswordOpen ? ' is-resetting-password' : ''}`}>
         <header className="navbar">
-            <h1 className="logo">LIGTAS</h1>
+            <h1 className="logo"><img src={brandLogo} alt="LigTAS" /></h1>
             <div className="nav-icons">
-                <img src={globe} alt="Globe Icon" className="icon" />
-                <img src={interrogation} alt="Interrogation Icon" className="icon"/>
+                <button ref={helpButtonRef} type="button" className="login-help-trigger" aria-label="Login help" aria-haspopup="dialog" onClick={() => setHelpOpen(true)}><img src={interrogation} alt="" /></button>
             </div>
         </header>
         <main className="login-container">
@@ -80,18 +108,17 @@ const Login = () => {
                     </div>
                 </div>
                 <div className="login-right">
-                    <h2>LigTAS LGU Control</h2>
-                    <p className="subtext">BALAGTAS, BULACAN</p>
-                    <form onSubmit={signIn}>
+                    <h2>{forgotPasswordOpen ? 'Reset your password' : 'LigTAS LGU Dashboard'}</h2>
+                    <p className={forgotPasswordOpen ? 'reset-intro' : 'subtext'}>{forgotPasswordOpen ? 'Enter your account email to receive a reset link.' : 'BALAGTAS, BULACAN'}</p>
+                    {!forgotPasswordOpen && <form className="login-signin-form" onSubmit={signIn}>
                        <label htmlFor="identifier">EMAIL ADDRESS</label>
                        <div className="input-group">
-                            <img src={id_badge} alt="ID Badge Icon" className="input-icon" />
-                            <input type="email" id="identifier" value={identifier} onChange={(event) => setIdentifier(event.target.value)}
+                            <input ref={identifierInputRef} type="email" id="identifier" value={identifier} onChange={(event) => setIdentifier(event.target.value)}
                             name="identifier" autoComplete="username" 
                             placeholder="Enter your email" required />
                        </div>
                           <label htmlFor="password">PASSWORD</label>
-                          <div className="input-group"><img src={lock} alt="Lock" className="input-icon" />
+                          <div className="input-group">
                           <input type={getPasswordInputType(passwordVisible)} id="password" 
                           name="password" autoComplete="current-password" 
                           placeholder="Enter your password" required />
@@ -102,27 +129,44 @@ const Login = () => {
                         </div>
                         <button type="button" className="forgot" onClick={() => { setForgotPasswordOpen((open) => !open); setResetMessage(''); setResetError(''); }}>Forgot Password?</button>
                         <button type="submit" className="login-button" disabled={submitting} aria-busy={submitting}>
-                            {submitting ? 'SIGNING IN…' : 'LOGIN'} <img src={arrow_right} alt="Arrow Right Icon" className="arrow-icon" />
+                            {submitting ? 'Signing in...' : 'Login'}
                         </button>
-                        {formError && <p role="alert">{formError}</p>}
-                    </form>
+                        {formError && <p className="login-form-error" role="alert">{formError}</p>}
+                    </form>}
                     {forgotPasswordOpen && <section className="forgot-password-panel" aria-label="Reset your password">
-                        <p>Enter your account email to request a reset link.</p>
                         <form onSubmit={sendPasswordReset}>
                             <label htmlFor="reset-email">EMAIL ADDRESS</label>
-                            <input type="email" id="reset-email" value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder="name@example.com" autoComplete="email" required />
-                            <button type="submit" disabled={resetSubmitting}>{resetSubmitting ? 'SENDING…' : 'SEND RESET LINK'}</button>
+                            <input ref={resetEmailRef} type="email" id="reset-email" value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder="name@example.com" autoComplete="email" required />
+                            <button type="submit" disabled={resetSubmitting} aria-busy={resetSubmitting}>{resetSubmitting ? 'Sending...' : 'Send reset link'}</button>
                             <button type="button" className="forgot-back" onClick={() => setForgotPasswordOpen(false)}>Back to login</button>
                         </form>
                         {resetError && <p className="forgot-error" role="alert">{resetError}</p>}
                         {resetMessage && <p className="forgot-success" role="status">{resetMessage}</p>}
                     </section>}
-                    <p className="request-access">
+                    {!forgotPasswordOpen && <p className="request-access">
                         New Official? <button type="button" className="request-access-trigger" onClick={() => setRequestAccessOpen(true)}>Request Access</button>
-                    </p>
+                    </p>}
                 </div>
             </div>
         </main>
+        {helpOpen && <div className="login-help-backdrop">
+            <section className="login-help-dialog" role="dialog" aria-modal="true" aria-labelledby="login-help-title">
+                <h2 id="login-help-title">Login help</h2>
+                <section>
+                    <h3>Signing in</h3>
+                    <p>Enter your registered email address and password, then select Login. New officials can select Request Access to apply for an account.</p>
+                </section>
+                <section>
+                    <h3>Password recovery</h3>
+                    <p>Select Forgot Password?, enter your account email, and choose Send reset link. Check your inbox and spam folder, then follow the link to reset your password.</p>
+                </section>
+                <section>
+                    <h3>Account assistance</h3>
+                    <p>Contact your LGU system administrator for account approval, sign-in issues, or help accessing your registered email. Provide your name, barangay or office, and registered email so they can identify your account.</p>
+                </section>
+                <footer><button ref={helpCloseRef} type="button" onClick={() => setHelpOpen(false)}>Close</button></footer>
+            </section>
+        </div>}
         {requestAccessOpen && <Request_Access onClose={() => setRequestAccessOpen(false)} onSubmit={requestAccess} />}
     </div>
   );

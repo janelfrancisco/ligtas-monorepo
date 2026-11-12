@@ -14,13 +14,13 @@ export default function EmergencyModeToggle({ className, mode, heading = 'b' }) 
   const status = loading ? 'Checking status…'
     : saving ? 'Saving…'
       : retry ? 'Status unavailable · Retry'
-        : 'Mobile App Mode';
+        : '';
   const Heading = heading === 'strong' ? 'strong' : 'b';
 
   if (confirmed && !retry && !canChangeMode) {
     return <div className={`${className}${isEmergencyActive ? ' is-active' : ''}`} role="status">
       <img src={warning} alt="" />
-      <span><Heading>{label}</Heading><small>{status}</small></span>
+      <span><Heading>{label}</Heading>{status && <small>{status}</small>}</span>
     </div>;
   }
 
@@ -41,6 +41,6 @@ export default function EmergencyModeToggle({ className, mode, heading = 'b' }) 
     onClick={handleClick}
   >
     <img src={warning} alt="" />
-    <span><Heading>{label}</Heading><small>{status}</small></span>
+    <span><Heading>{label}</Heading>{status && <small>{status}</small>}</span>
   </button>;
 }

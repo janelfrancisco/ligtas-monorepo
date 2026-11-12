@@ -1,3 +1,4 @@
+import PhoneInput from '../Components/PhoneInput';
 import React, { useEffect } from 'react';
 import '../Components/Request_Access.css';
 import { isBackdropClick } from '../Functions/Request_Access.js';
@@ -147,7 +148,7 @@ const Request_Access = ({ onClose, onSubmit }) => {
           <label htmlFor="request-phone">PHONE NUMBER</label>
           <div className="request-access-input-wrap">
             <FieldIcon type="phone" />
-            <input id="request-phone" name="phone" type="tel" placeholder="e.g. +63 917 123 4567" autoComplete="tel" maxLength={40} required disabled={optionsLoading || Boolean(optionsError) || submitting} />
+            <PhoneInput id="request-phone" name="phone" type="tel" placeholder="09XXXXXXXXX" autoComplete="tel" required disabled={optionsLoading || Boolean(optionsError) || submitting}  />
           </div>
 
           <label htmlFor="request-role">ROLE REQUESTED</label>

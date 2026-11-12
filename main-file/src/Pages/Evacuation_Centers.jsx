@@ -12,7 +12,7 @@ import '../Components/Evacuation_Centers.css'
 import '../Components/Evacuation_Center_Edit.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
-import shield from '../Components/Assets/shield.png'
+import shield from '../Components/Assets/ligtas-logo-on-dark.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
 import document from '../Components/Assets/document.png'
@@ -23,7 +23,6 @@ import users from '../Components/Assets/users.png'
 import clipboard from '../Components/Assets/clipboard.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
-import search from '../Components/Assets/search.png'
 import user from '../Components/Assets/user.png'
 import marker from '../Components/Assets/marker.png'
 import Register_Centers from './Register_Centers.jsx'
@@ -160,19 +159,19 @@ const Evacuation_Centers = () => {
   <div className="evacuation-page">
     <aside className="sidebar">
       <div>
-        <NavLink className="brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><span><img src={shield} alt="" /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
+        <NavLink className="brand" to="/Dashboard" aria-label="LigTAS Admin Panel home"><img className="app-brand-logo" src={shield} alt="LigTAS" /></NavLink>
         <nav className="nav-menu" aria-label="Main navigation"><ul>{menu.map(([icon, label, path]) => <li key={label}><NavLink to={path}><img src={icon} alt="" /><span>{label}</span></NavLink></li>)}</ul></nav>
       </div>
-      <div className="sidebar-footer"><NavLink to="/Settings"><img src={settings} alt="" />Settings</NavLink><button type="button" onClick={() => navigate('/Login')}><img src={exit} alt="" />Logout</button></div>
+      <div className="sidebar-footer"><NavLink to="/Settings" aria-label="Settings"><img src={settings} alt="" />Settings</NavLink><button type="button" aria-label="Logout" onClick={() => navigate('/Login')}><img src={exit} alt="" />Logout</button></div>
     </aside>
-    <header className="header">
-      <label className="search-bar"><img src={search} alt="" /><input type="search" placeholder="Search shelters..." value={query} onChange={e => setQuery(e.target.value)} /></label>
-      <div className="header-right"><EmergencyModeToggle className="emergency emergency-toggle" mode={emergencyMode} /><Notification><button className="notification" type="button" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img className="avatar" src={user} alt="Admin User" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
+    <header className="header"><h1 className="module-header-title">Evacuation Center Management</h1>
+
+      <div className="header-right"><RefreshButton label="Refresh centers" loading={loading} onClick={refreshCenters} /><EmergencyModeToggle className="emergency emergency-toggle" mode={emergencyMode} /><Notification><button className="notification" type="button" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img className="avatar" src={user} alt="Admin User" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
     </header>
     <main className="ec-main">
-      <section className="ec-title"><div><h1>Evacuation Center Management</h1><p>View evacuation centers, capacity, and occupancy.</p></div><button className="ec-register-button" type="button" onClick={() => setIsRegisterOpen(true)}><span>+</span> Register New Center</button></section>
+      <section className="ec-title"><button className="ec-register-button" type="button" onClick={() => setIsRegisterOpen(true)}><span>+</span> Register New Center</button></section>
       <section className="ec-summary">{summary.map(([label, value, tone]) => <article className={tone} key={label}><span><img src={apartment} alt="" /></span><p>{label}</p><strong>{summaryValue(value)}</strong></article>)}</section>
-      {error && <p role="alert" className="data-error">{error.message}</p>}{cardActionError && <p role="alert" className="data-error">{cardActionError}</p>}<div className="data-toolbar"><input aria-label="Search shelters" placeholder="Search name or location" value={query} onChange={e => setQuery(e.target.value)} /><select aria-label="Filter evacuation centers by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}><option value="ALL">All statuses</option><option value="AVAILABLE">Available</option><option value="NEARLY FULL">Nearly full</option><option value="FULL">Full</option><option value="CLOSED">Closed</option><option value="CAPACITY UNKNOWN">Capacity unknown</option></select><RefreshButton label="Refresh centers" loading={loading} onClick={refreshCenters} /></div>
+      {error && <p role="alert" className="data-error">{error.message}</p>}{cardActionError && <p role="alert" className="data-error">{cardActionError}</p>}<div className="data-toolbar"><input aria-label="Search shelters" placeholder="Search name or location" value={query} onChange={e => setQuery(e.target.value)} /><select aria-label="Filter evacuation centers by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}><option value="ALL">All statuses</option><option value="AVAILABLE">Available</option><option value="NEARLY FULL">Nearly full</option><option value="FULL">Full</option><option value="CLOSED">Closed</option><option value="CAPACITY UNKNOWN">Capacity unknown</option></select></div>
       <section className="ec-layout">
         <section className="ec-directory">
           <header>Evacuation Centers</header>

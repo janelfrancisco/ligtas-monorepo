@@ -4,9 +4,8 @@ import '../Components/Dashboard.css'
 import '../Components/Support.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
-import GlobalSearch from '../Components/GlobalSearch.jsx'
 
-import shield from '../Components/Assets/shield.png'
+import shield from '../Components/Assets/ligtas-logo-on-dark.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
 import document from '../Components/Assets/document.png'
@@ -60,18 +59,18 @@ const Support = () => {
     <div className='support-shell'>
       <aside className='sidebar'>
         <div>
-          <NavLink className='brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><span><img src={shield} alt='' /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
-          <nav className='nav-menu' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
+          <NavLink className='brand' to='/Dashboard' aria-label='LigTAS Admin Panel home'><img className="app-brand-logo" src={shield} alt="LigTAS" /></NavLink>
+          <nav className='nav-menu' aria-label='Main navigation'><ul>{navItems.map(([icon, label, href]) => <li key={label}><NavLink to={href} aria-label={label}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
         </div>
         <div className='sidebar-footer'>
           <NavLink to='/Support'><img src={help} alt='' />Support</NavLink>
-          <NavLink to='/Settings'><img src={settings} alt='' />Settings</NavLink>
-          <button type='button' onClick={() => navigate('/Login')}><img src={exit} alt='' />Logout</button>
+          <NavLink to="/Settings" aria-label="Settings"><img src={settings} alt='' />Settings</NavLink>
+          <button type="button" aria-label="Logout" onClick={() => navigate('/Login')}><img src={exit} alt='' />Logout</button>
         </div>
       </aside>
 
-      <header className='header'>
-        <GlobalSearch className='search-bar' />
+      <header className='header'><h1 className="module-header-title">Support Center</h1>
+
         <div className='header-right'>
           <EmergencyModeToggle className="emergency emergency-toggle" mode={emergencyMode} />
           <Notification><button type='button' className='notification' aria-label='2 unread notifications'><img src={bell} alt='' /><i>2</i></button></Notification>
@@ -80,7 +79,7 @@ const Support = () => {
       </header>
 
       <main className='support-main'>
-        <section className='support-page-heading'><h1>Support Center</h1><p>Find help, emergency contacts, and quick links.</p></section>
+
 
         {loading && <p role='status'>Loading emergency contacts…</p>}
         {error && <p role='alert'>Unable to load emergency contacts. <button type='button' onClick={refresh}>Retry</button></p>}

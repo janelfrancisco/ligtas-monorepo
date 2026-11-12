@@ -1,3 +1,4 @@
+import { phoneDigits } from '../Components/PhoneInput';
 import CenterLocationPicker from '../Components/CenterLocationPicker';
 import CenterAddressSearch from '../Components/CenterAddressSearch';
 import { barangayOptions } from '../data/barangays';
@@ -59,7 +60,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
   }, [onClose]);
 
   const updateValue = (field, value) => {
-    setValues((current) => ({ ...current, [field]: value }));
+    setValues((current) => ({ ...current, [field]: field === 'contactNumber' ? phoneDigits(value) : value }));
     setErrors((current) => {
       if (!current[field]) return current;
       const next = { ...current };
@@ -134,6 +135,9 @@ const Register_Centers = ({ onClose, onSubmit }) => {
           id={`register-center-${field}`}
           name={field}
           type={type}
+          inputMode={type === 'tel' ? 'numeric' : undefined}
+          maxLength={type === 'tel' ? 11 : undefined}
+          pattern={type === 'tel' ? '[0-9]{11}' : undefined}
           min={min}
           value={values[field]}
           placeholder={placeholder}
@@ -190,7 +194,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
 
           <div className="register-centers-row">
             {renderField({ field: 'contactPerson', label: 'CONTACT PERSON', icon: 'user', placeholder: 'Full name' })}
-            {renderField({ field: 'contactNumber', label: 'CONTACT NUMBER', icon: 'phone', type: 'tel', placeholder: '0917-XXX-XXXX' })}
+            {renderField({ field: 'contactNumber', label: 'CONTACT NUMBER', icon: 'phone', type: 'tel', placeholder: '09XXXXXXXXX' })}
           </div>
 
           <button className="register-centers-submit" type="submit" disabled={saving}>{saving ? 'Registering...' : 'Register Center'}</button>

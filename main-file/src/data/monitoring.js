@@ -75,6 +75,7 @@ export function monitoringRecords(data = {}) {
         item.contactPerson ? `Contact: ${item.contactPerson}` : null, item.contactNumber].filter(Boolean).join(' · ')
         : issue ? [issue.description, item.cause || item.reason].filter(Boolean).join(' · ') : String(item.description || item.details || item.address || '');
       return { id: `${kind}:${item.id}`, kind, title: String(item.name || item.centerName || item.roadName || item.location || item.address || (kind === 'center' ? 'Evacuation center' : 'Report')),
+        priority: item.priority || item.severityLevel, createdAt: item.submittedAt || item.createdAt,
         status: issue?.status || status, review, description, position, savedPosition, locationSource, path, activeIssue: Boolean(issue),
         updatedAt: item.updatedAt || item.reviewedAt || item.createdAt || null };
     })

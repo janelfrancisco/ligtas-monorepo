@@ -1,14 +1,17 @@
+import Pagination from "../Components/Pagination";
 import RefreshButton from '../Components/RefreshButton';
 import { formatPhilippineTimestamp, formatTimestampFields } from '../data/monitoring.js'
-import { sortRows, downloadCsv } from '../data/table.js'
+import { sortRows } from '../data/table.js'
 import '../Components/FunctionalData.css'
-import React, { useState } from 'react'
+import { apiRequest } from '../api/client';
+import { auditActionLabel, auditModule, auditRoleLabel, manilaDateRange } from '../data/auditPresentation';
+import React, { useRef, useState } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import '../Components/Dashboard.css'
 import '../Components/Audit_Logs.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
-import shield from '../Components/Assets/shield.png'
+import shield from '../Components/Assets/ligtas-logo-on-dark.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
 import documentIcon from '../Components/Assets/document.png'
@@ -17,10 +20,8 @@ import bell from '../Components/Assets/bell.png'
 import apartment from '../Components/Assets/apartment.png'
 import users from '../Components/Assets/users.png'
 import clipboard from '../Components/Assets/clipboard.png'
-import help from '../Components/Assets/interrogation.png'
 import settings from '../Components/Assets/settings.png'
 import exit from '../Components/Assets/exit.png'
-import search from '../Components/Assets/search.png'
 import user from '../Components/Assets/user.png'
 import { filterAuditLogs, paginateItems } from '../Functions/Audit_logs.js'
 import { useDatabaseResource } from '../data/useDatabaseResource.js'
@@ -74,90 +75,89 @@ export default function Audit_Logs() {
   const [category, setCategory] = useState('All Categories')
   const [role, setRole] = useState('All Roles')
   const [page, setPage] = useState(1)
-  const categoryFromTargetType = { report: 'Report', alert: 'Alert', user: 'User', accessRequest: 'User', evacuationCenter: 'Evacuation' }
-const formatActionLabel = (action) => String(action || '').split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
-const roleFromBackendLog = { SUPER_ADMIN: 'Super Admin', LGU_ADMIN: 'Admin', BARANGAY_OFFICIAL: 'Barangay Official', RESIDENT: 'Resident' }
-const transformLog = (item) => {
-  if (Array.isArray(item)) return item
-  return [
-    formatPhilippineTimestamp(item.timestamp),
-    item.actorName || 'Unknown',
-    roleFromBackendLog[item.actorRole] || 'Unknown',
-    categoryFromTargetType[item.targetType] || 'System',
-    formatActionLabel(item.action),
-    item.details ? JSON.stringify(formatTimestampFields(item.details)) : '',
-    'N/A',
-    { actorId: item.actorId || '', actorEmail: item.actorEmail || item.email || '' },
-  ]
-}
-const { data: logsBackendData, loading, error, refresh } = useDatabaseResource('audit-logs', placeholderLogs)
-const logs = (Array.isArray(logsBackendData) ? logsBackendData : placeholderLogs).map(transformLog)
+  const [from,setFrom]=useState(''),[to,setTo]=useState(''),[action,setAction]=useState(''),[person,setPerson]=useState('');
+  const [older,setOlder]=useState({scope:'',items:[],cursor:null}),[moreLoading,setMoreLoading]=useState(false),[moreError,setMoreError]=useState('');
+  const dates=manilaDateRange(from,to);
+  const roleCodes={'Super Admin':'SUPER_ADMIN','LGU Admin':'LGU_ADMIN','Barangay Official':'BARANGAY_OFFICIAL','Resident':'RESIDENT'};
+  const params=new URLSearchParams(Object.entries({q:query,module:category==='All Categories'?'':category,role:roleCodes[role] || '',action,user:person,from:dates.from || '',to:dates.to || '',limit:'200'}).filter(([,value])=>value));
+  const resourcePath='audit-logs/search?'+params.toString();
+  const currentScope=useRef(resourcePath);currentScope.current=resourcePath;
+  const {data:logsBackendData,loading,error,refresh}=useDatabaseResource(resourcePath,placeholderLogs);
+  const initialItems=Array.isArray(logsBackendData)?logsBackendData:logsBackendData?.items || [];
+  const matchingOlder=older.scope===resourcePath?older:null;
+  const records=[...new Map([...initialItems,...(matchingOlder?.items || [])].map(item=>[item.id || JSON.stringify(item),item])).values()];
+  const cursor=matchingOlder?matchingOlder.cursor:logsBackendData?.nextCursor;
+  const loadOlder=async()=>{
+    if(!cursor || moreLoading)return;
+    const scope=resourcePath;setMoreLoading(true);setMoreError('');
+    try{const result=await apiRequest(resourcePath+'&cursor='+encodeURIComponent(cursor));if(currentScope.current===scope)setOlder(previous=>({scope,items:[...(previous.scope===scope?previous.items:[]),...(result.items || [])],cursor:result.nextCursor}));}
+    catch(error){if(currentScope.current===scope)setMoreError(error.message || 'Unable to load older activities.');}
+    finally{setMoreLoading(false);}
+  };
+  const transformLog=item=>Array.isArray(item)?item:[formatPhilippineTimestamp(item.timestamp),item.actorName || 'Not recorded',auditRoleLabel(item.actorRole),auditModule(item),auditActionLabel(item.action),item.details?JSON.stringify(formatTimestampFields(item.details)):'',item.outcome || 'not_recorded',{actorId:item.actorId || '',barangayId:item.actorBarangayId || '',targetId:item.targetId || '',action:item.action || '',timestamp:item.timestamp}];
+  const logs=records.map(transformLog);
   const [sort, setSort] = useState({column: -1, direction: 'asc'})
-  const filtered = filterAuditLogs(logs, query, category, role)
+  const filtered = filterAuditLogs(logs, query, category, role).filter(row=>(!action || row[7]?.action===action) && (!person || row[7]?.actorId===person))
   const rows = sort.column < 0 ? filtered : sortRows(filtered, sort.column, sort.direction)
   const sortBy = column => { setSort(current => ({column, direction: current.column === column && current.direction === 'asc' ? 'desc' : 'asc'})); setPage(1) }
-  const { totalPages, currentPage, firstItem, pageItems: pageLogs, showPagination } = paginateItems(rows, page, PAGE_SIZE)
-  const exportCsv = () => downloadCsv('audit-logs.csv', [['Timestamp', 'User', 'Role', 'Category', 'Action', 'Details', 'IP Address'], ...rows.map(row => row.slice(0, 7))])
+  const { currentPage, pageItems: pageLogs } = paginateItems(rows, page, PAGE_SIZE)
   return <div className='audit-logs-page'>
     <aside className='sidebar'>
       <div>
-        <NavLink className='brand' to='/Dashboard'><span><img src={shield} alt='' /></span><div><h2>LigTAS</h2><p>Admin Panel</p></div></NavLink>
+        <NavLink className='brand' to='/Dashboard'><img className="app-brand-logo" src={shield} alt="LigTAS" /></NavLink>
         <nav className='nav-menu'><ul>{nav.map(([icon, label, path]) => <li key={label}><NavLink to={path}><img src={icon} alt='' /><span>{label}</span></NavLink></li>)}</ul></nav>
       </div>
       <div className='sidebar-footer'>
-        <NavLink to='/Support'><img src={help} alt='' />Support</NavLink>
-        <NavLink to='/Settings'><img src={settings} alt='' />Settings</NavLink>
-        <button type='button' onClick={() => navigate('/Login')}><img src={exit} alt='' />Logout</button>
+
+        <NavLink to="/Settings" aria-label="Settings"><img src={settings} alt='' />Settings</NavLink>
+        <button type="button" aria-label="Logout" onClick={() => navigate('/Login')}><img src={exit} alt='' />Logout</button>
       </div>
     </aside>
-    <header className='header'>
-      <label className='search-bar'><img src={search} alt='' /><input type='search' placeholder='Search audit logs...' value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></label>
+    <header className='header'><h1 className="module-header-title">Audit Logs</h1>
+
       <div className='header-right'>
-        <EmergencyModeToggle className="emergency emergency-toggle" mode={emergencyMode} />
+        <RefreshButton label="Refresh logs" loading={loading} onClick={refresh} /><EmergencyModeToggle className="emergency emergency-toggle" mode={emergencyMode} />
         <Notification><button className='notification' type='button'><img src={bell} alt='' /><i>2</i></button></Notification>
         <Profile_Overlay onLogout={() => navigate('/Login')}><img className='avatar' src={user} alt='Admin User' /><span className='admin'><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay>
       </div>
     </header>
     <main className='al-main'>
-    <section className='al-heading'>
-      <div><h1>Audit Logs</h1><p>Review recorded account and system activities.</p></div>
-      <button type='button' className='al-export' onClick={exportCsv}><Glyph type='download' />Export CSV</button>
-    </section>
     <section className='al-summary'>
       <article className='actions'><i><Glyph /></i><p>Total Actions</p><b>{logs.length}</b></article>
-      <article className='admins'><i><Glyph type='User' /></i><p>Admin Actions</p><b>{logs.filter(row => row[2] === 'Admin' || row[2] === 'Super Admin').length}</b></article>
+      <article className='admins'><i><Glyph type='User' /></i><p>Admin Actions</p><b>{logs.filter(row => row[2] === 'LGU Admin' || row[2] === 'Super Admin').length}</b></article>
       <article className='alerts'><i><Glyph type='Alert' /></i><p>Alert Actions</p><b>{logs.filter(row => row[3] === 'Alert').length}</b></article>
       <article className='reports'><i><Glyph type='System' /></i><p>Reports Actioned</p><b>{logs.filter(row => row[3] === 'Report').length}</b></article>
     </section>
-    {error && <p className="data-error" role="alert">{error.message}</p>}<div className="data-toolbar"><RefreshButton label="Refresh logs" loading={loading} onClick={refresh} /><button onClick={() => { setQuery(''); setCategory('All Categories'); setRole('All Roles'); setSort({column: -1, direction: 'asc'}); setPage(1) }}>Reset filters and sort</button></div>
+    {error && <p className="data-error" role="alert">{error.message}</p>}<div className="data-toolbar al-actions" role="group" aria-label="Audit log actions"><button type="button" className="al-export" onClick={() => window.print()}><Glyph type="download" />Export PDF</button><button type="button" className="al-reset" onClick={() => { setQuery(''); setCategory('All Categories'); setRole('All Roles'); setFrom('');setTo('');setAction('');setPerson('');setOlder({scope:'',items:[],cursor:null});setSort({column: -1, direction: 'asc'}); setPage(1) }}>Reset Filter</button></div>
     <section className='al-directory'>
       <div className='al-controls'>
         <label><Glyph type='search' /><input value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} placeholder='Search by user, action, or details...' /></label>
         <Glyph type='filter' />
-        <select value={category} onChange={event => { setCategory(event.target.value); setPage(1) }}>
-          <option>All Categories</option><option>Alert</option><option>Report</option><option>Evacuation</option><option>User</option><option>Map</option><option>System</option>
+        <select aria-label="Module" value={category} onChange={event => { setCategory(event.target.value); setPage(1) }}>
+          <option value="All Categories">All Modules</option>{['Authentication','User Management','Reports','Alerts','Emergency Mode','Evacuation Centers','Administration'].map(value=><option key={value}>{value}</option>)}
         </select>
-        <select value={role} onChange={event => { setRole(event.target.value); setPage(1) }}>
-          <option>All Roles</option><option>Super Admin</option><option>Admin</option><option>Barangay Official</option><option>Resident</option>
+        <select aria-label="Role" value={role} onChange={event => { setRole(event.target.value); setPage(1) }}>
+          <option>All Roles</option><option>Super Admin</option><option>LGU Admin</option><option>Barangay Official</option><option>Resident</option>
         </select>
       </div>
-      <div className='al-scroll'><table>
-        <thead><tr><th>Timestamp</th>{[[1,'User'],[3,'Category'],[4,'Action'],[5,'Details']].map(([column,label]) => <th key={label} aria-sort={sort.column === column ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button className="sort-button" onClick={() => sortBy(column)}>{label} {sort.column === column ? (sort.direction === 'asc' ? '↑' : '↓') : '↕'}</button></th>)}</tr></thead>
-        <tbody>{pageLogs.map(([time, name, userRole, type, action, details, , identity], index) => <tr key={(identity?.actorId || name) + time + action + index}>
+      <div className="al-extra-filters">
+        <label>From<input aria-label="From date" type="date" max={to || undefined} value={from} onChange={event=>{setFrom(event.target.value);setPage(1)}}/></label>
+        <label>To<input aria-label="To date" type="date" min={from || undefined} value={to} onChange={event=>{setTo(event.target.value);setPage(1)}}/></label>
+        <label>Action<select aria-label="Action" value={action} onChange={event=>{setAction(event.target.value);setPage(1)}}><option value="">All Actions</option>{[...new Set(['login_succeeded','login_failed','logout','password_changed','password_reset_requested','user_created','user_updated','user_role_changed','user_activated','user_deactivated','report_submitted','report_submitted_by_official','report_verified','report_rejected','report_resolved','reports_bulk_resolved','alert_created_draft','alert_created_and_published','alert_published','alert_updated','alert_deactivated','emergency_mode_activated','emergency_mode_deactivated','evacuation_center_created','evacuation_center_updated','evacuation_center_deactivated','evacuee_checked_in','evacuee_checked_out','evacuees_transferred','settings_updated','data_exported','partial_backup_exported',...records.map(item=>item.action).filter(Boolean)])].sort().map(code=><option key={code} value={code}>{auditActionLabel(code)}</option>)}</select></label>
+        <label>User<select aria-label="User" value={person} onChange={event=>{setPerson(event.target.value);setPage(1)}}><option value="">All Users</option>{[...new Map(records.filter(item=>item.actorId).map(item=>[item.actorId,item.actorName || 'Not recorded'])).entries()].map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+      </div>
+      {loading && !logs.length && <p role="status" className="al-empty">Loading activities...</p>}
+            <div className='al-scroll'><table aria-label='Audit logs'><colgroup>{[17, 19, 15, 18, 21, 10].map((width, index) => <col key={index} style={{width: width + '%'}} />)}</colgroup>
+        <thead><tr><th>Timestamp</th>{[[1,'User'],[3,'Module'],[4,'Action'],[5,'Details']].map(([column,label]) => <th key={label} aria-sort={sort.column === column ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}><button className="sort-button" onClick={() => sortBy(column)}>{label} {sort.column === column ? (sort.direction === 'asc' ? '↑' : '↓') : '↕'}</button></th>)}<th>Outcome</th></tr></thead>
+        <tbody>{pageLogs.map(([time, name, userRole, type, action, details, outcome, identity], index) => <tr key={(identity?.actorId || name) + time + action + index}>
           <td><span className='al-date'>{String(time).split(',')[0]}</span><span className='al-time'>{String(time).split(',').slice(1).join(',').trim()}</span></td>
-          <td><div className='al-person'><b>{name}</b><small>{identity?.actorEmail || identity?.actorId || 'Account ID not recorded'}</small><em className={userRole === 'Barangay Official' ? 'responder' : userRole.toLowerCase()}><Glyph type='person' />{userRole}</em></div></td>
+          <td><div className='al-person'><b>{name}</b><small>{identity?.barangayId ? identity.barangayId.replace(/^barangay_/, '').replace(/_/g, ' ') : 'Not recorded'}</small><em className={userRole === 'Barangay Official' ? 'responder' : userRole.toLowerCase()}><Glyph type='person' />{userRole}</em></div></td>
           <td><span className={'al-category-chip ' + type.toLowerCase()}><Glyph type={type} />{type}</span></td>
-          <td className='al-action-cell'>{action}</td><td><AuditDetails value={details} /></td>
+          <td className='al-action-cell'><span className='al-action-text' title={action}>{action}</span></td><td><AuditDetails value={details} />{identity?.targetId && <small className="al-target" title={identity.targetId}>Record: #{identity.targetId.slice(0,8)}{identity.targetId.length>8?'…':''}</small>}</td><td><span className={'al-outcome '+outcome}>{outcome==='success'?'Success':outcome==='failure'?'Failed':'Not recorded'}</span></td>
         </tr>)}</tbody>
-      </table>{!rows.length && <p className='al-empty'>No audit logs match the selected filters.</p>}</div>
-      <footer>
-        <span>Showing {rows.length ? firstItem + 1 : 0}-{Math.min(firstItem + PAGE_SIZE, rows.length)} of {rows.length} audit logs</span>
-        {showPagination && <nav className='al-pagination' aria-label='Audit log pages'>
-          <button type='button' onClick={() => setPage(currentPage - 1)} disabled={currentPage === 1}>Previous</button>
-          {Array.from({ length: totalPages }, (_, index) => <button type='button' key={index + 1} className={currentPage === index + 1 ? 'active' : ''} onClick={() => setPage(index + 1)}>{index + 1}</button>)}
-          <button type='button' onClick={() => setPage(currentPage + 1)} disabled={currentPage === totalPages}>Next</button>
-        </nav>}
-      </footer>
+      </table>{!loading && !rows.length && <p className='al-empty'>No audit logs match the selected filters.</p>}</div>
+      <Pagination total={rows.length} page={currentPage} pageSize={PAGE_SIZE} onPageChange={setPage} noun="audit logs" />
+      {moreError && <p role="alert" className="data-error">{moreError}</p>}{cursor && <div className="al-load-older"><button type="button" disabled={moreLoading} onClick={loadOlder}>{moreLoading?'Loading...':'Load older activities'}</button></div>}
     </section>
     </main>
   </div>

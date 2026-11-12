@@ -9,7 +9,7 @@ jest.mock('../api/useEmergencyMode',()=>({useEmergencyMode:()=>({isEmergencyActi
 jest.mock('../api/client',()=>({getSessionUser:jest.fn()}));
 jest.mock('../data/useDatabaseResource',()=>({useDatabaseResource:jest.fn()}));
 jest.mock('../Components/LiveMap',()=>({__esModule:true,default:({records,selectedId,onSelect,fitRecords})=><div data-testid="center-map" data-selected={selectedId||''} data-fit={String(fitRecords)}>{records.map(record=><button key={record.id} onClick={()=>onSelect(record.id)}>Marker {record.id}</button>)}</div>}));
-jest.mock('./Register_Centers',()=>({__esModule:true,default:({onSubmit,onClose})=><div role="dialog"><button onClick={()=>onSubmit({centerName:'New center',barangayId:'barangay_santol',location:'Recorded address',capacity:'200',occupancy:'0',latitude:'14.8187',longitude:'120.9054',facilities:[],contactPerson:'Contact',contactNumber:'123'}).then(onClose).catch(()=>{})}>Submit new center</button></div>}));
+jest.mock('./Register_Centers',()=>({__esModule:true,default:({onSubmit,onClose})=><div role="dialog"><button onClick={()=>onSubmit({centerName:'New center',barangayId:'barangay_santol',location:'Recorded address',capacity:'200',occupancy:'0',latitude:'14.8187',longitude:'120.9054',facilities:[],contactPerson:'Contact',contactNumber:'09171234567'}).then(onClose).catch(()=>{})}>Submit new center</button></div>}));
 const make=(id,capacity,occupied,status='OPEN')=>({id,name:'Center '+id,address:'Recorded address',capacity,occupied,status,barangayId:'barangay_santol',latitude:14.8187,longitude:120.9054,updatedAt:'2026-11-12T00:00:00Z'});
 const fixtures=[make('a',100,10),make('b',200,180),make('c',50,50),make('d',120,0,'CLOSED')];
 const save=jest.fn(),refresh=jest.fn();

@@ -1,3 +1,4 @@
+import useConfirmation from '../hooks/useConfirmation';
 import { reportStatusLabel } from '../data/reportTablePresentation';
 import { reportDisplayLabel } from '../data/reportDisplayId';
 import ReporterRoleBadge from '../Components/ReporterRoleBadge';
@@ -31,6 +32,7 @@ function ReportPhotoViewer({ attachment, index, onClose }) {
     const previous = document.activeElement
     close.current?.focus()
     const handleKey = event => {
+      if (event.target?.closest?.('.ec-action-dialog')) return
       if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); onClose() }
       if (event.key === 'Tab') {
         const buttons = [...root.current.querySelectorAll('button:not(:disabled)')]
@@ -60,6 +62,7 @@ function ReportPhotoViewer({ attachment, index, onClose }) {
 const attachmentSlots = []
 
 export default function Reports_Window({ report, onClose, onApprove, onDeny, onResolve }) {
+  const [confirm, confirmationDialog] = useConfirmation()
   const [photoIndex, setPhotoIndex] = useState(null)
   const [failedPhotos, setFailedPhotos] = useState({})
   const photoButtonRefs = useRef([])
@@ -82,6 +85,7 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
 
   useEffect(() => {
     const closeOnEscape = (event) => {
+      if (event.target?.closest?.('.ec-action-dialog')) return
       if (isEscapeKey(event) && !saving) onClose()
     }
     const previousBodyOverflow = document.body.style.overflow
@@ -99,13 +103,17 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
   }, [onClose, saving])
 
   const perform = async callback => { setSaving(true); setError(null); try { await callback?.(report); onClose() } catch (error) { setError(error.message) } finally { setSaving(false) } }
-  const approve = () => perform(onApprove)
-  const deny = () => perform(onDeny)
-  const resolve = () => perform(onResolve)
+  const confirmAction = async (label, callback) => {
+    if (saving || !await confirm({ title: label + ' report?', message: 'Confirm this report status change.', confirmLabel: label + ' report' })) return
+    await perform(callback)
+  }
+  const approve = () => confirmAction('Approve', onApprove)
+  const deny = () => confirmAction('Reject', onDeny)
+  const resolve = () => confirmAction('Resolve', onResolve)
   return (
     <div className="reports-window-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !saving && photoIndex === null) onClose() }}>
-      <section className="reports-window" inert={photoIndex !== null ? true : undefined} role="dialog" aria-modal={photoIndex === null ? "true" : undefined} aria-labelledby="reports-window-title">
-        <header className="reports-window__header">
+      <section className="reports-window" inert={photoIndex !== null || confirmationDialog ? true : undefined} role="dialog" aria-modal={photoIndex === null ? "true" : undefined} aria-labelledby="reports-window-title">
+        {confirmationDialog}<header className="reports-window__header">
           <div className="reports-window__heading"><i><WindowIcon name="report" /></i><span><small>REPORT DETAILS</small><h2 id="reports-window-title" data-no-translate>{reportDisplayLabel(report.displayId)}</h2></span></div>
           <div className="reports-window__header-actions"><b className={`reports-window__level ${report.level}`}>{toTitleCase(report.level)}</b><button ref={closeButtonRef} type="button" onClick={onClose} disabled={saving} aria-label="Close report details"><WindowIcon name="close" /></button></div>
         </header>

@@ -41,6 +41,7 @@ export function validateCenterEdit(values, occupancy = 0, currentStatus = 'OPEN'
 
   if (!Array.isArray(values.facilities) || values.facilities.some(value => typeof value !== 'string')) errors.facilities = 'Choose valid facilities.';
   if (String(values.contactPerson ?? '').length > 500 || String(values.contactNumber ?? '').length > 500) errors.contact = 'Contact fields must be at most 500 characters.';
+  if (values.contactNumber && !/^[0-9]{11}$/.test(values.contactNumber)) errors.contact = 'Enter an 11-digit contact number.';
   if (!['OPEN', 'CLOSED'].includes(values.status)) errors.status = 'Choose Open or Closed.';
   if (values.status === 'CLOSED' && currentStatus !== 'CLOSED' && occupied > 0) errors.status = 'Check out all current occupants before closing this center.';
   return errors;

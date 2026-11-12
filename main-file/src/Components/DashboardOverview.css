@@ -179,17 +179,78 @@
 .dashboard .db-road-panel .db-record-list > article { padding:10px 0; }
 .dashboard .db-road-panel .db-record-list > article:last-child { margin-bottom:0; }
 .dashboard .db-road-panel .db-road-disclaimer { margin:12px 0; padding:0; border:0; border-radius:0; background:none; color:#64748b; font-size:10px; line-height:1.7; }
+.dashboard .db-current-conditions > .db-road-panel {
+  align-self: start;
+  height: auto;
+  min-height: 0;
+}
+.dashboard .db-road-panel .panel-head {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.dashboard .db-road-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+.dashboard .db-road-panel .db-record-list > article {
+  padding: 0;
+}
+.dashboard .db-road-panel .db-record-list > article:last-child {
+  border-bottom: 0;
+}
+.dashboard .db-road-report {
+  display: block;
+  width: 100%;
+  padding: 12px 8px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--app-text, #34465e);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dashboard .db-road-report:hover {
+  background: transparent;
+}
+.dashboard .db-road-report:focus-visible {
+  outline: 2px solid #3574c9;
+  outline-offset: -2px;
+}
+.dashboard .db-road-report .db-record-heading {
+  align-items: center;
+}
+.dashboard .db-road-report strong {
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.dashboard .db-road-report time {
+  font-size: 11px;
+}
 
-/* Recent Active Alerts: full-width, compact rows. */
+/* Compact alerts retain their full row height inside the scroll area. */
 .dashboard .alerts-panel .panel-head { margin-bottom:6px; }
-.dashboard .alerts-panel .recent-list { gap:0; margin:0 0 12px; }
-.dashboard .alerts-panel .recent-list article { min-height:0; padding:11px 0; border-bottom:1px solid #edf1f7; border-radius:0; background:transparent; }
-.dashboard .alerts-panel .recent-list article:last-child { border-bottom:0; }
-.dashboard .alerts-panel .recent-list article > div { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; gap:5px 12px; min-width:0; }
-.dashboard .alerts-panel .recent-list h3 { grid-column:1; grid-row:1; min-width:0; font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.dashboard .alerts-panel .recent-list { display:flex; flex-direction:column; gap:12px; min-height:0; max-height:330px; overflow-y:auto; overflow-x:hidden; scrollbar-gutter:stable; overscroll-behavior-y:contain; margin:12px 0 16px; padding:0 8px 0 0; }
+.dashboard .alerts-panel .recent-list article { display:block; flex:0 0 auto; min-width:0; min-height:0; height:auto; padding:14px; border:1px solid var(--app-border,#e1e8f1); border-radius:10px; background:var(--app-surface,#fff); }
+.dashboard .alerts-panel .recent-list article > div { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto auto; align-items:start; gap:8px 12px; min-width:0; }
+.dashboard .alerts-panel .recent-list h3 { grid-column:1; grid-row:1; min-width:0; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
 .dashboard .alerts-panel .recent-list .dashboard-alert-badge { grid-column:2; grid-row:1; margin:0; align-self:start; white-space:nowrap; }
-.dashboard .alerts-panel .recent-list article p { grid-column:1 / -1; margin:0; font-size:11px; line-height:1.6; }
-.dashboard .alerts-panel .recent-list time { display:block; grid-column:1 / -1; margin:0; font-size:10px; line-height:1.6; text-align:right; }
+.dashboard .alerts-panel .recent-list article p { grid-column:1 / -1; min-width:0; margin:0; font-size:12px; line-height:1.7; white-space:pre-line; overflow-wrap:anywhere; }
+.dashboard .alerts-panel .recent-list .dashboard-alert-preview { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; white-space:normal; }
+.dashboard .alerts-panel .dashboard-alert-footer { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin-top:4px; }
+.dashboard .alerts-panel .recent-list time { display:block; min-width:0; margin:0; color:var(--app-muted,#64748b); font-size:11px; line-height:1.6; text-align:left; white-space:normal; overflow-wrap:anywhere; }
+.dashboard .alerts-panel .dashboard-alert-footer button { flex:0 0 auto; min-height:30px; padding:4px 0; border:0; border-radius:4px; color:var(--app-action-blue,#2459d9); background:transparent; font:inherit; font-size:11px; font-weight:500; cursor:pointer; }
+.dashboard .alerts-panel .dashboard-alert-footer button:hover { text-decoration:underline; }
+.dashboard .alerts-panel .dashboard-alert-footer button:focus-visible { outline:2px solid #3574c9; outline-offset:3px; }
+html[data-theme='dark'] .dashboard .alerts-panel .dashboard-alert-footer button { color:#9fc5ff; }
+.dashboard .alerts-panel .send-alert { min-height:38px; padding:9px 14px; border-radius:8px; background:#2459d9; font-weight:500; }
+.dashboard .alerts-panel .send-alert:hover { background:#1e4cba; }
+.dashboard .alerts-panel .send-alert:focus-visible { outline:2px solid #3574c9; outline-offset:3px; }
 @media (max-width:560px) { .dashboard .alerts-panel .recent-list article > div { gap:5px 8px; } .dashboard .alerts-panel .recent-list time { text-align:left; } }
 
 /* A little more breathing room in Weather Conditions. */
@@ -234,6 +295,25 @@
 /* Keep Emergency Operations cards aligned in the desktop row. */
 @media (min-width:1101px) {
   .dashboard .db-emergency-operations { align-items:stretch; }
+  .dashboard .db-flood-overview {
+    grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+    align-items:stretch;
+  }
+  .dashboard .db-flood-overview .trend-panel {
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+  .dashboard .db-flood-overview .trend-panel .db-chart-scroll {
+    position:relative;
+    flex:1 1 auto;
+    min-height:220px;
+  }
+  .dashboard .db-flood-overview .trend-panel .water-chart {
+    position:absolute;
+    inset:0 auto auto 0;
+    height:100%;
+  }
 }
 
 /* Shorter source selector without changing its options. */

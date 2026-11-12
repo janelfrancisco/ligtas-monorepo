@@ -205,6 +205,7 @@
 .settings-shell .settings-backup-date { gap: 5px; margin: 17px 0 20px; font-size: 12px; line-height: 1.45; }
 .settings-shell .settings-backup-date b, .settings-shell .settings-system-list b { font-size: 14px; }
 .settings-shell .settings-outline-button { min-height: 41px; height: auto; padding: 8px 13px; border-radius: 8px; font-size: 12px; line-height: 1.4; }
+.settings-shell .settings-system-card > .settings-outline-button { margin-top:16px; }
 .settings-shell .settings-system-list { gap: 16px; margin-top: 18px; }
 .settings-shell .settings-system-list span { gap: 5px; font-size: 12px; line-height: 1.45; }
 .settings-shell .settings-system-card p { padding: 10px 12px; border-radius: 7px; font-size: 12px; line-height: 1.5; }

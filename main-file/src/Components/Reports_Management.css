@@ -212,3 +212,59 @@
 .rm-page .rm-reset-filters:disabled { opacity:.45; cursor:not-allowed; }
 @media(max-width:1250px) { .rm-page .rm-filter-row { grid-template-columns:repeat(3,minmax(0,1fr)); } .rm-page .rm-filter-row .rm-report-search { grid-column:1/-1; } }
 @media(max-width:640px) { .rm-page .rm-filter-row { grid-template-columns:minmax(0,1fr); } .rm-page .rm-reset-filters { justify-self:end; } }
+
+/* Keep report filters aligned with both native and themed select pickers. */
+body #root .rm-page .rm-filter-row .rm-status-select {
+  min-width:0;
+  max-width:100%;
+}
+body #root .rm-page .rm-filter-row .rm-status-select select {
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-height:38px;
+  height:auto;
+  padding:9px 30px 9px 10px;
+  border:1px solid var(--app-border,#ccd9e9);
+  border-radius:8px;
+  background:var(--app-control,#fff);
+  color:var(--app-text,#34465e);
+  font-size:12px;
+  line-height:18px;
+  text-overflow:ellipsis;
+}
+body #root .rm-page .rm-status-select::after {
+  border-color:var(--app-muted,#486078);
+}
+@supports (appearance:base-select) {
+  body #root .rm-page .rm-status-select::after { content:none; }
+  body #root .rm-page .rm-filter-row .rm-status-select select {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:9px 10px;
+  }
+  body #root .rm-page .rm-status-select select::picker-icon {
+    flex-shrink:0;
+    margin-inline-start:auto;
+    color:var(--app-muted,#486078);
+  }
+  body #root .rm-page .rm-status-select select::picker(select) {
+    min-width:anchor-size(width);
+    max-width:calc(100vw - 24px);
+    border-radius:10px;
+  }
+  body #root .rm-page .rm-status-select option {
+    min-height:36px;
+    padding:8px 10px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+}
+
+body #root .rm-page .rm-report-tools { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:10px; }
+body #root .rm-page .rm-report-tools .rm-export-actions { width:auto; max-width:100%; }
+
+body #root .rm-page .rm-report-tools .rm-view-toggle { margin-left:0; }

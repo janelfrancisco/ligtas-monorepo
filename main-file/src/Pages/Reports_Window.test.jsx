@@ -19,9 +19,9 @@ test('empty and failed attachments have descriptive states',()=>{
 });
 test('resolution submits the original report and closes only after success',async()=>{
  const resolve=jest.fn().mockResolvedValue(undefined),close=jest.fn();render(<ReportDetails report={report} onClose={close} onResolve={resolve}/>);
- fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));await waitFor(()=>expect(close).toHaveBeenCalledTimes(1));expect(resolve).toHaveBeenCalledWith(report);
+ fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Resolve report',exact:true}));await waitFor(()=>expect(close).toHaveBeenCalledTimes(1));expect(resolve).toHaveBeenCalledWith(report);
 });
 test('failed review stays open and retains the original report with its error',async()=>{
  const close=jest.fn();render(<ReportDetails report={report} onClose={close} onResolve={jest.fn().mockRejectedValue(new Error('Update unavailable'))}/>);
- fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));expect(await screen.findByRole('alert')).toHaveTextContent('Update unavailable');expect(close).not.toHaveBeenCalled();expect(screen.getAllByText('RP-00001').length).toBeGreaterThan(0);
+ fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Resolve report',exact:true}));expect(await screen.findByRole('alert')).toHaveTextContent('Update unavailable');expect(close).not.toHaveBeenCalled();expect(screen.getAllByText('RP-00001').length).toBeGreaterThan(0);
 });
