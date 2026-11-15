@@ -30,6 +30,8 @@ export default function AlertHistoryDetails({ alert, onClose }) {
       {!alert ? <p role="status">This alert is no longer available.</p> : <div className="ah-details-body" data-no-translate>
         <h3>{alert.title}</h3><span className={'ah-priority ' + alert.severity.toLowerCase()}>{alert.severity}</span>
         <dl><div><dt>Alert type</dt><dd>{alert.type || 'Not recorded'}</dd></div><div><dt>Status</dt><dd>{alert.status || 'Not recorded'}</dd></div><div><dt>{alert.publishedAt ? 'Published' : 'Created'}</dt><dd>{date ? timestamp(date) : 'Not recorded'}</dd></div><div><dt>Reference</dt><dd title={alert.id}>{alert.displayId || 'Not assigned'}</dd></div></dl>
+        <h4>Validity</h4><p>{alert.validityMode==='manual'?'Until manually deactivated':alert.expiresAt?timestamp(alert.expiresAt)+' (Manila)':'Until manually deactivated'}</p>
+        {alert.deactivatedAt&&<><h4>Deactivation</h4><p>{alert.deactivatedByName || 'Personnel not recorded'} ? {timestamp(alert.deactivatedAt)}</p><p>{alert.deactivationReason || 'Reason not recorded'}</p></>}
         <h4>Message</h4><p className="ah-message">{alert.message || 'No message recorded.'}</p>
         <h4>Coverage</h4><p>{areas || (alert.coverageArea === 'municipality' || alert.locationScope?.type === 'municipality' ? 'All barangays in Balagtas' : 'Coverage not recorded.')}</p>
         {(alert.source || alert.createdByName) && <><h4>Issued by</h4><p>{alert.createdByName || alert.source}</p></>}

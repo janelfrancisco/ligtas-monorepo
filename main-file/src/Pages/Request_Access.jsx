@@ -1,3 +1,4 @@
+import { positionsByRole } from '../data/userPositions';
 import PhoneInput from '../Components/PhoneInput';
 import React, { useEffect } from 'react';
 import '../Components/Request_Access.css';
@@ -37,6 +38,18 @@ const Request_Access = ({ onClose, onSubmit }) => {
   const [submittedId, setSubmittedId] = React.useState('');
   const [submitted, setSubmitted] = React.useState(false);
   const [submitError, setSubmitError] = React.useState('');
+  const [selectedRole, setSelectedRole] = React.useState('');
+  const [barangayId, setBarangayId] = React.useState('');
+  const [position, setPosition] = React.useState('');
+  const positionOptions = positionsByRole[({ 'LGU Staff': 'LGU_ADMIN', 'Barangay Official': 'BARANGAY_OFFICIAL' })[selectedRole]] || [];
+  const isMunicipal = selectedRole === 'LGU Staff';
+  const requiresBarangay = selectedRole === 'Barangay Official';
+  const changeRole = event => {
+    setSelectedRole(event.target.value);
+    setBarangayId('');
+    setPosition('');
+    setSubmitError('');
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -83,19 +96,31 @@ const Request_Access = ({ onClose, onSubmit }) => {
     if (submittingRef.current || submitted) return;
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
-    const selectedBarangay = options.barangays.find(item => item.id === values.barangayId);
+    const selectedBarangay = requiresBarangay ? options.barangays.find(item => item.id === barangayId) : null;
     const request = {
       fullName: String(values.fullName || '').trim(),
       email: String(values.email || '').trim().toLowerCase(),
       phone: String(values.phone || '').trim(),
       position: String(values.position || '').trim(),
-      barangayId: selectedBarangay?.id || '',
+      barangayId: selectedBarangay?.id || null,
       barangay: selectedBarangay?.name || '',
-      role: String(values.role || ''),
+      role: selectedRole,
       reason: String(values.reason || '').trim(),
     };
-    if (!request.fullName || !request.email || !request.phone || !request.position || !request.barangayId || !request.role || !request.reason) {
+    if (!request.fullName || !request.email || !request.phone || !request.position || !request.role || !request.reason) {
       setSubmitError('Complete every field before submitting.');
+      return;
+    }
+    if (!options.roles.some(item => item.value === request.role)) {
+      setSubmitError('Select a valid role.');
+      return;
+    }
+    if (!positionOptions.includes(request.position)) {
+      setSubmitError('Select a position for the requested role.');
+      return;
+    }
+    if (requiresBarangay && !selectedBarangay) {
+      setSubmitError('Select a valid barangay in Balagtas.');
       return;
     }
     submittingRef.current = true;
@@ -153,7 +178,7 @@ const Request_Access = ({ onClose, onSubmit }) => {
 
           <label htmlFor="request-role">ROLE REQUESTED</label>
           <div className="request-access-input-wrap request-access-select-wrap request-access-role-wrap">
-            <select id="request-role" name="role" defaultValue="" required disabled={optionsLoading || Boolean(optionsError) || submitting}>
+            <select id="request-role" name="role" value={selectedRole} onChange={changeRole} required disabled={optionsLoading || Boolean(optionsError) || submitting}>
               <option value="" disabled>Select</option>
               {options.roles.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
@@ -163,9 +188,9 @@ const Request_Access = ({ onClose, onSubmit }) => {
             <div>
               <label htmlFor="request-barangay">BARANGAY</label>
               <div className="request-access-input-wrap request-access-select-wrap">
-                <FieldIcon type="pin" />
-                <select id="request-barangay" name="barangayId" defaultValue="" required disabled={optionsLoading || Boolean(optionsError) || submitting}>
-                  <option value="" disabled>Select</option>
+                {!isMunicipal && <FieldIcon type="pin" />}
+                <select className={isMunicipal ? 'request-access-municipal' : undefined} id="request-barangay" name="barangayId" value={barangayId} onChange={event => setBarangayId(event.target.value)} required={requiresBarangay} disabled={!requiresBarangay || optionsLoading || Boolean(optionsError) || submitting} title={isMunicipal ? 'Not applicable \u2014 Municipal Level' : undefined}>
+                  <option value="" disabled>{isMunicipal ? 'Not applicable \u2014 Municipal Level' : 'Select Barangay'}</option>
                   {options.barangays.map(item => <option key={item.id} value={item.id}>{item.label || item.name}</option>)}
                 </select>
               </div>
@@ -175,7 +200,10 @@ const Request_Access = ({ onClose, onSubmit }) => {
               <label htmlFor="request-position">POSITION / DESIGNATION</label>
               <div className="request-access-input-wrap request-access-select-wrap">
                 <FieldIcon type="briefcase" />
-                <input id="request-position" name="position" type="text" placeholder="e.g. MDRRMO Personnel" maxLength={120} required disabled={optionsLoading || Boolean(optionsError) || submitting} />
+                <select id="request-position" name="position" title={position || undefined} value={position} onChange={event => setPosition(event.target.value)} required disabled={!selectedRole || optionsLoading || Boolean(optionsError) || submitting}>
+                  <option value="" disabled>Select position</option>
+                  {positionOptions.map(option => <option key={option} value={option}>{option}</option>)}
+                </select>
               </div>
             </div>
           </div>

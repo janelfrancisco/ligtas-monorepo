@@ -295,3 +295,9 @@
   .request-access-modal { padding: 25px 18px 20px; }
   .request-access-heading h2 { font-size: 19px; }
 }
+
+/* Municipal staff have no barangay assignment; keep the disabled label readable. */
+.request-access-modal select.request-access-municipal:disabled { padding-left:11px; padding-right:11px; color:#607084; background-color:#f4f7fb; background-image:none; cursor:not-allowed; }
+.request-access-modal select.request-access-municipal::picker-icon { display:none; }
+
+body #root .request-access-modal #request-position { padding-left:31px!important; padding-right:28px!important; }

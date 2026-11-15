@@ -1,16 +1,16 @@
 /* Shared presentation for the overview metrics in each module. */
 body #root :is(.stat-grid, .rm-summary-cards, .ra-metrics, .ec-summary, .um-summary, .al-summary) > article {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
-  grid-template-rows: minmax(44px, auto) auto;
+  grid-template-columns: minmax(0, 1fr) 32px;
+  grid-template-rows: minmax(32px, auto) auto;
   align-content: start;
   align-items: center;
-  column-gap: 16px;
-  row-gap: 12px;
+  column-gap: 12px;
+  row-gap: 6px;
   box-sizing: border-box;
   min-width: 0;
-  min-height: 156px;
-  padding: 22px;
+  min-height: 118px;
+  padding: 12px 16px;
   border: 1px solid var(--app-border, #dbe5f0);
   border-radius: 16px;
   background: var(--app-surface, #fff);
@@ -27,17 +27,17 @@ body #root :is(.stat-top > i, .rm-summary-icon, .ra-metric-icon, .ec-summary art
   grid-row: 1;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: 32px;
   margin: 0;
-  border-radius: 12px;
+  border-radius: 9px;
   color: var(--metric-accent, #2563eb);
   background: var(--metric-icon-bg, #eaf3ff);
 }
 
 body #root :is(.stat-top > i img, .rm-summary-icon svg, .ra-metric-icon svg, .ec-summary article > span img, .um-summary article > i svg, .al-summary article > i svg) {
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   object-fit: contain;
 }
 
@@ -62,7 +62,7 @@ body #root :is(.stat-card > h2, .rm-summary-value, .ra-metric-card > h2, .ec-sum
   min-width: 0;
   margin: 0;
   color: var(--app-heading, #172b46);
-  font-size: 36px;
+  font-size: 32px;
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.8px;
@@ -74,7 +74,7 @@ body #root :is(.stat-note, .ra-metric-card > small) {
   grid-column: 1 / -1;
   grid-row: 3;
   min-height: 0;
-  padding-top: 10px;
+  padding-top: 6px;
   border-top: 1px solid var(--app-separator, #edf1f6);
   margin: 0;
   color: var(--app-muted, #6b7b90);
@@ -93,8 +93,8 @@ body #root :is(.stat-top > em, .rm-summary-state) {
 
 /* Analytics has legacy important declarations for these properties. */
 body #root .ra-metric-card {
-  min-height: 156px !important;
-  padding: 22px !important;
+  min-height: 118px !important;
+  padding: 12px 16px !important;
   border-radius: 16px !important;
 }
 body #root .ra-metric-card > p {
@@ -104,32 +104,36 @@ body #root .ra-metric-card > p {
 }
 body #root .ra-metric-card > h2 {
   margin: 0 !important;
-  font-size: 36px !important;
+  font-size: 32px !important;
   line-height: 1.15 !important;
 }
 
 @media (max-width: 600px) {
   body #root :is(.stat-grid, .rm-summary-cards, .ra-metrics, .ec-summary, .um-summary, .al-summary) > article {
-    grid-template-columns: minmax(0, 1fr) 36px;
-    grid-template-rows: minmax(36px, auto) auto;
-    min-height: 136px;
-    padding: 16px;
+    grid-template-columns: minmax(0, 1fr) 28px;
+    grid-template-rows: minmax(28px, auto) auto;
+    min-height: 108px;
+    padding: 10px 12px;
     column-gap: 8px;
   }
   body #root :is(.stat-top > i, .rm-summary-icon, .ra-metric-icon, .ec-summary article > span, .um-summary article > i, .al-summary article > i) {
-    width: 36px;
-    height: 36px;
+    width: 28px;
+    height: 28px;
     border-radius: 8px;
   }
+  body #root :is(.stat-top > i img, .rm-summary-icon svg, .ra-metric-icon svg, .ec-summary article > span img, .um-summary article > i svg, .al-summary article > i svg) {
+    width: 24px;
+    height: 24px;
+  }
   body #root :is(.stat-card > h2, .rm-summary-value, .ra-metric-card > h2, .ec-summary article > strong, .um-summary article > b, .al-summary article > b) {
-    font-size: 30px;
+    font-size: 28px;
   }
   body #root .ra-metric-card {
-    min-height: 136px !important;
-    padding: 16px !important;
+    min-height: 108px !important;
+    padding: 10px 12px !important;
   }
   body #root .ra-metric-card > h2 {
-    font-size: 30px !important;
+    font-size: 28px !important;
   }
 }
 

@@ -514,3 +514,7 @@ input:focus{
         font-size: 0.8rem;
     }
 }
+
+.login-signin-form input[type="password"]::-ms-reveal,.login-signin-form input[type="password"]::-ms-clear{display:none}
+
+.login-signin-form .eye-toggle{border:0;padding:0;background:transparent;display:grid;place-items:center}.login-signin-form .eye-toggle img{width:100%;height:100%;object-fit:contain}.login-signin-form #password::-ms-reveal{display:none}.login-signin-form #password::-ms-clear{display:none}

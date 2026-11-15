@@ -53,7 +53,7 @@ export default function AccessRequest_Window({ request, canRegister, canReject, 
       <section className="access-request-reject-confirm" role="alertdialog" aria-modal="true" aria-labelledby="access-request-reject-title" aria-describedby="access-request-reject-description" onMouseDown={event => event.stopPropagation()}>
         <span className="access-request-reject-confirm__icon" aria-hidden="true">!</span>
         <h2 id="access-request-reject-title">Reject access request?</h2>
-        <p id="access-request-reject-description">This saves the reason and sends an email notification only if delivery is configured.</p>
+        <p id="access-request-reject-description">The rejection reason will be emailed to the address provided. If email delivery fails, the rejection is saved and a delivery warning is shown.</p>
         <form onSubmit={confirmRejection}>
           <label htmlFor="access-request-reject-reason">Reason for rejection</label>
           <textarea id="access-request-reject-reason" value={rejectionReason} onChange={event => { setRejectionReason(event.target.value); setReasonError(''); }} maxLength={1500} rows={4} required placeholder="Explain why this request was rejected" />

@@ -1,3 +1,4 @@
+import {alertState,alertRank} from './alertLifecycle';
 import { prioritizeRecords } from './prioritization';
 import { asDate } from './monitoring';
 import { isPointInBalagtas } from './balagtasBoundary';
@@ -5,14 +6,7 @@ const lower = value => String(value || '').trim().toLowerCase();
 export function recentDashboardAlerts(records = [], now = Date.now()) {
   const seen = new Set();
   const seenContent = new Set();
-  return records.filter(alert => {
-    const status = lower(alert.status);
-    const expiry = asDate(alert.expiresAt);
-    return ['published', 'active', 'monitoring'].includes(status)
-      && alert.isActive !== false && alert.active !== false
-      && (!alert.expiresAt || (expiry && expiry.getTime() > now));
-  }).sort((a, b) => (asDate(b.publishedAt || b.createdAt)?.getTime() || 0)
-    - (asDate(a.publishedAt || a.createdAt)?.getTime() || 0))
+  return records.filter(alert=>alertState(alert,now)==='published').sort((a,b)=>alertRank(a)-alertRank(b) || (asDate(b.publishedAt || b.createdAt)?.getTime() || 0)-(asDate(a.publishedAt || a.createdAt)?.getTime() || 0))
     .filter(alert => {
       const key = String(alert.id || JSON.stringify([alert.title, alert.message || alert.description, asDate(alert.publishedAt || alert.createdAt)?.getTime()]));
       const message = alert.message || alert.description;
@@ -26,7 +20,7 @@ export function recentDashboardAlerts(records = [], now = Date.now()) {
       seen.add(key);
       if (contentKey) seenContent.add(contentKey);
       return true;
-    }).slice(0, 3).map(alert => ({
+    }).slice(0, 5).map(alert => ({
       ...alert,
       severity: ({ critical: 'Critical', high: 'Warning', warning: 'Warning', normal: 'Information', low: 'Information', information: 'Information' })[lower(alert.severity || alert.priority)] || 'Information',
       type: alert.type || alert.category || alert.alertType,

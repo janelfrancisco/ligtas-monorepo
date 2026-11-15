@@ -63,3 +63,5 @@
   border-radius: var(--app-card-radius);
   box-shadow: var(--app-card-shadow);
 }
+
+@media(min-width:821px){:is(.sidebar-footer,.rm-sidebar-footer,.mm-side-footer) :is(a,button){font-family:'Lexend',sans-serif;font-size:14px;font-weight:500}}

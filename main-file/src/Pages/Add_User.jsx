@@ -1,3 +1,4 @@
+import { positionsByRole } from '../data/userPositions';
 import PhoneInput from '../Components/PhoneInput';
 import React, { useEffect, useState } from 'react';
 import '../Components/Add_User.css';
@@ -21,12 +22,6 @@ const roleChoices = {
   SUPER_ADMIN: 'Super Admin',
   LGU_ADMIN: 'LGU Admin',
   BARANGAY_OFFICIAL: 'Barangay Official',
-}
-
-const positionsByRole = {
-  SUPER_ADMIN: ['System Administrator'],
-  LGU_ADMIN: ['Municipal Mayor', 'Municipal Vice Mayor', 'Municipal Administrator', 'MDRRMO Head', 'MDRRMO Personnel', 'Municipal Department Head', 'LGU Staff'],
-  BARANGAY_OFFICIAL: ['Punong Barangay (Barangay Captain)', 'Barangay Kagawad', 'Barangay Secretary', 'Barangay Tanod', 'Barangay DRRM Committee Member'],
 }
 
 const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OFFICIAL'], initialValues = {}, emailReadOnly = false, title = 'Add New User', submitLabel = 'Add User' }) => {

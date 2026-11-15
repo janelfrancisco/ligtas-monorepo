@@ -1,4 +1,4 @@
-export const createBlankAlert = () => ({ alertType: '', title: '', severity: 'Information', message: '', targets: [] });
+export const createBlankAlert = () => ({ alertType: '', title: '', severity: 'Information', message: '', targets: [], validityMode:'', expiration:'' });
 
 export const updateAlertField = (form, field, value) => ({ ...form, [field]: value });
 

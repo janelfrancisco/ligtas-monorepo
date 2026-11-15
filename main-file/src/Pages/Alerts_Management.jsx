@@ -1,3 +1,5 @@
+import DeactivateAlertDialog from '../Components/DeactivateAlertDialog';
+import {alertState,useAlertClock,manilaInput,validityPayload} from '../data/alertLifecycle';
 import useConfirmation from '../hooks/useConfirmation';
 import { prioritizeRecords } from '../data/prioritization';
 import Pagination from "../Components/Pagination";
@@ -52,7 +54,7 @@ const matchesHistoryBarangay = (alert, barangay) => {
   return areas.some(area => ['allbarangaysinbalagtas', 'allbarangays'].includes(normalizeHistoryArea(area))
     || normalizeHistoryArea(area) === normalizeHistoryArea(barangay))
 }
-const blankForm = { alertType: '', title: '', severity: 'Information', message: '', targets: [] }
+const blankForm = createBlankAlert()
 
 
 const Alerts_Management = () => {
@@ -80,7 +82,7 @@ const Alerts_Management = () => {
   useEffect(() => { if (incomingSearch) setHistoryQuery(incomingSearch) }, [incomingSearch])
   const emergencyMode = useEmergencyMode()
   const [form, setForm] = useState(createBlankAlert)
-  const severityFromPriority = { Critical: 'Critical', High: 'Warning', Normal: 'Information' }
+  const severityFromPriority = { Critical: 'Critical', High: 'Warning', Normal: 'Information', Low:'Low' }
 const formatAlertMeta = (value) => {
   return timestamp(value)
 }
@@ -99,18 +101,26 @@ const transformAlert = (item) => {
 }
 const { data: historyBackendData, request: saveAlert, refresh: refreshAlerts, loading, error } = useDatabaseResource('alerts', emptyHistory)
 const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyHistory).map(transformAlert)
+  const now=useAlertClock(history)
+  const editingRecord=history.find(alert=>alert.id===draftId)
+  const editingPublished=Boolean(draftId && editingRecord && alertState(editingRecord,now)!=='draft')
+  const editingReadOnly=Boolean(draftId && (!editingRecord || !['draft','published'].includes(alertState(editingRecord,now))))
+  const [deactivating,setDeactivating]=useState(null)
+  const closeDeactivation=useCallback(()=>setDeactivating(null),[])
+  const deactivateAlert=async reason=>{if(!deactivating||!canManage)return;await saveAlert('/'+deactivating.id+'/deactivate',{method:'PATCH',body:{reason}});if(draftId===deactivating.id){setDraftId(null);setForm(blankForm);}await refreshAlerts();setDeactivating(null);setFormNotice('Alert deactivated successfully.');}
+
   const visibleHistory = useMemo(() => {
     const query = historyQuery.trim().toLowerCase()
     return prioritizeRecords(history).filter(alert => {
-      const status = String(alert.status ?? '').toLowerCase()
+      const status = alertState(alert,now)
       // Older published alerts use active/monitoring; keep them in Published results.
-      const statusMatches = !historyStatus || (historyStatus === 'draft' ? status === 'draft' : ['published', 'active', 'monitoring'].includes(status))
+      const statusMatches = !historyStatus || status === historyStatus
       return String(alert.title ?? '').toLowerCase().includes(query)
         && statusMatches
         && (!historySeverity || String(alert.severity).toLowerCase() === historySeverity.toLowerCase())
         && matchesHistoryBarangay(alert, historyBarangay)
     })
-  }, [history, historyQuery, historyStatus, historySeverity, historyBarangay])
+  }, [history, historyQuery, historyStatus, historySeverity, historyBarangay, now])
   const historyPages = Math.max(1, Math.ceil(visibleHistory.length / historyPageSize))
   const currentHistoryPage = Math.min(historyPage, historyPages)
   const historyStart = (currentHistoryPage - 1) * historyPageSize
@@ -126,25 +136,26 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
   const clearForm = () => { setForm(blankForm); setDraftId(null); setFormNotice('') }
    const sendAlert = async (event, publish = true) => {
     event.preventDefault()
-    if (submitting || !canManage) return
+    if (submitting || !canManage || editingReadOnly) return
+    let validity;try{validity=validityPayload(form,editingRecord);}catch(error){setFormNotice(error.message);return}
     if (!form.alertType || !form.title.trim() || !form.message.trim() || !form.targets.length) { setFormNotice('Complete all required fields and select at least one target area.'); return }
-    const priorityFromSeverity = { Critical: 'Critical', Warning: 'High', Information: 'Normal' }
+    const priorityFromSeverity = { Critical: 'Critical', Warning: 'High', Information: 'Normal', Low:'Low' }
     const barangayIdMap = {
       'Barangay Borol 1st': 'barangay_borol_1st', 'Barangay Borol 2nd': 'barangay_borol_2nd', 'Barangay Dalig': 'barangay_dalig',
       'Barangay Longos': 'barangay_longos', 'Barangay Panginay': 'barangay_panginay', 'Barangay Pulong Gubat': 'barangay_pulong_gubat',
       'Barangay San Juan': 'barangay_san_juan', 'Barangay Santol': 'barangay_santol', 'Barangay Wawa': 'barangay_wawa',
     }
     const barangayIds = form.targets.length === barangays.length ? [] : form.targets.map((name) => barangayIdMap[name]).filter(Boolean)
-    if (publish && !await confirm({ title: 'Publish alert?', message: 'Publish this alert and notify the selected recipients?', confirmLabel: 'Publish alert' })) return
+    if (publish && !editingPublished && !await confirm({ title: 'Publish alert?', message: 'Publish this alert and notify the selected recipients?', confirmLabel: 'Publish alert' })) return
     setSubmitting(true)
     try {
     await saveAlert(draftId ? '/' + draftId : '', {
       method: draftId ? 'PATCH' : 'POST',
-      body: { category: form.alertType, priority: priorityFromSeverity[form.severity] || 'Normal', title: form.title, message: form.message, barangayIds, publish },
+      body: { ...validity, ...(draftId?{expectedRevision:editingRecord?.revision || 0}:{}), category: form.alertType, priority: priorityFromSeverity[form.severity] || 'Normal', title: form.title, message: form.message, barangayIds, publish },
     })
-    if (draftId && publish) await saveAlert('/' + draftId + '/publish', { method: 'PATCH' })
+    if (draftId && publish && !editingPublished) await saveAlert('/' + draftId + '/publish', { method: 'PATCH' })
     await refreshAlerts()
-    setDraftId(null); setForm(blankForm); setFormNotice(publish ? 'Alert published successfully.' : 'Draft saved successfully.')
+    setDraftId(null); setForm(blankForm); setFormNotice(editingPublished ? 'Alert updated successfully.' : publish ? 'Alert published successfully.' : 'Draft saved successfully.')
     } catch (error) { setFormNotice(error.message || 'Unable to send this alert. Please try again.') }
     finally { setSubmitting(false) }
   }
@@ -152,10 +163,11 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
   const manageDraft = async (alert, action) => {
     if (submitting || !canManage) return
     if (action === 'Edit') {
+      if(!['draft','published'].includes(alertState(alert,now)))return;
       const ids = alert.locationScope?.barangayIds || []
       setDraftId(alert.id)
-      setForm({ alertType: alert.type, title: alert.title, message: alert.message, severity: alert.severity, targets: ids.length ? barangays.filter(name => ids.includes('barangay_' + name.replace('Barangay ', '').toLowerCase().replaceAll(' ', '_'))) : [...barangays] })
-      setFormNotice('Editing draft. Save changes or publish when ready.')
+      setForm({ alertType: alert.type, title: alert.title, message: alert.message, severity: alert.severity, validityMode:alert.validityMode || (alert.expiresAt?'scheduled':'manual'),expiration:manilaInput(alert.expiresAt), targets: ids.length ? barangays.filter(name => ids.includes('barangay_' + name.replace('Barangay ', '').toLowerCase().replaceAll(' ', '_'))) : [...barangays] })
+      setFormNotice(alertState(alert,now)==='draft'?'Editing draft. Save changes or publish when ready.':'Editing published alert. Changes are recorded in Audit Logs.')
       alertTitleRef.current?.focus({ preventScroll: true })
       alertFormRef.current?.scrollIntoView?.({ behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' })
       return
@@ -191,13 +203,16 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
       <section className="alerts-layout">
         <div className="alerts-left-column">
           <form ref={alertFormRef} className="alert-form-card" onSubmit={event => sendAlert(event)}>
-            <h2><span aria-hidden="true">➤</span>{draftId ? 'Edit Draft Alert' : 'Create Resident Alert'}</h2>
-            <label className="alert-field"><span>Alert Type <b>*</b></span><select value={form.alertType} onChange={(event) => updateField('alertType', event.target.value)}><option value="">Select alert type...</option>{alertTypes.map((type) => <option value={type} key={type}>{type}</option>)}</select></label>
-            <label className="alert-field"><span>Alert Title <b>*</b></span><input ref={alertTitleRef} value={form.title} onChange={(event) => updateField('title', event.target.value)} placeholder="Enter alert title" /></label>
-            <label className="alert-field"><span>Severity Level <b>*</b></span><select value={form.severity} onChange={(event) => updateField('severity', event.target.value)}><option>Information</option><option>Warning</option><option>Critical</option></select></label>
-            <label className="alert-field alert-message-field"><span>Alert Message <b>*</b></span><textarea value={form.message} onChange={(event) => updateField('message', event.target.value)} placeholder="Enter detailed alert message" /></label>
-            <fieldset className="target-field"><legend>Target Areas <b>*</b></legend><div className="target-grid">{barangays.map((barangay) => <label className="target-option" key={barangay}><input type="checkbox" checked={form.targets.includes(barangay)} onChange={() => toggleTarget(barangay)} /><span>{barangay}</span></label>)}<label className="target-option target-all"><input type="checkbox" checked={form.targets.length === barangays.length} onChange={() => toggleTarget('all')} /><span>All Barangays</span></label></div></fieldset>
-            <div className="alert-form-actions"><button type="submit" className="send-alert-button" disabled={submitting || !canManage} aria-busy={submitting}><span aria-hidden="true">➤</span>{submitting ? 'Saving...' : 'Publish Alert'}</button><button type="button" className="clear-alert-button" disabled={submitting || !canManage} onClick={event => sendAlert(event, false)}>Save as Draft</button><button type="button" className="clear-alert-button" disabled={submitting} onClick={clearForm}>Clear Form</button>{formNotice && <p className={formNotice.includes('successfully') ? 'form-notice success' : 'form-notice'} role="status">{formNotice}</p>}</div>
+            <h2><span aria-hidden="true">➤</span>{draftId ? editingPublished?'Edit Active Alert':'Edit Draft Alert' : 'Create Resident Alert'}</h2>
+            <label className="alert-field"><span>Alert Type <b>*</b></span><select disabled={editingPublished || editingReadOnly} value={form.alertType} onChange={(event) => updateField('alertType', event.target.value)}><option value="">Select alert type...</option>{alertTypes.map((type) => <option value={type} key={type}>{type}</option>)}</select></label>
+            <label className="alert-field"><span>Alert Title <b>*</b></span><input ref={alertTitleRef} disabled={editingReadOnly} value={form.title} onChange={(event) => updateField('title', event.target.value)} placeholder="Enter alert title" /></label>
+            <label className="alert-field"><span>Severity Level <b>*</b></span><select disabled={editingReadOnly} value={form.severity} onChange={(event) => updateField('severity', event.target.value)}><option>Information</option><option>Warning</option><option>Critical</option><option>Low</option></select></label>
+            <label className="alert-field alert-message-field"><span>Alert Message <b>*</b></span><textarea disabled={editingReadOnly} value={form.message} onChange={(event) => updateField('message', event.target.value)} placeholder="Enter detailed alert message" /></label>
+            <label className="alert-field"><span>Alert Validity <b>*</b></span><select aria-label="Alert Validity" required value={form.validityMode} disabled={editingReadOnly} onChange={event=>updateField('validityMode',event.target.value)}><option value="">Select alert validity</option><option value="scheduled">Set Expiration Date &amp; Time</option><option value="manual">Until Manually Deactivated</option></select></label>
+            {form.validityMode==='scheduled'&&<label className="alert-field"><span>Expiration (Asia/Manila) <b>*</b></span><input aria-label="Expiration (Asia/Manila)" type="datetime-local" required disabled={editingReadOnly} value={form.expiration} min={manilaInput(now)} onChange={event=>updateField('expiration',event.target.value)}/></label>}
+            {editingReadOnly&&<p role="status" className="form-notice">This alert is read-only. Create a new alert to publish another warning.</p>}
+            <fieldset className="target-field"><legend>Target Areas <b>*</b></legend><div className="target-grid">{barangays.map((barangay) => <label className="target-option" key={barangay}><input type="checkbox" disabled={editingReadOnly} checked={form.targets.includes(barangay)} onChange={() => toggleTarget(barangay)} /><span>{barangay}</span></label>)}<label className="target-option target-all"><input type="checkbox" checked={form.targets.length === barangays.length} onChange={() => toggleTarget('all')} /><span>All Barangays</span></label></div></fieldset>
+            <div className="alert-form-actions"><button type="submit" className="send-alert-button" disabled={submitting || !canManage || editingReadOnly} aria-busy={submitting}><span aria-hidden="true">➤</span>{submitting ? 'Saving...' : editingPublished?'Save Changes':'Publish Alert'}</button>{!editingPublished && <button type="button" className="clear-alert-button" disabled={submitting || !canManage || editingReadOnly} onClick={event => sendAlert(event, false)}>Save as Draft</button>}<button type="button" className="clear-alert-button" disabled={submitting} onClick={clearForm}>Clear Form</button>{formNotice && <p className={formNotice.includes('successfully') ? 'form-notice success' : 'form-notice'} role="status">{formNotice}</p>}</div>
           </form>
         </div>
         <aside className="alerts-right-column">
@@ -208,21 +223,22 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
             <div className="alert-history-top"><h2 id="alert-history-heading"><svg className="alert-history-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.7-6.4L3 8M3 3v5h5M12 7v5l3 2" /></svg>Alert History</h2><label>Alerts per page<select aria-label="Alerts per page" value={historyPageSize} onChange={event => setHistoryPageSize(Number(event.target.value))}><option>10</option><option>25</option><option>50</option></select></label></div>
             <div className="alert-history-filters" role="group" aria-label="Alert history filters">
               <label className="history-title-search">Search by title<input type="search" value={historyQuery} onChange={event => setHistoryQuery(event.target.value)} placeholder="Search alert titles..." /></label>
-              <label>Status<select value={historyStatus} onChange={event => setHistoryStatus(event.target.value)}><option value="">All</option><option value="draft">Draft</option><option value="published">Published</option></select></label>
+              <label>Status<select value={historyStatus} onChange={event => setHistoryStatus(event.target.value)}><option value="">All</option><option value="draft">Draft</option><option value="published">Published</option><option value="expired">Expired</option><option value="deactivated">Deactivated</option></select></label>
               <label>Severity<select value={historySeverity} onChange={event => setHistorySeverity(event.target.value)}><option value="">All</option>{['Information', 'Warning', 'Critical'].map(severity => <option key={severity}>{severity}</option>)}</select></label>
               <label>Barangay<select value={historyBarangay} onChange={event => setHistoryBarangay(event.target.value)}><option value="">All Barangays</option>{barangays.map(barangay => <option key={barangay}>{barangay}</option>)}</select></label>
               <button type="button" className="clear-alert-button" onClick={resetHistoryFilters}>Reset Filters</button>
             </div>
             <div className="alert-history-list">{pageHistory.length ? pageHistory.map(alert => <div key={alert.id}><button type="button" className={'history-alert history-alert-button ' + alert.severity.toLowerCase()} key={alert.id} aria-label={'View alert: ' + alert.title} onClick={() => setSelectedHistoryId(alert.id)}>
               <span className="history-heading"><span className="history-title" data-no-translate>{alert.title}</span><strong>{alert.severity === 'Information' ? 'INFO' : alert.severity.toUpperCase()}</strong></span>
-              <span className="history-brief-meta" data-no-translate><span>{alert.type}</span>{alert.status === 'draft' && <b>Draft</b>}{(alert.publishedAt || alert.createdAt) && <span>{timestamp(alert.publishedAt || alert.createdAt)}</span>}</span>
+              <span className="history-brief-meta" data-no-translate><span>{alert.type}</span><b className={'alert-lifecycle-badge '+alertState(alert,now)}>{(alertState(alert,now) || 'Status not recorded').replace(/^./,letter=>letter.toUpperCase())}</b>{(alert.publishedAt || alert.createdAt) && <span>{timestamp(alert.publishedAt || alert.createdAt)}</span>}</span>
               <span className="history-preview" data-no-translate>{alert.message.length > 160 ? alert.message.slice(0,160).trimEnd() + '…' : alert.message}</span>
-            </button>{alert.status === 'draft' && canManage && <div className="draft-history-actions">{['Edit', 'Publish', 'Delete'].map(action => <button type="button" key={action} disabled={submitting} onClick={() => manageDraft(alert, action)}>{action}</button>)}</div>}</div>) : <p className="data-status">{hasHistoryFilters ? 'No alerts match your filters.' : loading ? 'Loading alert history...' : error ? 'Alert history is unavailable.' : 'No alerts recorded.'}</p>}</div>
+            </button>{['draft','published'].includes(alertState(alert,now)) && canManage && <div className="draft-history-actions">{(alertState(alert,now)==='draft'?['Edit','Publish','Delete']:['Edit','Deactivate']).map(action => <button type="button" key={action} disabled={submitting} onClick={() => action==='Deactivate'?setDeactivating(alert):manageDraft(alert, action)}>{action}</button>)}</div>}</div>) : <p className="data-status">{hasHistoryFilters ? 'No alerts match your filters.' : loading ? 'Loading alert history...' : error ? 'Alert history is unavailable.' : 'No alerts recorded.'}</p>}</div>
             {visibleHistory.length > 0 && <Pagination total={visibleHistory.length} page={currentHistoryPage} pageSize={historyPageSize} onPageChange={setHistoryPage} noun="alerts" />}
           </section>
       </section>
     </main>
-    {selectedHistoryId !== null && <AlertHistoryDetails alert={selectedHistory} onClose={closeHistory} />}
+    {deactivating && <DeactivateAlertDialog alert={deactivating} onClose={closeDeactivation} onConfirm={deactivateAlert}/>}
+    {selectedHistoryId !== null && <AlertHistoryDetails alert={selectedHistory?{...selectedHistory,status:alertState(selectedHistory,now)}:null} onClose={closeHistory} />}
   </div>
 }
 

@@ -256,10 +256,10 @@ test('access-request approval registers through POST /users with the request ID'
   expect(await screen.findByText(/has been registered successfully/)).toBeInTheDocument();
 });
 
-test('access-request rejection sends a reason and accurately reports that email was not sent', async () => {
+test.each([{label:'unavailable delivery status',notification:{emailSent:false},message:/No email notification was sent/},{label:'SMTP accepted',notification:{emailSent:true,emailStatus:'accepted'},message:/rejection email with the reason was sent/},{label:'missing SMTP configuration',notification:{emailSent:false,emailStatus:'not_configured'},message:/outgoing email is not configured/},{label:'SMTP delivery failure',notification:{emailSent:false,emailStatus:'failed'},message:/email delivery failed/}])('access-request rejection sends the reason and reports $label', async ({notification,message}) => {
   mockSession.user = { id: 'super-1', role: 'SUPER_ADMIN', name: 'Super Admin' };
   const request = { id: 'access-req-43', fullName: 'Applicant Example', email: 'applicant@example.test', role: 'LGU Admin', status: 'Pending', reason: 'Municipal response work' };
-  const rejectRequest = jest.fn().mockResolvedValue({ status: 'Rejected', notification: { emailSent: false } });
+  const rejectRequest = jest.fn().mockResolvedValue({ status: 'Rejected', notification });
   mockUseDatabaseResource.mockImplementation(path => path === 'users/access'
     ? { data: { canView: true, canManage: true }, loading: false, error: null, refresh: jest.fn() }
     : path === 'access-requests'
@@ -269,14 +269,14 @@ test('access-request rejection sends a reason and accurately reports that email 
   render(<User_Management />);
   fireEvent.click(screen.getByRole('row', { name: /Review access request from Applicant Example/ }));
   fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
-  expect(screen.getByText(/only if delivery is configured/)).toBeInTheDocument();
+  expect(screen.getByText(/rejection reason will be emailed/)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Reason for rejection'), { target: { value: 'Please provide an official appointment record.' } });
   fireEvent.click(screen.getByRole('button', { name: 'Confirm rejection' }));
 
   await waitFor(() => expect(rejectRequest).toHaveBeenCalledWith('/access-req-43', {
     method: 'PATCH', body: { status: 'Rejected', rejectionReason: 'Please provide an official appointment record.' },
   }));
-  expect(await screen.findByText(/No email notification was sent/)).toBeInTheDocument();
+  expect(await screen.findByText(message)).toBeInTheDocument();
 });
 
 test('all directory timestamps render in Manila time and invalid or missing values stay unrecorded', () => {

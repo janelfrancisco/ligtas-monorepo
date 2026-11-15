@@ -50,7 +50,7 @@ test('road conditions refresh, open complete reports and link to the road catego
  expect(mockNavigate).toHaveBeenLastCalledWith('/Reports_Management?category=road');
 });
 
-test('recent alerts show three newest unique active records and open complete details', () => {
+test('recent alerts show up to five priority-sorted active records and open complete details', () => {
  const now = Date.now();
  const date = minutes => new Date(now - minutes * 60000).toISOString();
  const message = 'Read the complete safety instructions. '.repeat(20) + 'Final instruction.';
@@ -67,11 +67,11 @@ test('recent alerts show three newest unique active records and open complete de
  useDatabaseResource.mockImplementation(path => resource(path === 'dashboard' ? {updatedAt:date(0),recentAlerts:records} : {}));
  render(<Dashboard />);
  const panel = screen.getByRole('heading', {name:'Recent Active Alerts'}).closest('.alerts-panel');
- expect(within(panel).getAllByRole('heading', {level:3}).map(heading => heading.textContent)).toEqual(['Newest advisory','Second advisory','Third advisory']);
- expect(panel.querySelectorAll('.dashboard-alert-preview')).toHaveLength(3);
+ expect(within(panel).getAllByRole('heading', {level:3}).map(heading => heading.textContent)).toEqual(['Second advisory','Older critical','Third advisory','Newest advisory']);
+ expect(panel.querySelectorAll('.dashboard-alert-preview')).toHaveLength(4);
  expect(within(panel).getByText('Normal')).toBeInTheDocument();
  expect(panel.querySelector('time')).not.toHaveTextContent('Manila');
- expect(panel.querySelector('time')).toHaveAttribute('dateTime',newest.publishedAt);
+ expect(panel.querySelector('time')).toHaveAttribute('dateTime',date(2));
  const details = within(panel).getByRole('button', {name:'View details: Newest advisory'});
  details.focus(); fireEvent.click(details);
  const dialog = screen.getByRole('dialog', {name:'Alert Details'});

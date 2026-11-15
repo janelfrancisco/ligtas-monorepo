@@ -244,7 +244,8 @@ export default function User_Management() {
       await accessRequestsResource.refresh()
       setSelectedAccessRequest(null)
       const emailSent = result?.notification?.emailSent === true
-      setNotice(`Access request from ${request.fullName || request.email} was rejected. ${emailSent ? 'The applicant was emailed the reason.' : 'No email notification was sent.'}`)
+      const emailMessage = emailSent ? 'A rejection email with the reason was sent to the applicant.' : ({not_configured:'No email notification was sent: outgoing email is not configured.',invalid_recipient:'No email notification was sent: the requester email address is invalid.',failed:'No email notification was sent: email delivery failed.'})[result?.notification?.emailStatus] || 'No email notification was sent.'
+      setNotice(`Access request from ${request.fullName || request.email} was rejected. ${emailMessage}`)
     } catch (error) {
       setRequestActionError(error?.message || 'Unable to reject this access request.')
     } finally {

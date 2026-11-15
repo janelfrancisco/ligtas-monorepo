@@ -1,3 +1,4 @@
+import {useAlertClock} from '../data/alertLifecycle';
 import AlertHistoryDetails from '../Components/AlertHistoryDetails';
 import ReportDetails from './Reports_Window';
 import { transformReport } from './Reports_Management';
@@ -89,7 +90,8 @@ const Dashboard = () => {
   }
   const number = value => ready && typeof value === 'number' ? value.toLocaleString() : '—'
   const centers = data?.evacuationCenters?.centers || []
-  const alerts = recentDashboardAlerts(data?.recentAlerts || [])
+  const alertNow=useAlertClock(data?.recentAlerts || [])
+  const alerts = recentDashboardAlerts(data?.recentAlerts || [],alertNow)
   const [selectedAlertId, setSelectedAlertId] = useState(null)
   const closeAlertDetails = useCallback(() => setSelectedAlertId(null), [])
   const selectedAlert = alerts.find(alert => alert.id === selectedAlertId) || null

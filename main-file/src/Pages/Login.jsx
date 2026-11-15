@@ -122,10 +122,7 @@ const Login = () => {
                           <input type={getPasswordInputType(passwordVisible)} id="password" 
                           name="password" autoComplete="current-password" 
                           placeholder="Enter your password" required />
-                          <img src={passwordVisible ? eye_visible : eye_private} 
-                          alt="Toggle Password Visibility" 
-                          className="eye-toggle" 
-                          onClick={() => setPasswordVisible(toggleBoolean)} />
+                          <button type="button" className="eye-toggle" aria-label={passwordVisible ? 'Hide password' : 'Show password'} aria-pressed={passwordVisible} onClick={() => setPasswordVisible(toggleBoolean)}><img src={passwordVisible ? eye_visible : eye_private} alt="" /></button>
                         </div>
                         <button type="button" className="forgot" onClick={() => { setForgotPasswordOpen((open) => !open); setResetMessage(''); setResetError(''); }}>Forgot Password?</button>
                         <button type="submit" className="login-button" disabled={submitting} aria-busy={submitting}>

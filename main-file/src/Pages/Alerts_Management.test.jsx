@@ -57,6 +57,7 @@ test('save a draft, reload history, and edit its saved fields and targets', asyn
  fireEvent.change(screen.getByLabelText(/Alert Title/), { target: { value: draft.title } });
  fireEvent.change(screen.getByLabelText(/Alert Message/), { target: { value: draft.message } });
  fireEvent.click(screen.getByLabelText('Barangay Dalig'));
+ fireEvent.change(screen.getByLabelText('Alert Validity'),{target:{value:'manual'}});
  fireEvent.click(screen.getByRole('button', { name: 'Save as Draft' }));
  await waitFor(() => expect(save).toHaveBeenCalledWith('', expect.objectContaining({method:'POST',body:expect.objectContaining({publish:false,barangayIds:['barangay_dalig']})})));
  unmount();
@@ -162,4 +163,25 @@ test('deleting a draft requires confirmation and cancel preserves it without a w
  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Cancel'}));expect(save).not.toHaveBeenCalled();
  expect(screen.getByRole('button',{name:'View alert: Draft advisory'})).toBeInTheDocument();
  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+});
+
+
+test('new alerts require validity and scheduled expiration is sent in Manila time',async()=>{
+ useDatabaseResource.mockImplementation(()=>resource([]));render(<AlertsManagement/>);
+ fireEvent.change(screen.getByLabelText(/Alert Type/),{target:{value:'Flood Warning'}});fireEvent.change(screen.getByLabelText(/Alert Title/),{target:{value:'Scheduled advisory'}});fireEvent.change(screen.getByLabelText(/Alert Message/),{target:{value:'Follow official guidance.'}});fireEvent.click(screen.getByLabelText('Barangay Dalig'));
+ fireEvent.click(screen.getByRole('button',{name:'Save as Draft'}));expect(save).not.toHaveBeenCalled();expect(screen.getByText(/Select alert validity and a future/)).toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText('Alert Validity'),{target:{value:'scheduled'}});fireEvent.change(screen.getByLabelText('Expiration (Asia/Manila)'),{target:{value:'2099-01-01T12:00'}});fireEvent.click(screen.getByRole('button',{name:'Save as Draft'}));
+ await waitFor(()=>expect(save).toHaveBeenCalledWith('',expect.objectContaining({body:expect.objectContaining({validityMode:'scheduled',expiresAt:'2099-01-01T04:00:00.000Z'})})));
+});
+
+test('published alerts allow controlled editing and deactivation with a required reason',async()=>{
+ const alert={...draft,id:'published-1',status:'published',validityMode:'manual',revision:3,publishedAt:new Date().toISOString()};useDatabaseResource.mockImplementation(()=>resource([alert]));render(<AlertsManagement/>);
+ fireEvent.click(screen.getByRole('button',{name:'Edit',exact:true}));expect(screen.getByRole('heading',{name:/Edit Active Alert/})).toBeInTheDocument();expect(screen.getByLabelText(/Alert Type/)).toBeDisabled();expect(screen.queryByRole('button',{name:'Save as Draft'})).not.toBeInTheDocument();
+ fireEvent.change(screen.getByLabelText(/Alert Message/),{target:{value:'Updated safety guidance.'}});fireEvent.click(screen.getByRole('button',{name:'Save Changes'}));await waitFor(()=>expect(save).toHaveBeenCalledWith('/published-1',expect.objectContaining({method:'PATCH',body:expect.objectContaining({message:'Updated safety guidance.',expectedRevision:3,validityMode:'manual'})})));
+ fireEvent.click(screen.getByRole('button',{name:'Deactivate',exact:true}));const dialog=screen.getByRole('alertdialog');expect(within(dialog).getByRole('button',{name:'Deactivate alert',exact:true})).toBeDisabled();fireEvent.change(within(dialog).getByLabelText('Reason for deactivation'),{target:{value:'Superseded by a newer advisory.'}});fireEvent.click(within(dialog).getByRole('button',{name:'Deactivate alert',exact:true}));await waitFor(()=>expect(save).toHaveBeenCalledWith('/published-1/deactivate',{method:'PATCH',body:{reason:'Superseded by a newer advisory.'}}));
+});
+
+test('expired and deactivated records remain visible as read-only history',()=>{
+ const endedRecords=[{...draft,id:'expired',status:'published',title:'Expired alert',validityMode:'scheduled',expiresAt:new Date(Date.now()-1000).toISOString()},{...draft,id:'cancelled',status:'deactivated',title:'Cancelled alert'}];useDatabaseResource.mockImplementation(()=>resource(endedRecords));render(<AlertsManagement/>);
+ expect(screen.getByRole('button',{name:'View alert: Expired alert'})).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Edit',exact:true})).not.toBeInTheDocument();expect(screen.queryByRole('button',{name:'Deactivate',exact:true})).not.toBeInTheDocument();changeHistoryFilter('Status','expired');expect(historyEntries()).toEqual(['Expired alert']);
 });
