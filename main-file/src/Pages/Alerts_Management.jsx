@@ -54,6 +54,7 @@ const matchesHistoryBarangay = (alert, barangay) => {
   return areas.some(area => ['allbarangaysinbalagtas', 'allbarangays'].includes(normalizeHistoryArea(area))
     || normalizeHistoryArea(area) === normalizeHistoryArea(barangay))
 }
+const HistoryActionIcon = ({action}) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{({Edit:<><path d="m16 3 5 5L9 20l-6 1 1-6Z"/><path d="m14 5 5 5"/></>,Publish:<><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M4 14v6h16v-6"/></>,Delete:<><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></>,Deactivate:<><path d="M12 3v9"/><path d="M6 5a9 9 0 1 0 12 0"/></>})[action]}</svg>;
 const blankForm = createBlankAlert()
 
 
@@ -228,11 +229,15 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
               <label>Barangay<select value={historyBarangay} onChange={event => setHistoryBarangay(event.target.value)}><option value="">All Barangays</option>{barangays.map(barangay => <option key={barangay}>{barangay}</option>)}</select></label>
               <button type="button" className="clear-alert-button" onClick={resetHistoryFilters}>Reset Filters</button>
             </div>
-            <div className="alert-history-list">{pageHistory.length ? pageHistory.map(alert => <div key={alert.id}><button type="button" className={'history-alert history-alert-button ' + alert.severity.toLowerCase()} key={alert.id} aria-label={'View alert: ' + alert.title} onClick={() => setSelectedHistoryId(alert.id)}>
-              <span className="history-heading"><span className="history-title" data-no-translate>{alert.title}</span><strong>{alert.severity === 'Information' ? 'INFO' : alert.severity.toUpperCase()}</strong></span>
-              <span className="history-brief-meta" data-no-translate><span>{alert.type}</span><b className={'alert-lifecycle-badge '+alertState(alert,now)}>{(alertState(alert,now) || 'Status not recorded').replace(/^./,letter=>letter.toUpperCase())}</b>{(alert.publishedAt || alert.createdAt) && <span>{timestamp(alert.publishedAt || alert.createdAt)}</span>}</span>
-              <span className="history-preview" data-no-translate>{alert.message.length > 160 ? alert.message.slice(0,160).trimEnd() + '…' : alert.message}</span>
-            </button>{['draft','published'].includes(alertState(alert,now)) && canManage && <div className="draft-history-actions">{(alertState(alert,now)==='draft'?['Edit','Publish','Delete']:['Edit','Deactivate']).map(action => <button type="button" key={action} disabled={submitting} onClick={() => action==='Deactivate'?setDeactivating(alert):manageDraft(alert, action)}>{action}</button>)}</div>}</div>) : <p className="data-status">{hasHistoryFilters ? 'No alerts match your filters.' : loading ? 'Loading alert history...' : error ? 'Alert history is unavailable.' : 'No alerts recorded.'}</p>}</div>
+            <div className="history-table-scroll"><table className="history-table" aria-label="Alert history"><thead><tr><th scope="col">Alert</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Published / Created</th><th scope="col">Actions</th></tr></thead><tbody>
+              {pageHistory.map(alert => <tr key={alert.id} className="history-clickable-row" tabIndex={0} aria-label={'View alert details: '+alert.title} onClick={event=>{if(!event.target.closest('button'))setSelectedHistoryId(alert.id)}} onKeyDown={event=>{if(event.target===event.currentTarget&&['Enter',' '].includes(event.key)){event.preventDefault();setSelectedHistoryId(alert.id)}}}>
+                <td><button type="button" className="history-alert-button history-table-preview" aria-label={'View alert: '+alert.title} onClick={()=>setSelectedHistoryId(alert.id)}><span className="history-title" data-no-translate>{alert.title}</span><span className="history-table-type">{alert.type}</span><span className="history-preview" data-no-translate>{alert.message.length>160?alert.message.slice(0,160).trimEnd()+'\u2026':alert.message}</span></button></td>
+                <td><span className={'history-priority '+alert.severity.toLowerCase()}>{alert.severity==='Information'?'Information':alert.severity}</span></td>
+                <td><span className={'history-status '+alertState(alert,now)}>{(alertState(alert,now)||'Unrecorded').replace(/^./,letter=>letter.toUpperCase())}</span></td>
+                <td><time className="history-table-time">{(alert.publishedAt||alert.createdAt)?timestamp(alert.publishedAt||alert.createdAt):'Not recorded'}</time></td>
+                <td>{['draft','published'].includes(alertState(alert,now))&&canManage?<div className="draft-history-actions" role="group" aria-label={'Actions for '+alert.title}>{(alertState(alert,now)==='draft'?['Publish','Edit','Delete']:['Edit','Deactivate']).map(action=><button type="button" className={'history-action-icon '+action.toLowerCase()} aria-label={action} title={action} key={action} disabled={submitting} onClick={()=>action==='Deactivate'?setDeactivating(alert):manageDraft(alert,action)}><HistoryActionIcon action={action}/></button>)}</div>:<span className="history-read-only">Read only</span>}</td>
+              </tr>)}
+            </tbody></table>{!pageHistory.length&&<p className="data-status">{hasHistoryFilters?'No alerts match your filters.':loading?'Loading alert history...':error?'Alert history is unavailable.':'No alerts recorded.'}</p>}</div>
             {visibleHistory.length > 0 && <Pagination total={visibleHistory.length} page={currentHistoryPage} pageSize={historyPageSize} onPageChange={setHistoryPage} noun="alerts" />}
           </section>
       </section>

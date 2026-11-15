@@ -1,0 +1,57 @@
+/* Match Alert History's compact icon actions without changing table workflows. */
+body #root .um-scroll .um-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+body #root :is(.um-scroll .um-actions, .rm-table-action) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid #d8e3ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #2459a6;
+  line-height: 1;
+  cursor: pointer;
+}
+
+body #root :is(.um-scroll .um-actions, .rm-table-action) button svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+body #root :is(.um-scroll .um-actions, .rm-table-action) button:hover {
+  background: #edf4ff;
+  border-color: #9bbce8;
+}
+
+body #root .um-scroll .um-actions button:is(.delete, .deactivate) {
+  color: #b33b45;
+}
+
+body #root .um-scroll .um-actions button:is(.delete, .deactivate):hover {
+  background: #fff0f1;
+  border-color: #edb8bd;
+}
+
+body #root :is(.um-scroll .um-actions, .rm-table-action) button:focus-visible {
+  outline: 2px solid #3574c9;
+  outline-offset: 2px;
+}
+
+body #root :is(.um-scroll .um-actions, .rm-table-action) button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}

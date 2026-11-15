@@ -125,7 +125,7 @@ const Reports_Analytics = () => {
           <footer className='ra-rank-footer'><span>Total: <b>{view?.total ?? '—'} reports</b> across {barangays.length} saved barangay groups</span><b>{view?.barangayLeader || ''}</b></footer>
         </article><article className='ra-panel ra-roads-panel'>
           <header className='ra-panel-heading'><div><h2><Alert />Most Affected Roads</h2></div></header>
-          <div className='ra-road-list'>{roads.map(([name, barangay, count], index) => <div className='ra-road-row' key={`${name}-${index}`}><span>{index + 1}</span><div><b>{name}</b><small>{barangay}</small><i><em style={{ width: `${getPercentage(count, view?.roadMaximum || 1)}%` }} /></i></div><strong>{count}</strong></div>)}</div>
+          <div className='ra-road-list' tabIndex={roads.length ? 0 : undefined} role='region' aria-label='Most affected roads ranking'>{roads.map(([name, barangay, count], index) => <div className='ra-road-row' key={`${name}-${index}`}><span>{index + 1}</span><div><b>{name}</b><small>{barangay}</small><i><em style={{ width: `${getPercentage(count, view?.roadMaximum || 1)}%` }} /></i></div><strong>{count}</strong></div>)}</div>
           {!roads.length && <p className='ra-analytics-empty'>No named road reports loaded.</p>}
         </article></section>
       <section className='ra-evacuation-grid' aria-label='Evacuation analytics'><EvacueesByBarangay data={view?.evacuation} /><CenterUtilization data={view?.evacuation} /></section>

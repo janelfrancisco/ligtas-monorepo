@@ -18,6 +18,7 @@ import { PreferencesProvider } from './contexts/PreferencesContext.jsx';
 import './Components/Theme.css';
 import './Components/SystemPolish.css';
 import './Components/KeyMetrics.css';
+import './Components/TableActions.css';
 import AuthenticatedActivity from './Components/AuthenticatedActivity.jsx';
 
 function RequireSession() {

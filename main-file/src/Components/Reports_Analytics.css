@@ -57,3 +57,17 @@ body #root .ra-export-toolbar .ra-title-actions { flex-wrap:wrap; justify-conten
 @media(max-width:820px) {
   body #root .ra-page .ra-export-toolbar { margin-inline:12px; }
 }
+
+/* Keep the road ranking compact while retaining every recorded road. */
+body #root .ra-page .ra-roads-panel { min-height:0; align-self:start; }
+body #root .ra-page .ra-road-list {
+  box-sizing:border-box;
+  max-height:320px;
+  overflow-y:auto;
+  padding-right:6px;
+  scrollbar-gutter:stable;
+  align-content:start;
+}
+body #root .ra-page .ra-road-list:focus-visible { outline:2px solid #3574c9; outline-offset:3px; border-radius:6px; }
+body #root .ra-page .ra-road-row > div { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:640px) { body #root .ra-page .ra-road-list { max-height:280px; } }

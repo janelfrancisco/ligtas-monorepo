@@ -50,6 +50,22 @@ test('an open history dialog follows record updates and handles a removed record
 });
 
 const draft = { id: 'draft-1', title: 'Draft advisory', category: 'Flood Warning', priority: 'High', message: 'Stay prepared.', status: 'draft', locationScope: { type: 'barangay', barangayIds: ['barangay_dalig'] } };
+test('history row cells and keyboard open details while action buttons stay independent',()=>{
+ useDatabaseResource.mockImplementation(()=>resource([draft]));
+ render(<AlertsManagement/>);
+ const row=screen.getByRole('row',{name:'View alert details: Draft advisory'});
+ fireEvent.click(within(row).getByText('Draft',{exact:true}));
+ expect(screen.getByRole('dialog')).toHaveTextContent('Stay prepared.');
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Close',exact:true}));
+ fireEvent.keyDown(row,{key:'Enter'});
+ expect(screen.getByRole('dialog')).toHaveTextContent('Stay prepared.');
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'Close',exact:true}));
+ screen.getByLabelText(/Alert Title/).closest('form').scrollIntoView=jest.fn();
+ fireEvent.click(within(row).getByRole('button',{name:'Edit',exact:true}));
+ expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+ expect(screen.getByLabelText(/Alert Title/)).toHaveValue(draft.title);
+ expect(save).not.toHaveBeenCalled();
+});
 test('save a draft, reload history, and edit its saved fields and targets', async () => {
  useDatabaseResource.mockImplementation(() => resource([]));
  const { unmount } = render(<AlertsManagement />);
@@ -63,7 +79,7 @@ test('save a draft, reload history, and edit its saved fields and targets', asyn
  unmount();
  useDatabaseResource.mockImplementation(() => resource([draft]));
  render(<AlertsManagement />);
- expect(within(screen.getByRole('button', {name:'View alert: Draft advisory'})).getByText('Draft', {exact:true})).toBeInTheDocument();
+ expect(within(screen.getByRole('button', {name:'View alert: Draft advisory'}).closest('tr')).getByText('Draft', {exact:true})).toBeInTheDocument();
  const alertForm = screen.getByLabelText(/Alert Title/).closest('form');
  alertForm.scrollIntoView = jest.fn();
  fireEvent.click(screen.getByRole('button', {name:'Edit',exact:true}));
