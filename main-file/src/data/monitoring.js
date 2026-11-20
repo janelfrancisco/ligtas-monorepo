@@ -1,3 +1,4 @@
+import { isResolvedReport } from './reportTablePresentation';
 import { approvedRoadIssue } from './approvedRoadIssues';
 
 export function coordinate(record) {
@@ -35,7 +36,7 @@ export function roadMidpoint(path) {
 
 export function centerStatus(item) {
   const status = String(item.status || '').toUpperCase();
-  if (status === 'CLOSED') return status;
+  if (['CLOSED', 'DEACTIVATED', 'INACTIVE', 'UNAVAILABLE', 'MAINTENANCE'].includes(status)) return 'CLOSED';
   const capacity = Number(item.capacity ?? item.maxCapacity ?? 0);
   const occupied = Number(item.occupied ?? item.currentOccupancy ?? item.occupancyCount ?? 0);
   if (!Number.isFinite(capacity) || capacity <= 0) return status === 'FULL' ? 'FULL' : 'CAPACITY UNKNOWN';
@@ -56,7 +57,7 @@ export function monitoringRecords(data = {}, { hideResolved = false } = {}) {
   }), ...reports.filter(item => /road/i.test(item.type || item.reportType || ''))];
   return [['flood', floods], ['road', roads], ['center', data.evacuationCenters]].flatMap(([kind, items]) =>
     (Array.isArray(items) ? items : [])
-    .filter(item => !hideResolved || kind === 'center' || String(item.status || '').trim().toLowerCase() !== 'resolved')
+    .filter(item => !hideResolved || kind === 'center' || !isResolvedReport(item))
     .map(item => {
       const status = kind === 'center' ? centerStatus(item) : String(item.roadStatus || item.status || item.condition || 'Unknown');
       const terminalReview = ['pending', 'rejected', 'resolved'].includes(String(item.status).toLowerCase()) ? item.status : null;

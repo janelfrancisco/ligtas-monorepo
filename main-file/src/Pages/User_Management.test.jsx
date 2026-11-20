@@ -298,3 +298,15 @@ for(const role of ['LGU_ADMIN','SUPER_ADMIN'])test(role+' can deactivate residen
 test('failed deactivation remains open and does not claim success',async()=>{useAccounts([resident('one')]);mockUserRequest.mockRejectedValue(new Error('Access denied'));render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Residents'}));fireEvent.click(screen.getByRole('button',{name:'Deactivate Resident one'}));fireEvent.click(screen.getByRole('button',{name:'Deactivate account'}));await waitFor(()=>expect(screen.getByRole('alert')).toHaveTextContent('Access denied'));expect(screen.getByRole('alertdialog')).toBeInTheDocument();expect(screen.queryByText('Account deactivated.')).not.toBeInTheDocument();});
 test('inactive residents cannot be deactivated again and CSV has the shared export icon',()=>{useAccounts([resident('one',{disabled:true})]);render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Residents'}));expect(screen.getByRole('button',{name:'Deactivate Resident one'})).toBeDisabled();expect(screen.getByRole('button',{name:'Export CSV'}).querySelector('svg')).not.toBeNull();});
 test('edit user removes photo controls and preserves single-field inputs',()=>{mockSession.user.role='SUPER_ADMIN';render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Barangay Officials (BO)'}));fireEvent.click(screen.getByRole('button',{name:'Edit Barangay Staff'}));expect(screen.getByRole('dialog').querySelector('input[type="file"]')).toBeNull();expect(screen.queryByRole('button',{name:'Change profile picture'})).not.toBeInTheDocument();expect(screen.getByLabelText('Full name')).toBeInTheDocument();expect(screen.getByLabelText('Phone number')).toBeInTheDocument();});
+
+test('LGU Admin cannot see LGU staff requests and the municipal table has no barangay column', () => {
+  const request = {id:'staff-request',role:'LGU Staff',fullName:'Municipal Applicant',status:'Pending',email:'municipal@example.test'};
+  mockUseDatabaseResource.mockImplementation(path => path === 'users/access'
+    ? {data:{canView:true,canManage:false},loading:false,error:null,refresh:jest.fn()}
+    : path === 'access-requests' ? {data:[request],loading:false,error:null,refresh:jest.fn()}
+    : {data:[],loading:false,error:null,refresh:jest.fn(),request:mockUserRequest});
+  render(<User_Management/>);
+  expect(screen.queryByText('Pending Access Requests')).not.toBeInTheDocument();
+  expect(screen.queryByRole('columnheader',{name:/Barangay/})).not.toBeInTheDocument();
+  expect(screen.queryByRole('row',{name:/Municipal Applicant/})).not.toBeInTheDocument();
+});

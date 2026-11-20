@@ -85,7 +85,7 @@ export default function Audit_Logs() {
   const {data:logsBackendData,loading,error,refresh}=useDatabaseResource(resourcePath,placeholderLogs);
   const initialItems=Array.isArray(logsBackendData)?logsBackendData:logsBackendData?.items || [];
   const matchingOlder=older.scope===resourcePath?older:null;
-  const records=[...new Map([...initialItems,...(matchingOlder?.items || [])].map(item=>[item.id || JSON.stringify(item),item])).values()];
+  const records=[...new Map([...initialItems,...(matchingOlder?.items || [])].filter(item=>String(item.actorRole || '').toUpperCase()!=='RESIDENT').map(item=>[item.id || JSON.stringify(item),item])).values()];
   const cursor=matchingOlder?matchingOlder.cursor:logsBackendData?.nextCursor;
   const loadOlder=async()=>{
     if(!cursor || moreLoading)return;
@@ -137,7 +137,7 @@ export default function Audit_Logs() {
           <option value="All Categories">All Modules</option>{['Authentication','User Management','Reports','Alerts','Emergency Mode','Evacuation Centers','Administration'].map(value=><option key={value}>{value}</option>)}
         </select>
         <select aria-label="Role" value={role} onChange={event => { setRole(event.target.value); setPage(1) }}>
-          <option>All Roles</option><option>Super Admin</option><option>LGU Admin</option><option>Barangay Official</option><option>Resident</option>
+          <option>All Roles</option><option>Super Admin</option><option>LGU Admin</option><option>Barangay Official</option>
         </select>
       </div>
       <div className="al-extra-filters">

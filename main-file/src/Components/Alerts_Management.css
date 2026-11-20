@@ -322,3 +322,7 @@ body #root .alerts-page .history-table .history-action-icon{display:inline-flex;
 
 .alerts-page .history-clickable-row{cursor:pointer}
 .alerts-page .history-clickable-row:focus-visible{outline:2px solid #3574c9;outline-offset:-2px}
+
+.alerts-page .history-table{min-width:780px}
+.alerts-page .history-table th:first-child{width:38%}
+.alerts-page .history-table th:last-child{width:18%}

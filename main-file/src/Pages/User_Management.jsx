@@ -126,7 +126,7 @@ export default function User_Management() {
   const setSort = value => updateTab('sort', value)
   const setPage = value => updateTab('page', value)
   const residentTab = activeTab === 'residents'
-  const canReviewAccessRequests = ['SUPER_ADMIN', 'LGU_ADMIN'].includes(sessionUser?.role)
+  const canReviewAccessRequests = isSuperAdmin || (activeTab === 'bo' && sessionUser?.role === 'LGU_ADMIN')
   const [notice, setNotice] = useState('')
   const access = accessResource.data || emptyAccess
   const canManage = isSuperAdmin && access.canManage === true
@@ -207,7 +207,7 @@ export default function User_Management() {
     setPage(1)
     await refresh()
     if (requestId) {
-      setRegistrationConfirmation({ name: created?.name || values.name, email: created?.email || values.email })
+      setRegistrationConfirmation({ name: created?.name || values.name, email: created?.email || values.email, notification: created?.notification })
       setRegistrationRequest(null)
     } else {
       setNotice(role === 'SUPER_ADMIN' ? 'Super Admin account created.' : 'Staff account created.')
@@ -293,8 +293,8 @@ export default function User_Management() {
     ['Name', 'Email', 'Account ID', 'Barangay', 'Contact Number', 'Account Status', 'Last Active', 'Last Login'],
     ...filteredRows.map(row => [row[0], row[1], row[7] || 'Pending backfill', row[3], row[9], row[4], row[5], row[8]]),
   ] : [
-    ['Account ID', 'Name', 'Email', 'Role', 'Barangay', 'Status', 'Last active', 'Last login'],
-    ...filteredRows.map(row => [row[7] || 'Pending backfill', ...row.slice(0, 6), row[8]]),
+    ['Account ID', 'Name', 'Email', 'Role', ...(activeTab === 'bo' ? ['Barangay'] : []), 'Status', 'Last active', 'Last login'],
+    ...filteredRows.map(row => [row[7] || 'Pending backfill', ...row.slice(0, 3), ...(activeTab === 'bo' ? [row[3]] : []), row[4], row[5], row[8]]),
   ])
   const changeSort = key => setSort(current => ({
     key,
@@ -364,7 +364,7 @@ export default function User_Management() {
           <div className="um-scroll"><table className={residentTab ? "um-resident-table" : ""} aria-label={tabLabel + " accounts"}><thead><tr>
             {(residentTab
               ? [['Name', 0], ['Email', 1], ['Account ID', 7], ['Barangay', 3], ['Contact Number', 9], ['Account Status', 4], ['Last Active', 5], ['Last Login', 8]]
-              : [['Name', 0], ['Email', 1], ['Role', 2], ['Barangay', 3], ['Account ID', 7], ['Status', 4], ['Last Active', 5], ['Last Login', 8]]
+              : [['Name', 0], ['Email', 1], ['Role', 2], ...(activeTab === 'bo' ? [['Barangay', 3]] : []), ['Account ID', 7], ['Status', 4], ['Last Active', 5], ['Last Login', 8]]
             ).map(([title, key]) => <th key={title}><button type="button" onClick={() => changeSort(key)}>{title}{sortLabel(key)}</button></th>)}
             <th>Actions</th>
           </tr></thead><tbody>
@@ -392,7 +392,7 @@ export default function User_Management() {
                 {!residentTab && <td><em className={'role ' + roleClass}>{person.role}</em></td>}
                 {residentTab
                   ? <><td className="um-account-cell"><AccountIdValue id={person.id} displayId={person.displayId} compact /></td><td data-no-translate title={person.location}>{person.location}</td><td data-no-translate title={person.phone}>{person.phone}</td></>
-                  : <><td data-no-translate title={person.location}>{person.location}</td><td className="um-account-cell"><AccountIdValue id={person.id} displayId={person.displayId} compact /></td></>}
+                  : <>{activeTab === 'bo' && <td data-no-translate title={person.location}>{person.location}</td>}<td className="um-account-cell"><AccountIdValue id={person.id} displayId={person.displayId} compact /></td></>}
                 <td><em className={'status ' + person.status.toLowerCase()}>{person.status}</em></td>
                 <td data-no-translate>{person.lastActive}</td><td data-no-translate>{person.lastLogin}</td>
                 <td><div className="um-actions">
@@ -405,14 +405,14 @@ export default function User_Management() {
             })}
           </tbody></table></div>
           {!usersResource.loading && !usersResource.error && pageRows.length === 0 && !(residentTab && !residentAccounts.length) && <div className="um-empty">No accounts match the selected filters.</div>}
-          {!residentTab && <section className="um-access-requests" aria-label={`${requestRoleForTab} access requests`}>
+          {!residentTab && canReviewAccessRequests && <section className="um-access-requests" aria-label={`${requestRoleForTab} access requests`}>
             <header><div><h2>Pending Access Requests</h2><p>Requests for {requestRoleForTab}</p></div><span>{pendingAccessRequests.length} pending</span></header>
             {accessRequestsResource.error && <div className="data-error" role="alert"><span>{accessRequestsResource.error.message || 'Unable to load access requests.'}</span><button type="button" onClick={() => accessRequestsResource.refresh()}>Retry</button></div>}
             {accessRequestsResource.loading && <p className="um-access-requests__empty" role="status">Loading access requests…</p>}
             {!accessRequestsResource.loading && !accessRequestsResource.error && pendingAccessRequests.length === 0 && <p className="um-access-requests__empty">No pending {requestRoleForTab.toLowerCase()} requests.</p>}
-            {!accessRequestsResource.loading && !accessRequestsResource.error && pendingAccessRequests.length > 0 && <div className="um-scroll"><table aria-label={`Pending ${requestRoleForTab} access requests`}><thead><tr><th>Name</th><th>Email</th><th>Position</th><th>Barangay</th><th>Request status</th></tr></thead><tbody>
+            {!accessRequestsResource.loading && !accessRequestsResource.error && pendingAccessRequests.length > 0 && <div className="um-scroll"><table aria-label={`Pending ${requestRoleForTab} access requests`}><thead><tr><th>Name</th><th>Email</th><th>Position</th>{activeTab === 'bo' && <th>Barangay</th>}<th>Request status</th></tr></thead><tbody>
               {pendingAccessRequests.map(request => <tr key={request.id} tabIndex={0} aria-label={`Review access request from ${request.fullName || request.email}`} title="Click to review this request" onClick={() => { setRequestActionError(''); setSelectedAccessRequest(request); }} onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); setRequestActionError(''); setSelectedAccessRequest(request); } }}>
-                <td data-no-translate>{request.fullName || 'Name not provided'}</td><td data-no-translate>{request.email || 'Email not provided'}</td><td>{request.position || 'Not provided'}</td><td>{request.barangay || 'Not provided'}</td><td><em className="um-request-pending">Pending</em></td>
+                <td data-no-translate>{request.fullName || 'Name not provided'}</td><td data-no-translate>{request.email || 'Email not provided'}</td><td>{request.position || 'Not provided'}</td>{activeTab === 'bo' && <td>{request.barangay || 'Not provided'}</td>}<td><em className="um-request-pending">Pending</em></td>
               </tr>)}
             </tbody></table></div>}
           </section>}
@@ -423,7 +423,7 @@ export default function User_Management() {
       {deactivationPerson && <DeactivateUserDialog person={deactivationPerson} onClose={() => setDeactivationPerson(null)} onConfirm={deactivateUser} />}
       {showAdd && <Add_User key={registrationRequest?.id || 'new-user'} onClose={() => { setShowAdd(false); setRegistrationRequest(null); }} onSubmit={submitNewUser} allowedRoles={['LGU_ADMIN', 'BARANGAY_OFFICIAL']} initialValues={registrationRequest ? registrationValues(registrationRequest) : undefined} emailReadOnly={Boolean(registrationRequest)} title={registrationRequest ? 'Register Requested Account' : 'Add New User'} submitLabel={registrationRequest ? 'Register' : 'Add User'} />}
       {selectedAccessRequest && <AccessRequest_Window request={selectedAccessRequest} canRegister={canManage} canReject={canReviewAccessRequests} busy={requestActionBusy} error={requestActionError} onClose={() => { if (!requestActionBusy) setSelectedAccessRequest(null); }} onAcceptAndRegister={() => acceptAndRegister(selectedAccessRequest)} onReject={rejectAccessRequest} />}
-      {registrationConfirmation && <div className="um-register-confirm-backdrop"><section className="um-register-confirm" role="alertdialog" aria-modal="true" aria-labelledby="um-register-confirm-title"><span aria-hidden="true">✓</span><h2 id="um-register-confirm-title">Account registered</h2><p><b data-no-translate>{registrationConfirmation.name}</b> has been registered successfully{registrationConfirmation.email ? <> as <b data-no-translate>{registrationConfirmation.email}</b></> : ''}.</p><button type="button" onClick={() => setRegistrationConfirmation(null)}>Done</button></section></div>}
+      {registrationConfirmation && <div className="um-register-confirm-backdrop"><section className="um-register-confirm" role="alertdialog" aria-modal="true" aria-labelledby="um-register-confirm-title"><span aria-hidden="true">✓</span><h2 id="um-register-confirm-title">Account registered</h2><p><b data-no-translate>{registrationConfirmation.name}</b> has been registered successfully{registrationConfirmation.email ? <> as <b data-no-translate>{registrationConfirmation.email}</b></> : ''}.</p><p role="status">{registrationConfirmation.notification?.emailSent ? 'Registration email sent to the requester.' : 'The account is registered, but the registration email could not be sent.'}</p><button type="button" onClick={() => setRegistrationConfirmation(null)}>Done</button></section></div>}
       {detail?.person.backendRole === 'RESIDENT' ? <ResidentWindow person={detail.person} onClose={() => setDetail(null)} /> : detail && <UserDetail_Window
         key={detail.person.id + detail.mode}
         mode={detail.mode}

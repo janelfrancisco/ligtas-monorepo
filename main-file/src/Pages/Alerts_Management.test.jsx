@@ -201,3 +201,17 @@ test('expired and deactivated records remain visible as read-only history',()=>{
  const endedRecords=[{...draft,id:'expired',status:'published',title:'Expired alert',validityMode:'scheduled',expiresAt:new Date(Date.now()-1000).toISOString()},{...draft,id:'cancelled',status:'deactivated',title:'Cancelled alert'}];useDatabaseResource.mockImplementation(()=>resource(endedRecords));render(<AlertsManagement/>);
  expect(screen.getByRole('button',{name:'View alert: Expired alert'})).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Edit',exact:true})).not.toBeInTheDocument();expect(screen.queryByRole('button',{name:'Deactivate',exact:true})).not.toBeInTheDocument();changeHistoryFilter('Status','expired');expect(historyEntries()).toEqual(['Expired alert']);
 });
+
+test('manual expiry uses the expiration endpoint and keeps deactivation separate',async()=>{
+ const published={...draft,id:'active-alert',status:'published',validityMode:'manual'};
+ useDatabaseResource.mockImplementation(()=>resource([published]));save.mockResolvedValue({...published,status:'expired'});
+ render(<AlertsManagement/>);
+ expect(screen.getByRole('option',{name:'Until Manually Expired'})).toBeInTheDocument();
+ fireEvent.click(screen.getByRole('button',{name:'Expire',exact:true}));
+ const dialog=screen.getByRole('alertdialog');
+ fireEvent.change(within(dialog).getByLabelText('Reason for expiration'),{target:{value:'Conditions improved'}});
+ fireEvent.click(within(dialog).getByRole('button',{name:'Expire alert',exact:true}));
+ await waitFor(()=>expect(save).toHaveBeenCalledWith('/active-alert/expire',{method:'PATCH',body:{reason:'Conditions improved'}}));
+ expect(await screen.findByText('Alert expired successfully.')).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Deactivate',exact:true})).toBeInTheDocument();
+});

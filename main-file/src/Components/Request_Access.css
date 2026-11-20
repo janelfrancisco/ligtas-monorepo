@@ -301,3 +301,9 @@
 .request-access-modal select.request-access-municipal::picker-icon { display:none; }
 
 body #root .request-access-modal #request-position { padding-left:31px!important; padding-right:28px!important; }
+
+body #root .request-access-modal #request-barangay{box-sizing:border-box;padding-left:31px!important;padding-right:28px!important}
+body #root .request-access-modal #request-barangay.request-access-municipal{padding-left:11px!important;padding-right:11px!important}
+@media (max-width:520px) {
+  .request-access-modal .request-access-grid { grid-template-columns:minmax(0,1fr); }
+}

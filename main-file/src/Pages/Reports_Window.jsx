@@ -1,3 +1,4 @@
+import { timestamp } from '../data/monitoring';
 import useConfirmation from '../hooks/useConfirmation';
 import { reportStatusLabel } from '../data/reportTablePresentation';
 import { reportDisplayLabel } from '../data/reportDisplayId';
@@ -119,6 +120,7 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
         </header>
 
         <main className="reports-window__body">{error && <p role="alert" className="data-error">{error}</p>}
+          {report.status === 'resolved' && <p className="reports-window__resolution">Resolved: {report.resolvedAt ? timestamp(report.resolvedAt) : 'Date not recorded'}</p>}
           <section className="reports-window__attachments" aria-label="Attached photos">
             <h3>ATTACHED PHOTOS <span>({attachments.length})</span></h3>
             <div>{attachments.map((attachment, index) => attachment.url && !failedPhotos[index] ? <button ref={node => { photoButtonRefs.current[index] = node }} type="button" className="reports-window__attachment" key={attachment.id || attachment.url || index} aria-label={'Enlarge report photo ' + (index + 1)} onClick={() => setPhotoIndex(index)}><img src={attachment.url} alt={'Report attachment ' + (index + 1)} onError={() => setFailedPhotos(current => ({...current, [index]:true}))} /><span>View photo</span></button> : <div className="reports-window__attachment reports-window__photo-missing" key={attachment.id || index}><WindowIcon name="image" /><span>{attachment.url ? 'Photo unavailable' : 'No photo available'}</span></div>)}</div>

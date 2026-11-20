@@ -63,7 +63,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
   const saveChanges = async (event) => {
     event.preventDefault();
     if (saving || !details.id || !onSaveCenter) return;
-    const currentStatus = String(details.source.status ?? 'OPEN').toUpperCase() === 'CLOSED' ? 'CLOSED' : 'OPEN';
+    const currentStatus = centerEditInitialValues(details.source).status;
     const nextErrors = validateCenterEdit(form, details.occupied, currentStatus);
     setFormErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -144,7 +144,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
               {details.location}
             </p>
             <span className={'evacuation-window__status evacuation-window__status--' + details.tone}>
-              {details.status}
+              {details.status === 'CLOSED' ? 'Deactivated' : details.status}
             </span>
           </div>
 
@@ -163,6 +163,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
           <section className="evacuation-window__section">
             <h3>Occupancy</h3>
             <div className="evacuation-window__occupancy-card">
+              {details.status === 'CLOSED' && details.source.deactivationReason && <p className="ec-deactivation-note" data-no-translate>{details.source.deactivationReason}</p>}
               <div className="evacuation-window__metrics">
                 <div className="evacuation-window__metric">
                   <strong className="evacuation-window__metric--capacity">
@@ -256,7 +257,9 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
             <label>Total capacity<input aria-label="Total capacity" type="number" min="1" step="1" value={form.capacity} onChange={event => setForm(current => ({ ...current, capacity: event.target.value }))} /></label>
             <p className="evacuation-window__edit-hint">Current occupancy: {details.occupied}. Occupancy is managed by check-in and check-out records.</p>
             {formErrors.capacity && <p className="evacuation-window__edit-error">{formErrors.capacity}</p>}
-            <label>Operational status<select aria-label="Operational status" value={form.status} onChange={event => setForm(current => ({ ...current, status: event.target.value }))}><option value="OPEN">Open</option><option value="CLOSED">Closed</option></select></label>
+            <label>Operational status<select aria-label="Operational status" value={form.status} onChange={event => setForm(current => ({ ...current, status: event.target.value }))}><option value="OPEN">Open</option><option value="CLOSED">Deactivated</option></select></label>
+            {form.status === 'CLOSED' && <label>Deactivation reason<textarea maxLength={1500} readOnly={details.status === 'CLOSED'} required={details.status !== 'CLOSED'} value={form.deactivationReason} onChange={event => setForm(current => ({ ...current, deactivationReason: event.target.value }))} /></label>}
+            {formErrors.deactivationReason && <p className="evacuation-window__edit-error">{formErrors.deactivationReason}</p>}
             {formErrors.status && <p className="evacuation-window__edit-error">{formErrors.status}</p>}
             <p className="evacuation-window__edit-hint">Full and nearly full availability is calculated from capacity and current occupancy.</p>
             <label>Contact person<input aria-label="Contact person" value={form.contactPerson} onChange={event => setForm(current => ({ ...current, contactPerson: event.target.value }))} maxLength={500} /></label>

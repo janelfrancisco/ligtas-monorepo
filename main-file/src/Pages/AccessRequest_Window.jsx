@@ -37,7 +37,7 @@ export default function AccessRequest_Window({ request, canRegister, canReject, 
         <dl className="access-request-window__details">
           <div><dt>Role requested</dt><dd>{role}</dd></div>
           <div><dt>Position</dt><dd>{request.position || 'Not provided'}</dd></div>
-          <div><dt>Barangay</dt><dd>{request.barangay || 'Not provided'}</dd></div>
+          {['barangay official', 'barangay_official'].includes(String(request.role || '').toLowerCase()) && <div><dt>Barangay</dt><dd>{request.barangay || 'Not provided'}</dd></div>}
           <div><dt>Phone number</dt><dd data-no-translate>{request.phone || 'Not provided'}</dd></div>
           <div><dt>Submitted</dt><dd>{submitted}</dd></div>
         </dl>

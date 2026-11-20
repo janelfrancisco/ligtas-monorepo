@@ -75,7 +75,7 @@ test('Map Monitoring hides only resolved review statuses without changing verifi
   ];
   const data = { reports, roadConditions: [{ ...report, id: 'mirror' }], evacuationCenters: [{ id: 'c', status: 'Resolved' }] };
   const visible = monitoringRecords(data, { hideResolved: true });
-  expect(visible.map(row => row.id)).toEqual(['road:pending', 'road:under-review', 'road:verified', 'road:stale-verification', 'center:c']);
+  expect(visible.map(row => row.id)).toEqual(['road:pending', 'road:under-review', 'road:verified', 'center:c']);
   expect(visible.find(row => row.id === 'road:verified').activeIssue).toBe(true);
   expect(monitoringRecords(data).filter(row => row.kind === 'road')).toHaveLength(reports.length);
   expect(reports[4].status).toBe('Resolved');

@@ -14,3 +14,13 @@ export function reportStatusLabel(value) {
   return ({ approved:'Verified', denied:'Rejected' })[status] || status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ');
 }
 export const reportStatusTone = value => ({ approved:'verified', verified:'verified', pending:'pending', denied:'rejected', rejected:'rejected', resolved:'resolved' })[String(value || '').toLowerCase()] || 'neutral';
+
+export const isResolvedReport = report => [report.status, report.verification, report.reportStatus].some(value => String(value ?? '').trim().toLowerCase() === 'resolved');
+
+export function reportReviewStatus(report) {
+  const values = [report.status, report.verification, report.reportStatus].map(value => String(value ?? '').trim().toLowerCase());
+  if (values.some(value => ['rejected','denied','invalid'].includes(value))) return 'rejected';
+  if (isResolvedReport(report)) return 'resolved';
+  if (values.includes('pending')) return 'pending';
+  return values.some(value => ['verified','approved'].includes(value)) ? 'verified' : 'unknown';
+}

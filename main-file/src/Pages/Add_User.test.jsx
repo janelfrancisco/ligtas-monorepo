@@ -20,7 +20,7 @@ test('a municipality-wide Super Admin does not need a barangay assignment',async
  fireEvent.change(screen.getByLabelText('FULL NAME'),{target:{value:'Municipal Admin'}});
  fireEvent.change(screen.getByLabelText('EMAIL ADDRESS'),{target:{value:'admin@example.com'}});
  fireEvent.change(screen.getByLabelText('STATUS'),{target:{value:'Active'}});
- expect(screen.getByLabelText('BARANGAY')).not.toBeRequired();
+ expect(screen.queryByLabelText('BARANGAY')).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Add User'}));
  await waitFor(()=>expect(submit).toHaveBeenCalledWith(expect.objectContaining({name:'Municipal Admin',role:'SUPER_ADMIN'})));
  expect(close).toHaveBeenCalled();

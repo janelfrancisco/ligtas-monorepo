@@ -2,7 +2,7 @@ import useConfirmation from '../hooks/useConfirmation';
 import { prioritizeRecords } from '../data/prioritization';
 import Pagination from "../Components/Pagination";
 import { getSessionUser } from '../api/client';
-import { reportStatusLabel } from '../data/reportTablePresentation';
+import { reportStatusLabel, reportReviewStatus } from '../data/reportTablePresentation';
 import { reportDisplayId, reportDisplayLabel } from '../data/reportDisplayId';
 import ReporterRoleBadge from '../Components/ReporterRoleBadge';
 import { recordedReporterRole } from '../data/reporterRole';
@@ -146,6 +146,7 @@ const reportAttachments = (report) => {
 export const transformReport = (report) => ({
   id: report.id,
   submittedAt: report.submittedAt || report.createdAt,
+  resolvedAt: report.resolvedAt,
   reporterRole: recordedReporterRole(report),
   displayId: reportDisplayId(report.displayId),
   attachments: reportAttachments(report),
@@ -155,7 +156,7 @@ export const transformReport = (report) => ({
   metric: report.waterLevel ? `Water Level: ${report.waterLevel}` : report.roadStatus ? `Road Status: ${report.roadStatus}` : '',
   summary: report.description || '',
   level: levelFromPriority(report.priority),
-  status: statusFromBackend[String(['pending','verified','approved','rejected','denied','resolved'].includes(String(report.status).toLowerCase()) ? report.status : report.verification || report.status || '').toLowerCase()] || 'unknown',
+  status: statusFromBackend[reportReviewStatus(report)] || 'unknown',
 })
 
 const Reports_Management = () => {

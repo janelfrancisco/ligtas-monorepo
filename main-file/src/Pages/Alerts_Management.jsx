@@ -54,7 +54,7 @@ const matchesHistoryBarangay = (alert, barangay) => {
   return areas.some(area => ['allbarangaysinbalagtas', 'allbarangays'].includes(normalizeHistoryArea(area))
     || normalizeHistoryArea(area) === normalizeHistoryArea(barangay))
 }
-const HistoryActionIcon = ({action}) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{({Edit:<><path d="m16 3 5 5L9 20l-6 1 1-6Z"/><path d="m14 5 5 5"/></>,Publish:<><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M4 14v6h16v-6"/></>,Delete:<><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></>,Deactivate:<><path d="M12 3v9"/><path d="M6 5a9 9 0 1 0 12 0"/></>})[action]}</svg>;
+const HistoryActionIcon = ({action}) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{({Edit:<><path d="m16 3 5 5L9 20l-6 1 1-6Z"/><path d="m14 5 5 5"/></>,Publish:<><path d="M12 16V3m-5 5 5-5 5 5"/><path d="M4 14v6h16v-6"/></>,Delete:<><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></>,Expire:<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,Deactivate:<><path d="M12 3v9"/><path d="M6 5a9 9 0 1 0 12 0"/></>})[action]}</svg>;
 const blankForm = createBlankAlert()
 
 
@@ -108,7 +108,7 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
   const editingReadOnly=Boolean(draftId && (!editingRecord || !['draft','published'].includes(alertState(editingRecord,now))))
   const [deactivating,setDeactivating]=useState(null)
   const closeDeactivation=useCallback(()=>setDeactivating(null),[])
-  const deactivateAlert=async reason=>{if(!deactivating||!canManage)return;await saveAlert('/'+deactivating.id+'/deactivate',{method:'PATCH',body:{reason}});if(draftId===deactivating.id){setDraftId(null);setForm(blankForm);}await refreshAlerts();setDeactivating(null);setFormNotice('Alert deactivated successfully.');}
+  const deactivateAlert=async reason=>{if(!deactivating||!canManage)return;await saveAlert('/'+deactivating.id+'/'+(deactivating.lifecycleAction || 'deactivate'),{method:'PATCH',body:{reason}});if(draftId===deactivating.id){setDraftId(null);setForm(blankForm);}await refreshAlerts();setDeactivating(null);setFormNotice(deactivating.lifecycleAction === 'expire' ? 'Alert expired successfully.' : 'Alert deactivated successfully.');}
 
   const visibleHistory = useMemo(() => {
     const query = historyQuery.trim().toLowerCase()
@@ -209,7 +209,7 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
             <label className="alert-field"><span>Alert Title <b>*</b></span><input ref={alertTitleRef} disabled={editingReadOnly} value={form.title} onChange={(event) => updateField('title', event.target.value)} placeholder="Enter alert title" /></label>
             <label className="alert-field"><span>Severity Level <b>*</b></span><select disabled={editingReadOnly} value={form.severity} onChange={(event) => updateField('severity', event.target.value)}><option>Information</option><option>Warning</option><option>Critical</option><option>Low</option></select></label>
             <label className="alert-field alert-message-field"><span>Alert Message <b>*</b></span><textarea disabled={editingReadOnly} value={form.message} onChange={(event) => updateField('message', event.target.value)} placeholder="Enter detailed alert message" /></label>
-            <label className="alert-field"><span>Alert Validity <b>*</b></span><select aria-label="Alert Validity" required value={form.validityMode} disabled={editingReadOnly} onChange={event=>updateField('validityMode',event.target.value)}><option value="">Select alert validity</option><option value="scheduled">Set Expiration Date &amp; Time</option><option value="manual">Until Manually Deactivated</option></select></label>
+            <label className="alert-field"><span>Alert Validity <b>*</b></span><select aria-label="Alert Validity" required value={form.validityMode} disabled={editingReadOnly} onChange={event=>updateField('validityMode',event.target.value)}><option value="">Select alert validity</option><option value="scheduled">Set Expiration Date &amp; Time</option><option value="manual">Until Manually Expired</option></select></label>
             {form.validityMode==='scheduled'&&<label className="alert-field"><span>Expiration (Asia/Manila) <b>*</b></span><input aria-label="Expiration (Asia/Manila)" type="datetime-local" required disabled={editingReadOnly} value={form.expiration} min={manilaInput(now)} onChange={event=>updateField('expiration',event.target.value)}/></label>}
             {editingReadOnly&&<p role="status" className="form-notice">This alert is read-only. Create a new alert to publish another warning.</p>}
             <fieldset className="target-field"><legend>Target Areas <b>*</b></legend><div className="target-grid">{barangays.map((barangay) => <label className="target-option" key={barangay}><input type="checkbox" disabled={editingReadOnly} checked={form.targets.includes(barangay)} onChange={() => toggleTarget(barangay)} /><span>{barangay}</span></label>)}<label className="target-option target-all"><input type="checkbox" checked={form.targets.length === barangays.length} onChange={() => toggleTarget('all')} /><span>All Barangays</span></label></div></fieldset>
@@ -235,14 +235,14 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
                 <td><span className={'history-priority '+alert.severity.toLowerCase()}>{alert.severity==='Information'?'Information':alert.severity}</span></td>
                 <td><span className={'history-status '+alertState(alert,now)}>{(alertState(alert,now)||'Unrecorded').replace(/^./,letter=>letter.toUpperCase())}</span></td>
                 <td><time className="history-table-time">{(alert.publishedAt||alert.createdAt)?timestamp(alert.publishedAt||alert.createdAt):'Not recorded'}</time></td>
-                <td>{['draft','published'].includes(alertState(alert,now))&&canManage?<div className="draft-history-actions" role="group" aria-label={'Actions for '+alert.title}>{(alertState(alert,now)==='draft'?['Publish','Edit','Delete']:['Edit','Deactivate']).map(action=><button type="button" className={'history-action-icon '+action.toLowerCase()} aria-label={action} title={action} key={action} disabled={submitting} onClick={()=>action==='Deactivate'?setDeactivating(alert):manageDraft(alert,action)}><HistoryActionIcon action={action}/></button>)}</div>:<span className="history-read-only">Read only</span>}</td>
+                <td>{['draft','published'].includes(alertState(alert,now))&&canManage?<div className="draft-history-actions" role="group" aria-label={'Actions for '+alert.title}>{(alertState(alert,now)==='draft'?['Publish','Edit','Delete']:['Edit','Expire','Deactivate']).map(action=><button type="button" className={'history-action-icon '+action.toLowerCase()} aria-label={action} title={action} key={action} disabled={submitting} onClick={()=>['Expire','Deactivate'].includes(action)?setDeactivating({...alert,lifecycleAction:action.toLowerCase()}):manageDraft(alert,action)}><HistoryActionIcon action={action}/></button>)}</div>:<span className="history-read-only">Read only</span>}</td>
               </tr>)}
             </tbody></table>{!pageHistory.length&&<p className="data-status">{hasHistoryFilters?'No alerts match your filters.':loading?'Loading alert history...':error?'Alert history is unavailable.':'No alerts recorded.'}</p>}</div>
             {visibleHistory.length > 0 && <Pagination total={visibleHistory.length} page={currentHistoryPage} pageSize={historyPageSize} onPageChange={setHistoryPage} noun="alerts" />}
           </section>
       </section>
     </main>
-    {deactivating && <DeactivateAlertDialog alert={deactivating} onClose={closeDeactivation} onConfirm={deactivateAlert}/>}
+    {deactivating && <DeactivateAlertDialog alert={deactivating} action={deactivating.lifecycleAction} onClose={closeDeactivation} onConfirm={deactivateAlert}/>}
     {selectedHistoryId !== null && <AlertHistoryDetails alert={selectedHistory?{...selectedHistory,status:alertState(selectedHistory,now)}:null} onClose={closeHistory} />}
   </div>
 }

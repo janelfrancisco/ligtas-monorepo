@@ -14,7 +14,8 @@ export function centerEditInitialValues(center = {}) {
     facilities: Array.isArray(center.facilities) ? [...center.facilities] : [],
     contactPerson: String(center.contactPerson ?? ''),
     contactNumber: String(center.contactNumber ?? ''),
-    status: String(center.status ?? 'OPEN').toUpperCase() === 'CLOSED' ? 'CLOSED' : 'OPEN',
+    deactivationReason: String(center.deactivationReason ?? ''),
+    status: ['CLOSED', 'DEACTIVATED', 'INACTIVE', 'UNAVAILABLE', 'MAINTENANCE'].includes(String(center.status ?? 'OPEN').toUpperCase()) ? 'CLOSED' : 'OPEN',
   };
 }
 
@@ -44,6 +45,8 @@ export function validateCenterEdit(values, occupancy = 0, currentStatus = 'OPEN'
   if (values.contactNumber && !/^[0-9]{11}$/.test(values.contactNumber)) errors.contact = 'Enter an 11-digit contact number.';
   if (!['OPEN', 'CLOSED'].includes(values.status)) errors.status = 'Choose Open or Closed.';
   if (values.status === 'CLOSED' && currentStatus !== 'CLOSED' && occupied > 0) errors.status = 'Check out all current occupants before closing this center.';
+  if (values.status === 'CLOSED' && currentStatus !== 'CLOSED' && !String(values.deactivationReason ?? '').trim()) errors.deactivationReason = 'Enter a reason for deactivating this center.';
+  if (String(values.deactivationReason ?? '').length > 1500) errors.deactivationReason = 'Use at most 1500 characters.';
   return errors;
 }
 
@@ -59,6 +62,7 @@ export function centerEditPayload(values, center = {}) {
     contactPerson: String(values.contactPerson ?? '').trim(),
     contactNumber: String(values.contactNumber ?? '').trim(),
     status: values.status,
+    deactivationReason: String(values.deactivationReason ?? '').trim(),
     expectedUpdatedAt: center.updatedAt ?? null,
   };
 }

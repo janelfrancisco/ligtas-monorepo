@@ -128,3 +128,5 @@
 .evacuation-page .ec-map-legend { display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:12px; color:#64748b; font-size:10px; }
 .evacuation-page .ec-map-legend span { display:inline-flex; align-items:center; gap:5px; }
 .evacuation-page .ec-map-legend i { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+.ec-deactivation-note{margin:0 0 12px;color:#64748b;font-size:12px;line-height:1.5;overflow-wrap:anywhere}

@@ -518,3 +518,6 @@ input:focus{
 .login-signin-form input[type="password"]::-ms-reveal,.login-signin-form input[type="password"]::-ms-clear{display:none}
 
 .login-signin-form .eye-toggle{border:0;padding:0;background:transparent;display:grid;place-items:center}.login-signin-form .eye-toggle img{width:100%;height:100%;object-fit:contain}.login-signin-form #password::-ms-reveal{display:none}.login-signin-form #password::-ms-clear{display:none}
+
+body #root .Login-page input[aria-invalid="true"]{border-color:#c53745;box-shadow:0 0 0 1px #c53745;background-color:#fff8f8}
+body #root .Login-page .login-field-error{margin:5px 0 12px;color:#b42334;font-size:12px;line-height:1.5;text-align:left}

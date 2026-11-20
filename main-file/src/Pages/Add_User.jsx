@@ -120,13 +120,13 @@ const Add_User = ({ onClose, onSubmit, allowedRoles = ['LGU_ADMIN', 'BARANGAY_OF
             </div>
           </div>
 
-          <div className="add-user-group add-user-location-group">
+          {['BARANGAY_OFFICIAL', 'RESIDENT'].includes(selectedRole) && <div className="add-user-group add-user-location-group">
             <label htmlFor="add-user-location">BARANGAY</label>
-            <div className="add-user-field add-user-select-wrap"><select id="add-user-location" name="location" defaultValue={initialValues.location || ''} required={selectedRole === 'BARANGAY_OFFICIAL'} disabled={submitting || selectedRole !== 'BARANGAY_OFFICIAL'}>
+            <div className="add-user-field add-user-select-wrap"><select id="add-user-location" name="location" defaultValue={initialValues.location || ''} required disabled={submitting}>
               <option value="" disabled>Select barangay</option>
               {barangayOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
             </select></div>
-          </div>
+          </div>}
 
           <p role="alert" hidden={!submitError}>{submitError}</p>
           <button className="add-user-submit" type="submit" disabled={submitting}>{submitting ? 'Registering...' : submitLabel}</button>

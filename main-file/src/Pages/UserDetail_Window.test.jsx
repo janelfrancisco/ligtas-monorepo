@@ -15,3 +15,14 @@ test('phone edits accept only eleven numeric characters and a short number canno
  const phone=screen.getByLabelText('Phone number');fireEvent.change(phone,{target:{value:'09ab17-123-4567xxx999'}});expect(phone).toHaveValue('09171234567');
  fireEvent.change(phone,{target:{value:'0917'}});fireEvent.click(screen.getByRole('button',{name:'Save Changes'}));expect(save).not.toHaveBeenCalled();
 });
+
+test('municipality and system accounts omit barangay in details and editing', () => {
+  const {rerender}=render(<UserDetails mode="edit" person={{...person,barangayId:'barangay_longos'}} onSave={jest.fn()} onClose={jest.fn()} canManage/>);
+  expect(screen.queryByLabelText('Barangay')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Role'),{target:{value:'BARANGAY_OFFICIAL'}});
+  expect(screen.getByLabelText('Barangay')).toBeRequired();
+  fireEvent.change(screen.getByLabelText('Role'),{target:{value:'LGU_ADMIN'}});
+  expect(screen.queryByLabelText('Barangay')).not.toBeInTheDocument();
+  rerender(<UserDetails mode="view" person={{...person,backendRole:'SUPER_ADMIN'}} onClose={jest.fn()}/>);
+  expect(screen.queryByText('Barangay')).not.toBeInTheDocument();
+});

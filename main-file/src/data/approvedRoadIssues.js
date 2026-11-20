@@ -66,7 +66,7 @@ export function incidentRoadPath(data) {
 export function approvedRoadIssue(id, data, lastUpdated) {
     if (String(data.verification ?? data.reportStatus ?? data.status ?? '').toLowerCase() !== 'verified')
         return null;
-    if (['rejected', 'resolved', 'pending'].includes(String(data.status ?? '').toLowerCase()))
+    if ([data.status, data.verification, data.reportStatus].some(value => ['rejected', 'denied', 'invalid', 'resolved', 'pending'].includes(String(value ?? '').trim().toLowerCase())))
         return null;
     const kind = String(data.type ?? data.reportType ?? '').toLowerCase();
     if (kind && !kind.includes('flood') && !kind.includes('road'))

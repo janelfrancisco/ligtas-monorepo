@@ -97,7 +97,7 @@
 .rm-page .rm-record-table .rm-table-status-badge.verified { color:#166534; background:#e9f8ef; border-color:#bbdfc8; }
 .rm-page .rm-record-table .rm-table-status-badge.pending { color:#92400e; background:#fff4df; border-color:#f3d59c; }
 .rm-page .rm-record-table .rm-table-status-badge.rejected { color:#991b1b; background:#fff0f0; border-color:#f0c0c0; }
-.rm-page .rm-record-table .rm-table-status-badge.resolved { color:#2055a1; background:#eaf3ff; border-color:#bdd5f6; }
+.rm-page .rm-record-table .rm-table-status-badge.resolved { color:#19744d; background:#eaf9ef; border-color:#bce5cc; }
 .rm-page .rm-record-table .rm-table-priority { display:inline-flex; align-items:center; gap:6px; color:#64748b; font-size:11px; white-space:nowrap; }
 .rm-page .rm-record-table .rm-table-priority::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
 .rm-page .rm-record-table .rm-table-priority.critical { color:#b42336; }.rm-page .rm-record-table .rm-table-priority.high { color:#a74b08; }.rm-page .rm-record-table .rm-table-priority.medium { color:#856413; }.rm-page .rm-record-table .rm-table-priority.low { color:#2055a1; }
@@ -268,3 +268,5 @@ body #root .rm-page .rm-report-tools { display:flex; align-items:center; justify
 body #root .rm-page .rm-report-tools .rm-export-actions { width:auto; max-width:100%; }
 
 body #root .rm-page .rm-report-tools .rm-view-toggle { margin-left:0; }
+
+.rm-page .rm-review-tag.resolved{color:#19744d;background:#eaf9ef;border-color:#bce5cc}

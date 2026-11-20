@@ -370,3 +370,27 @@ html[data-theme='dark'] .dashboard .alerts-panel .dashboard-alert-footer button 
  .dashboard .db-map-layout .db-map-canvas { height:480px; }
  .dashboard .db-map-layout .db-map-legend { grid-template-columns:minmax(0,1fr); gap:8px; }
 }
+
+/* Keep emergency operations balanced and scroll long record lists inside the cards. */
+.dashboard .db-emergency-operations > .panel {
+  display:flex;
+  flex-direction:column;
+  box-sizing:border-box;
+  height:440px;
+  min-height:0;
+}
+.dashboard .db-emergency-operations :is(.center-list,.recent-list) {
+  flex:1;
+  min-height:0;
+  max-height:none;
+  overflow-y:auto;
+  overflow-x:hidden;
+  align-content:start;
+  scrollbar-gutter:stable;
+}
+.dashboard .db-emergency-operations .center-list > article { flex-shrink:0; }
+.dashboard .db-emergency-operations :is(.panel-head,.send-alert) { flex-shrink:0; }
+@media(max-width:1100px) {
+  .dashboard .db-emergency-operations > .panel { height:auto; }
+  .dashboard .db-emergency-operations :is(.center-list,.recent-list) { flex:0 1 auto; max-height:320px; }
+}

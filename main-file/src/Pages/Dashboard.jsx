@@ -62,7 +62,7 @@ const Dashboard = () => {
   const [waterSeries,setWaterSeries] = useState('')
   const emergencyMode = useEmergencyMode()
   const mapResource = useMonitoringResource()
-  const mapRecords = useMemo(() => monitoringRecords(mapResource.data), [mapResource.data])
+  const mapRecords = useMemo(() => monitoringRecords(mapResource.data, {hideResolved:true}), [mapResource.data])
   const balagtasMapRecords = useMemo(() => mapRecords.filter(item => item.position && isPointInBalagtas({ latitude: item.position[0], longitude: item.position[1] })), [mapRecords])
   const resource = useDatabaseResource('dashboard', emptyDashboard)
   const weatherResource = useDatabaseResource('dashboard/weather', emptyDashboard)

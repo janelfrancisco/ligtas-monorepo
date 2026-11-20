@@ -43,7 +43,7 @@ const Login = () => {
             helpButtonRef.current?.focus();
         };
     }, [helpOpen]);
-    const [formError, setFormError] = React.useState('');
+    const [fieldErrors, setFieldErrors] = React.useState({});
     const [identifier, setIdentifier] = React.useState('');
     const [forgotPasswordOpen, setForgotPasswordOpen] = React.useState(false);
     const [resetSubmitting, setResetSubmitting] = React.useState(false);
@@ -61,17 +61,28 @@ const Login = () => {
     const signIn = async (event) => {
         event.preventDefault();
         if (submitting) return;
+        const credentials = Object.fromEntries(new FormData(event.currentTarget));
+        const errors = {};
+        if (!identifier.trim()) errors.identifier = 'Enter your email address.';
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier.trim())) errors.identifier = 'Enter a valid email address.';
+        if (!credentials.password) errors.password = 'Enter your password.';
+        setFieldErrors(errors);
+        if (Object.keys(errors).length) {
+            document.getElementById(errors.identifier ? 'identifier' : 'password')?.focus();
+            return;
+        }
         setSubmitting(true);
-        setFormError('');
         try {
-            const credentials = Object.fromEntries(new FormData(event.currentTarget));
             const session = await optionalDatabaseRequest(databasePaths.auth.login, { method: 'POST', body: credentials });
             if (!session?.accessToken && !session?.token) throw new Error('The server did not return a valid session.');
             setAccessToken(session?.accessToken || session?.token);
             setSessionUser(session?.user || null);
             navigate('/Dashboard');
         } catch (error) {
-            setFormError(error.message || 'Unable to sign in. Please try again.');
+            const message = error.message || 'Unable to sign in. Please try again.';
+            const invalidCredentials = error.status === 401 && /email or password|credentials/i.test(message);
+            setFieldErrors(invalidCredentials ? { identifier: message, password: message } : { identifier: message });
+            document.getElementById(invalidCredentials ? 'password' : 'identifier')?.focus();
         } finally { setSubmitting(false); }
     };
     const requestAccess = (request) => optionalDatabaseRequest(databasePaths.auth.accessRequests, { method: 'POST', body: request });
@@ -83,7 +94,7 @@ const Login = () => {
         setResetError('');
         try {
             await optionalDatabaseRequest(databasePaths.auth.passwordReset, { method: 'POST', body: { email: identifier.trim() } });
-            setResetMessage('If this email matches an account, a reset link will be sent. Check your inbox and spam folder.');
+            setResetMessage('A reset link has been sent to your registered email. Check your inbox and spam folder.');
         } catch (error) {
             setResetError(error.message || 'Unable to send a password reset link. Please try again.');
         } finally { setResetSubmitting(false); }
@@ -110,34 +121,35 @@ const Login = () => {
                 <div className="login-right">
                     <h2>{forgotPasswordOpen ? 'Reset your password' : 'LigTAS LGU Dashboard'}</h2>
                     <p className={forgotPasswordOpen ? 'reset-intro' : 'subtext'}>{forgotPasswordOpen ? 'Enter your account email to receive a reset link.' : 'BALAGTAS, BULACAN'}</p>
-                    {!forgotPasswordOpen && <form className="login-signin-form" onSubmit={signIn}>
+                    {!forgotPasswordOpen && <form className="login-signin-form" onSubmit={signIn} noValidate>
                        <label htmlFor="identifier">EMAIL ADDRESS</label>
                        <div className="input-group">
-                            <input ref={identifierInputRef} type="email" id="identifier" value={identifier} onChange={(event) => setIdentifier(event.target.value)}
-                            name="identifier" autoComplete="username" 
+                            <input ref={identifierInputRef} type="email" id="identifier" value={identifier} onChange={(event) => { setIdentifier(event.target.value); setFieldErrors({}); }} aria-invalid={Boolean(fieldErrors.identifier)} aria-describedby={fieldErrors.identifier ? "identifier-error" : undefined}
+                            name="identifier" autoComplete="username"
                             placeholder="Enter your email" required />
                        </div>
+                       {fieldErrors.identifier && <p id="identifier-error" className="login-field-error" role="alert">{fieldErrors.identifier}</p>}
                           <label htmlFor="password">PASSWORD</label>
                           <div className="input-group">
-                          <input type={getPasswordInputType(passwordVisible)} id="password" 
-                          name="password" autoComplete="current-password" 
+                          <input type={getPasswordInputType(passwordVisible)} id="password"
+                          name="password" autoComplete="current-password" aria-invalid={Boolean(fieldErrors.password)} aria-describedby={fieldErrors.password ? "password-error" : undefined} onChange={() => setFieldErrors({})}
                           placeholder="Enter your password" required />
                           <button type="button" className="eye-toggle" aria-label={passwordVisible ? 'Hide password' : 'Show password'} aria-pressed={passwordVisible} onClick={() => setPasswordVisible(toggleBoolean)}><img src={passwordVisible ? eye_visible : eye_private} alt="" /></button>
                         </div>
+                        {fieldErrors.password && <p id="password-error" className="login-field-error" role="alert">{fieldErrors.password}</p>}
                         <button type="button" className="forgot" onClick={() => { setForgotPasswordOpen((open) => !open); setResetMessage(''); setResetError(''); }}>Forgot Password?</button>
                         <button type="submit" className="login-button" disabled={submitting} aria-busy={submitting}>
                             {submitting ? 'Signing in...' : 'Login'}
                         </button>
-                        {formError && <p className="login-form-error" role="alert">{formError}</p>}
                     </form>}
                     {forgotPasswordOpen && <section className="forgot-password-panel" aria-label="Reset your password">
                         <form onSubmit={sendPasswordReset}>
                             <label htmlFor="reset-email">EMAIL ADDRESS</label>
-                            <input ref={resetEmailRef} type="email" id="reset-email" value={identifier} onChange={(event) => setIdentifier(event.target.value)} placeholder="name@example.com" autoComplete="email" required />
+                            <input ref={resetEmailRef} type="email" id="reset-email" value={identifier} onChange={(event) => { setIdentifier(event.target.value); setResetError(''); setResetMessage(''); }} aria-invalid={Boolean(resetError)} aria-describedby={resetError ? "reset-email-error" : undefined} placeholder="name@example.com" autoComplete="email" required />
+                            {resetError && <p id="reset-email-error" className="forgot-error login-field-error" role="alert">{resetError}</p>}
                             <button type="submit" disabled={resetSubmitting} aria-busy={resetSubmitting}>{resetSubmitting ? 'Sending...' : 'Send reset link'}</button>
                             <button type="button" className="forgot-back" onClick={() => setForgotPasswordOpen(false)}>Back to login</button>
                         </form>
-                        {resetError && <p className="forgot-error" role="alert">{resetError}</p>}
                         {resetMessage && <p className="forgot-success" role="status">{resetMessage}</p>}
                     </section>}
                     {!forgotPasswordOpen && <p className="request-access">
