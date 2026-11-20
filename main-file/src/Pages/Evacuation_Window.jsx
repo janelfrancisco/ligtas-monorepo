@@ -1,3 +1,4 @@
+import { centerInformation } from '../Functions/centerDirectory';
 import PhoneInput from '../Components/PhoneInput';
 import { useEffect, useRef, useState } from 'react';
 import '../Components/Evacuation_Window.css';
@@ -41,9 +42,10 @@ const WindowIcon = ({ name, className = '' }) => (
   </svg>
 );
 
-const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, startInEditMode = false, confirmClose }) => {
+const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, startInEditMode = false, confirmClose, onViewMap }) => {
   const closeButtonRef = useRef(null);
   const details = getEvacuationWindowData(center);
+  const info = centerInformation(center);
   const [occupants, setOccupants] = useState([]);
   const [occupantsLoading, setOccupantsLoading] = useState(Boolean(details.id));
   const [occupantsError, setOccupantsError] = useState('');
@@ -143,8 +145,9 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
               <WindowIcon name="pin" />
               {details.location}
             </p>
+            <p className="evacuation-window__location">{info.barangay} | Updated {info.updated || 'Not recorded'}</p>
             <span className={'evacuation-window__status evacuation-window__status--' + details.tone}>
-              {details.status === 'CLOSED' ? 'Deactivated' : details.status}
+              {info.operational}
             </span>
           </div>
 
@@ -161,23 +164,23 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
 
         {!editing && <div className="evacuation-window__body">
           <section className="evacuation-window__section">
-            <h3>Occupancy</h3>
+            <h3>Occupancy <span className={'ec-status-pill ec-tone-'+info.availability.toLowerCase().replaceAll(' ','-')}>{info.availability}</span></h3>
             <div className="evacuation-window__occupancy-card">
               {details.status === 'CLOSED' && details.source.deactivationReason && <p className="ec-deactivation-note" data-no-translate>{details.source.deactivationReason}</p>}
               <div className="evacuation-window__metrics">
                 <div className="evacuation-window__metric">
                   <strong className="evacuation-window__metric--capacity">
-                    {details.capacity}
+                    {info.capacity ?? 'Not recorded'}
                   </strong>
                   <span>Capacity</span>
                 </div>
                 <div className="evacuation-window__metric">
-                  <strong>{details.occupied}</strong>
+                  <strong>{info.occupied ?? 'Not recorded'}</strong>
                   <span>Occupied</span>
                 </div>
                 <div className="evacuation-window__metric">
                   <strong className="evacuation-window__metric--available">
-                    {details.available}
+                    {info.spaces ?? 'Unknown'}
                   </strong>
                   <span>Available</span>
                 </div>
@@ -185,9 +188,9 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
 
               <div className="evacuation-window__rate">
                 <span>Occupancy rate</span>
-                <strong>{details.occupancyRate}%</strong>
+                <strong>{info.percent === null ? 'Unknown' : info.percent+'%'}</strong>
               </div>
-              <div
+              {info.percent !== null && <div
                 className={"evacuation-window__progress evacuation-window__progress--" + details.tone}
                 role="progressbar"
                 aria-valuemin={0}
@@ -196,7 +199,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
                 aria-label={details.occupancyRate + '% occupied'}
               >
                 <span style={{ width: details.occupancyRate + '%' }} />
-              </div>
+              </div>}
             </div>
           </section>
 
@@ -271,7 +274,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
           <div className="evacuation-window__edit-actions"><button type="button" onClick={() => { setEditing(false); setFormErrors({}); setSaveError(''); }} disabled={saving}>Cancel</button><button className="primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</button></div>
         </form>}
 
-        {!editing && canEdit && details.id && <footer className="evacuation-window__actions"><button type="button" onClick={startEditing}>Edit Center</button></footer>}
+        {!editing && <footer className="evacuation-window__actions">{onViewMap && <button type="button" onClick={onViewMap}>View on Map</button>}{canEdit && details.id && <button type="button" onClick={startEditing}>Edit Center</button>}</footer>}
       </section>
     </div>
   );
