@@ -1,6 +1,7 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import Settings from './Settings.jsx';
+import {setAccessToken} from '../api/client';
 
 const mockSession = { user: { id: 'lgu-1', role: 'LGU_ADMIN', name: 'LGU Admin', email: 'admin@example.com' } };
 const mockOptionalRequest = jest.fn();
@@ -9,6 +10,7 @@ const mockProfile = { name: 'LGU Admin', role: 'LGU_ADMIN', email: 'admin@exampl
 const mockProfileError = { current: null };
 const mockPreferencesError = { current: null };
 const mockRefreshPreferences = jest.fn();
+const mockUpdatePreferences = jest.fn();
 const mockPreferences = { theme: false, language: 'English', timezone: 'Asia/Manila (GMT+8)', notifications: { email: true, push: true, critical: true, reports: true } };
 
 jest.mock('react-router-dom', () => ({
@@ -26,7 +28,7 @@ jest.mock('../data/useDatabaseResource.js', () => ({
   useDatabaseResource: () => ({ data: mockProfile, loading: false, error: mockProfileError.current, refresh: jest.fn(), request: (...args) => mockProfileRequest(...args) }),
 }));
 jest.mock('../api/useEmergencyMode.js', () => ({ useEmergencyMode: () => ({ isEmergencyActive: false, toggleEmergency: jest.fn() }) }));
-jest.mock('../contexts/PreferencesContext.jsx', () => ({ usePreferences: () => ({ preferences: mockPreferences, updatePreferences: jest.fn(), error: mockPreferencesError.current, refresh: mockRefreshPreferences }) }));
+jest.mock('../contexts/PreferencesContext.jsx', () => ({ usePreferences: () => ({ preferences: mockPreferences, updatePreferences: mockUpdatePreferences, error: mockPreferencesError.current, refresh: mockRefreshPreferences }) }));
 jest.mock('./Profile_Overlay.jsx', () => () => <div />);
 jest.mock('./Notification.jsx', () => () => <div />);
 jest.mock('../Components/GlobalSearch.jsx', () => () => <div />);
@@ -34,6 +36,8 @@ jest.mock('../data/profileImage.js', () => ({ compressProfileImage: jest.fn() })
 
 beforeEach(() => {
   mockOptionalRequest.mockReset();
+  mockOptionalRequest.mockResolvedValue({version:'1.0.0',api:'online',database:'online',checkedAt:new Date().toISOString()});
+  mockUpdatePreferences.mockReset();mockUpdatePreferences.mockResolvedValue({});
   mockProfileRequest.mockReset();
   mockPreferencesError.current = null;
   mockRefreshPreferences.mockReset();
@@ -51,16 +55,10 @@ test('profile email is read-only and profile save does not bypass email verifica
   expect(mockProfileRequest.mock.calls[0][1].body).not.toHaveProperty('email');
 });
 
-test('a wrong current password is shown with error styling and accessibility semantics', async () => {
-  mockOptionalRequest.mockRejectedValue({ message: 'Your current password is incorrect.' });
-  render(<Settings />);
-  fireEvent.change(screen.getAllByLabelText('Current Password')[1], { target: { value: 'incorrect' } });
-  fireEvent.change(screen.getByLabelText('New Password'), { target: { value: 'a-long-new-password' } });
-  fireEvent.change(screen.getByLabelText('Confirm Password'), { target: { value: 'a-long-new-password' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Update Password' }));
-  const feedback = await screen.findByRole('alert');
-  expect(feedback).toHaveTextContent('Your current password is incorrect.');
-  expect(feedback).toHaveClass('is-error');
+test('wrong current password highlights the corresponding field',async()=>{
+ mockOptionalRequest.mockImplementation(path=>path==='profile/password'?Promise.reject(new Error('Your current password is incorrect.')):Promise.resolve({version:'1.0.0',api:'online',database:'online'}));render(<Settings/>);
+ const current=screen.getAllByLabelText('Current Password')[1];fireEvent.change(current,{target:{value:'incorrect'}});fireEvent.change(screen.getByLabelText('New Password'),{target:{value:'a-long-new-password'}});fireEvent.change(screen.getByLabelText('Confirm Password'),{target:{value:'a-long-new-password'}});fireEvent.click(screen.getByRole('button',{name:'Update Password'}));
+ await waitFor(()=>expect(current).toHaveAttribute('aria-invalid','true'));expect(screen.getByText('Your current password is incorrect.')).toHaveAttribute('role','alert');
 });
 
 test('email change requests a Firebase verification email and keeps the current address', async () => {
@@ -83,69 +81,39 @@ test('LGU Admin sees the full settings interface even when profile loading fails
   expect(screen.getByRole('heading', { name: 'Security Settings' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Notification Preferences' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Appearance' })).toBeInTheDocument();
-  expect(await screen.findByRole('alert')).toHaveTextContent('Profile service unavailable.');
+  await waitFor(()=>expect(screen.getAllByRole('alert').some(node=>node.textContent.includes('Profile service unavailable.'))).toBe(true));
 });
 
-test('Super Admin still sees Data and Backup and System Status when status requests fail', async () => {
-  mockSession.user.role = 'SUPER_ADMIN';
-  mockProfile.role = 'SUPER_ADMIN';
-  mockOptionalRequest.mockRejectedValue(new Error('Status service unavailable.'));
-  render(<Settings />);
-  expect(screen.getByRole('heading', { name: 'Data & Backup' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'System Status' })).toBeInTheDocument();
-  const alerts = await screen.findAllByRole('alert');
-  expect(alerts.length).toBeGreaterThanOrEqual(1);
-  expect(alerts.some(alert => alert.textContent.includes('Status service unavailable.'))).toBe(true);
-  expect(screen.getByRole('heading', { name: 'Profile Settings' })).toBeInTheDocument();
+test.each(['LGU_ADMIN','SUPER_ADMIN'])('%s has supported settings without barangay, language, timezone, email notifications or backup controls',async role=>{
+ mockSession.user.role=role;mockProfile.role=role;render(<Settings/>);
+ for(const heading of ['Profile Settings','Change Email Address','Security Settings','Notification Preferences','Appearance','System Information'])expect(screen.getByRole('heading',{name:heading})).toBeInTheDocument();
+ for(const text of ['Language','Timezone','Email Notifications','Data & Backup'])expect(screen.queryByText(text,{exact:true})).not.toBeInTheDocument();
+ expect(screen.queryByLabelText('Barangay')).not.toBeInTheDocument();
+ await waitFor(()=>expect(screen.getByTestId('system-status-service')).toHaveTextContent('Backend: Online'));
+ expect(screen.getByTestId('system-status-database')).toHaveTextContent('Database: Online');
 });
-
-test('Super Admin Settings remains visible when system and backup timestamps are missing or malformed', async () => {
-  mockSession.user.role = 'SUPER_ADMIN';
-  mockProfile.role = 'SUPER_ADMIN';
-  mockOptionalRequest.mockImplementation(path => Promise.resolve(
-    path === 'settings/system-status'
-      ? { lastUpdated: 'not-a-date', version: '1.0', api: 'online', database: 'online', notifications: 'disabled' }
-      : { lastBackupAt: '' },
-  ));
-
-  render(<Settings />);
-
-  expect(screen.getByRole('heading', { name: 'Profile Settings' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'Data & Backup' })).toBeInTheDocument();
-  expect(screen.getByRole('heading', { name: 'System Status' })).toBeInTheDocument();
-  await waitFor(() => expect(screen.getAllByText('Not available', { exact: true })).toHaveLength(2));
+test('status failures clear prior healthy indicators and keep database unknown',async()=>{
+ render(<Settings/>);await waitFor(()=>expect(screen.getByTestId('system-status-service')).toHaveTextContent('Backend: Online'));
+ mockOptionalRequest.mockRejectedValueOnce(new Error('Connection lost.'));
+ fireEvent.click(screen.getByRole('button',{name:'Refresh system status'}));
+ await waitFor(()=>expect(screen.getByTestId('system-status-service')).toHaveTextContent('Backend: Unavailable'));
+ expect(screen.getByTestId('system-status-database')).toHaveTextContent('Database: Not verified');expect(screen.queryByText('LigTAS 1.0.0')).not.toBeInTheDocument();
 });
-
-test('Super Admin Settings formats valid backend ISO timestamps', async () => {
-  mockSession.user.role = 'SUPER_ADMIN';
-  mockProfile.role = 'SUPER_ADMIN';
-  mockOptionalRequest.mockImplementation(path => Promise.resolve(
-    path === 'settings/system-status'
-      ? { lastUpdated: '2026-11-09T14:29:49.020Z', version: '1.0', api: 'online', database: 'online', notifications: 'disabled' }
-      : { lastBackupAt: '2026-11-09T14:29:49.020Z' },
-  ));
-
-  render(<Settings />);
-
-  await waitFor(() => expect(screen.getAllByText('11/9/2026, 10:29 PM', { exact: true })).toHaveLength(2));
-  expect(screen.getByRole('heading', { name: 'System Status' })).toBeInTheDocument();
+test('password visibility, required fields, strength and matching validation work without API calls',()=>{
+ render(<Settings/>);const current=screen.getAllByLabelText('Current Password')[1];
+ expect(current).toHaveAttribute('type','password');fireEvent.click(screen.getByRole('button',{name:'Show current password'}));expect(current).toHaveAttribute('type','text');fireEvent.click(screen.getByRole('button',{name:'Hide current password'}));expect(current).toHaveAttribute('type','password');
+ fireEvent.click(screen.getByRole('button',{name:'Update Password'}));expect(current).toHaveAttribute('aria-invalid','true');
+ fireEvent.change(current,{target:{value:'current-password'}});fireEvent.change(screen.getByLabelText('New Password'),{target:{value:'short'}});fireEvent.change(screen.getByLabelText('Confirm Password'),{target:{value:'mismatch'}});fireEvent.click(screen.getByRole('button',{name:'Update Password'}));
+ expect(screen.getByText('Use at least 12 characters with visible text.')).toBeInTheDocument();expect(screen.getByText('New passwords do not match.')).toBeInTheDocument();expect(mockOptionalRequest.mock.calls.some(call=>call[0]==='profile/password')).toBe(false);
 });
-
-test('System Status shows backend values and assigns the matching status tone', async () => {
-  mockSession.user.role = 'SUPER_ADMIN';
-  mockProfile.role = 'SUPER_ADMIN';
-  mockOptionalRequest
-    .mockResolvedValueOnce({ api: 'online', database: 'degraded', notifications: 'running' })
-    .mockResolvedValueOnce({});
-
-  render(<Settings />);
-
-  await waitFor(() => expect(screen.getByTestId('system-status-service')).toHaveTextContent('Service: online'));
-  expect(screen.getByTestId('system-status-database')).toHaveTextContent('Database: degraded');
-  expect(screen.getByTestId('system-status-notifications')).toHaveTextContent('Notifications: running');
-  expect(screen.getByTestId('system-status-service')).toHaveClass('settings-system-status', 'is-healthy');
-  expect(screen.getByTestId('system-status-database')).toHaveClass('settings-system-status', 'is-warning');
-  expect(screen.getByTestId('system-status-notifications')).toHaveClass('settings-system-status', 'is-healthy');
+test('notification changes persist only supported keys and revert when saving fails',async()=>{
+ render(<Settings/>);const toggle=screen.getByRole('button',{name:'Toggle report updates'});
+ mockUpdatePreferences.mockRejectedValueOnce(new Error('Save failed.'));fireEvent.click(toggle);
+ await waitFor(()=>expect(mockUpdatePreferences).toHaveBeenCalledWith({notifications:{push:true,critical:true,reports:false}}));await waitFor(()=>expect(toggle).toHaveAttribute('aria-pressed','true'));
+});
+test('profile save excludes municipality-level barangay assignment and validates an empty name',async()=>{
+ mockProfile.barangayId='barangay_santol';mockProfileRequest.mockResolvedValue({...mockProfile});render(<Settings/>);fireEvent.click(screen.getByRole('button',{name:'Save Changes'}));await waitFor(()=>expect(mockProfileRequest).toHaveBeenCalled());expect(mockProfileRequest.mock.calls[0][1].body).not.toHaveProperty('barangayId');
+ await waitFor(()=>expect(screen.getByRole('button',{name:'Save Changes'})).toBeEnabled());fireEvent.change(screen.getByLabelText('Full Name'),{target:{value:'   '}});fireEvent.click(screen.getByRole('button',{name:'Save Changes'}));expect(screen.getByLabelText('Full Name')).toHaveAttribute('aria-invalid','true');
 });
 
 test('non-string profile fields degrade to safe empty values instead of crashing Settings', () => {
@@ -164,4 +132,15 @@ test('saved preference request failure leaves Settings visible and offers retry'
   expect(screen.getByRole('alert')).toHaveTextContent('Settings service unavailable.');
   fireEvent.click(screen.getByRole('button', { name: 'Retry preferences' }));
   expect(mockRefreshPreferences).toHaveBeenCalledTimes(1);
+});
+
+test('password success requires backend confirmation and replaces the authenticated session token',async()=>{
+ mockOptionalRequest.mockImplementation(path=>Promise.resolve(path==='profile/password'?{updated:true,token:'confirmed-test-token'}:{version:'1.0.0',api:'online',database:'online'}));render(<Settings/>);
+ fireEvent.change(screen.getAllByLabelText('Current Password')[1],{target:{value:'old-password'}});fireEvent.change(screen.getByLabelText('New Password'),{target:{value:'a-long-new-password'}});fireEvent.change(screen.getByLabelText('Confirm Password'),{target:{value:'a-long-new-password'}});fireEvent.click(screen.getByRole('button',{name:'Update Password'}));
+ await waitFor(()=>expect(setAccessToken).toHaveBeenCalledWith('confirmed-test-token'));expect(screen.getByLabelText('New Password')).toHaveValue('');expect(screen.getByText('Password updated successfully.')).toBeInTheDocument();
+});
+test('an incomplete password response cannot claim success or discard entered values',async()=>{
+ mockOptionalRequest.mockImplementation(path=>Promise.resolve(path==='profile/password'?{}:{version:'1.0.0',api:'online',database:'online'}));render(<Settings/>);
+ fireEvent.change(screen.getAllByLabelText('Current Password')[1],{target:{value:'old-password'}});fireEvent.change(screen.getByLabelText('New Password'),{target:{value:'a-long-new-password'}});fireEvent.change(screen.getByLabelText('Confirm Password'),{target:{value:'a-long-new-password'}});fireEvent.click(screen.getByRole('button',{name:'Update Password'}));
+ await screen.findByText('Password update was not confirmed. Please try again.');expect(screen.queryByText('Password updated successfully.')).not.toBeInTheDocument();expect(screen.getByLabelText('New Password')).toHaveValue('a-long-new-password');
 });

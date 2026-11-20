@@ -227,3 +227,36 @@
   .settings-shell .settings-form-grid { gap: 13px; }
   .settings-shell .settings-search input { font-size: 13px; }
 }
+/* Account forms retain the existing cards with compact, aligned controls. */
+.settings-shell .settings-layout{margin-top:0;align-items:start;gap:18px}
+.settings-shell .settings-primary-column,.settings-shell .settings-secondary-column{gap:18px}
+.settings-shell .settings-card{padding:20px}
+.settings-shell .settings-card-heading h2{font-size:16px}
+.settings-shell .settings-form-grid{gap:14px;margin-top:16px}
+.settings-shell .settings-form-grid label,.settings-shell .settings-password-field>label{font-size:12px;font-weight:500}
+.settings-shell .settings-form-grid input{font-size:13px;min-width:0;width:100%}
+.settings-shell .settings-password-field{display:grid;align-content:start;gap:7px;min-width:0}
+.settings-shell .settings-password-input{position:relative;min-width:0}
+.settings-shell .settings-password-input input{padding-right:44px}
+.settings-shell .settings-password-input button{position:absolute;right:3px;top:3px;display:grid;place-items:center;width:37px;height:37px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--app-muted,#64748b);cursor:pointer}
+.settings-shell .settings-password-input button:hover{background:var(--app-row-hover,#edf4ff)}
+.settings-shell .settings-password-input svg{display:block;width:18px;height:18px}
+.settings-shell .settings-password-input input::-ms-reveal{display:none}
+.settings-shell .settings-password-input input::-ms-clear{display:none}
+.settings-shell .settings-form-grid .settings-field-error{margin:0;color:var(--app-danger,#b91c1c);font-size:11px;font-weight:400;line-height:1.5}
+.settings-shell .settings-form-grid input[aria-invalid=true]{border-color:#dc2626;box-shadow:0 0 0 1px #dc262622}
+.settings-shell .settings-preference-list>div{min-height:58px;padding:10px 0}
+.settings-shell .settings-preference-list b,.settings-shell .settings-option-row b{font-size:13px;font-weight:500}
+.settings-shell .settings-toggle:disabled{opacity:.5;cursor:wait}
+.settings-shell .settings-system-card .settings-system-list{grid-template-columns:minmax(0,1fr);margin-top:14px}
+.settings-shell .settings-system-card .settings-system-list b{font-size:13px;font-weight:500}
+.settings-shell .settings-system-card p{overflow-wrap:anywhere}
+@media(max-width:560px){.settings-shell .settings-card{padding:16px}.settings-shell .settings-layout,.settings-shell .settings-primary-column,.settings-shell .settings-secondary-column{gap:14px}}
+.settings-shell .settings-profile-picture input[type=file]{width:1px;height:1px;max-width:1px}
+body #root .settings-shell .settings-form-grid input[aria-invalid=true]{border-color:#dc2626;box-shadow:0 0 0 1px #dc262622}
+body #root .settings-shell .settings-form-grid .settings-field-error{color:#b91c1c}
+html[data-theme='dark'] body #root .settings-shell .settings-form-grid .settings-field-error{color:#fca5a5}
+.settings-shell :is(.settings-avatar,.settings-profile-picture img){background:#fff}
+.settings-shell .settings-system-card p[role=alert]{border-color:#fecaca;color:#b91c1c;background:#fff1f2}
+html[data-theme='dark'] .settings-shell .settings-system-card p[role=alert]{border-color:#7f1d1d;color:#fca5a5;background:#351d25}
+html[data-theme='dark'] .settings-shell .settings-emergency img{filter:brightness(0) invert(1)}
