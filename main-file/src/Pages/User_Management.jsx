@@ -271,9 +271,12 @@ export default function User_Management() {
     setDetail(null)
     await refresh()
   }
-  const deactivateUser = async person => {
-    await usersResource.request('/' + encodeURIComponent(person.id) + '/status', { method: 'PATCH', body: { disabled: true } });
-    setNotice('Account deactivated.');
+  const changeUserStatus = async person => {
+    const disabled = person.status !== 'Inactive';
+    const saved = await usersResource.request('/' + encodeURIComponent(person.id) + '/status', { method: 'PATCH', body: { disabled } });
+    if (saved?.disabled !== disabled || (saved.id && saved.id !== person.id)) throw new Error('The server did not confirm the account status. Refresh before retrying.');
+    usersResource.setData(current => current.map(account => account.id === person.id ? { ...account, disabled } : account));
+    setNotice(disabled ? 'Account deactivated.' : 'Account reactivated.');
     setDeactivationPerson(null);
     await refresh();
   };
@@ -399,7 +402,7 @@ export default function User_Management() {
                   <button type="button" aria-label={'View ' + person.name} title="View account" onClick={() => setDetail({ mode: 'view', person })}><EyeIcon /></button>
                   {canManage && !residentTab && <button type="button" className="edit" aria-label={'Edit ' + person.name} title="Edit account" onClick={() => setDetail({ mode: 'edit', person })}><EditIcon /></button>}
                   {canManage && !residentTab && person.backendRole !== 'BARANGAY_OFFICIAL' && <button type="button" className="delete" aria-label={'Delete ' + person.name} title="Delete account" onClick={() => setDetail({ mode: 'delete', person })}><TrashIcon /></button>}
-                  {((residentTab && canDeactivateResidents) || (person.backendRole === 'BARANGAY_OFFICIAL' && canManage)) && <button type="button" className="deactivate" aria-label={'Deactivate ' + person.name} title={person.status === 'Inactive' ? 'Account already inactive' : 'Deactivate account'} disabled={person.status === 'Inactive'} onClick={() => setDeactivationPerson(person)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.5 5.8a8 8 0 1 0 11 0" /></svg></button>}
+                  {person.id !== sessionUser?.id && (person.status === 'Inactive' ? canManage : canManage || (residentTab && canDeactivateResidents)) && <button type="button" className="deactivate" aria-label={(person.status === 'Inactive' ? 'Reactivate ' : 'Deactivate ') + person.name} title={person.status === 'Inactive' ? 'Reactivate account' : 'Deactivate account'} onClick={() => setDeactivationPerson(person)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.5 5.8a8 8 0 1 0 11 0" /></svg></button>}
                 </div></td>
               </tr>
             })}
@@ -420,7 +423,7 @@ export default function User_Management() {
         </section></>}
       </main>
 
-      {deactivationPerson && <DeactivateUserDialog person={deactivationPerson} onClose={() => setDeactivationPerson(null)} onConfirm={deactivateUser} />}
+      {deactivationPerson && <DeactivateUserDialog person={deactivationPerson} onClose={() => setDeactivationPerson(null)} onConfirm={changeUserStatus} />}
       {showAdd && <Add_User key={registrationRequest?.id || 'new-user'} onClose={() => { setShowAdd(false); setRegistrationRequest(null); }} onSubmit={submitNewUser} allowedRoles={['LGU_ADMIN', 'BARANGAY_OFFICIAL']} initialValues={registrationRequest ? registrationValues(registrationRequest) : undefined} emailReadOnly={Boolean(registrationRequest)} title={registrationRequest ? 'Register Requested Account' : 'Add New User'} submitLabel={registrationRequest ? 'Register' : 'Add User'} />}
       {selectedAccessRequest && <AccessRequest_Window request={selectedAccessRequest} canRegister={canManage} canReject={canReviewAccessRequests} busy={requestActionBusy} error={requestActionError} onClose={() => { if (!requestActionBusy) setSelectedAccessRequest(null); }} onAcceptAndRegister={() => acceptAndRegister(selectedAccessRequest)} onReject={rejectAccessRequest} />}
       {registrationConfirmation && <div className="um-register-confirm-backdrop"><section className="um-register-confirm" role="alertdialog" aria-modal="true" aria-labelledby="um-register-confirm-title"><span aria-hidden="true">✓</span><h2 id="um-register-confirm-title">Account registered</h2><p><b data-no-translate>{registrationConfirmation.name}</b> has been registered successfully{registrationConfirmation.email ? <> as <b data-no-translate>{registrationConfirmation.email}</b></> : ''}.</p><p role="status">{registrationConfirmation.notification?.emailSent ? 'Registration email sent to the requester.' : 'The account is registered, but the registration email could not be sent.'}</p><button type="button" onClick={() => setRegistrationConfirmation(null)}>Done</button></section></div>}

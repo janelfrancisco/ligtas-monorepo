@@ -5,6 +5,7 @@ import { timestamp } from '../data/monitoring.js';
 
 const mockUseDatabaseResource = jest.fn();
 const mockUserRequest = jest.fn();
+const mockSetUsers = jest.fn();
 const mockSession = { user: { id: 'lgu-1', role: 'LGU_ADMIN', name: 'LGU Admin' } };
 jest.mock('react-router-dom', () => ({
   NavLink: ({ to, children, ...props }) => <a href={to} {...props}>{children}</a>,
@@ -24,10 +25,12 @@ jest.mock('../Components/GlobalSearch.jsx', () => () => <div />);
 
 beforeEach(() => {
   mockUserRequest.mockReset();
+  mockUserRequest.mockResolvedValue({disabled:true});
+  mockSetUsers.mockReset();
   mockSession.user = { id: 'lgu-1', role: 'LGU_ADMIN', name: 'LGU Admin' };
   mockUseDatabaseResource.mockImplementation(path => path === 'users/access'
     ? { data: { canView: true, canManage: mockSession.user.role === 'SUPER_ADMIN' }, loading: false, error: null, refresh: jest.fn() }
-    : { data: [{ id: 'staff-1', displayId: 'USR0001', name: 'Barangay Staff', email: 'staff@example.com', role: 'BARANGAY_OFFICIAL', barangayId: 'barangay_longos', disabled: false }], loading: false, error: null, refresh: jest.fn(), request: mockUserRequest });
+    : { data: [{ id: 'staff-1', displayId: 'USR0001', name: 'Barangay Staff', email: 'staff@example.com', role: 'BARANGAY_OFFICIAL', barangayId: 'barangay_longos', disabled: false }], setData: mockSetUsers, loading: false, error: null, refresh: jest.fn(), request: mockUserRequest });
 });
 
 test('LGU Admin can filter and view the staff directory without mutation controls', () => {
@@ -67,7 +70,7 @@ test('Super Admin deactivation confirmation uses the selected BO user ID', async
 
 const useAccounts = (accounts, permissions = {}) => mockUseDatabaseResource.mockImplementation(path => path === 'users/access'
   ? { data: { canView: true, canManage: mockSession.user.role === 'SUPER_ADMIN', ...permissions }, loading: false, error: null, refresh: jest.fn() }
-  : { data: accounts, loading: false, error: null, refresh: jest.fn(), request: mockUserRequest });
+  : { data: accounts, setData: mockSetUsers, loading: false, error: null, refresh: jest.fn(), request: mockUserRequest });
 const resident = (id, overrides = {}) => ({ id, name: 'Resident ' + id, email: id + '@example.invalid', role: 'RESIDENT', barangayId: 'barangay_longos', phone: 'Recorded contact', disabled: false, ...overrides });
 
 test('role tabs separate records and residents retain the requested fields and read-only details', () => {
@@ -296,7 +299,59 @@ test('all directory timestamps render in Manila time and invalid or missing valu
 
 for(const role of ['LGU_ADMIN','SUPER_ADMIN'])test(role+' can deactivate resident accounts with a status-only request',async()=>{mockSession.user.role=role;useAccounts([resident('one')]);mockUserRequest.mockResolvedValue({disabled:true});render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Residents'}));fireEvent.click(screen.getByRole('button',{name:'Deactivate Resident one'}));expect(screen.getByRole('alertdialog')).toHaveTextContent('Existing reports and records will be retained');fireEvent.click(screen.getByRole('button',{name:'Deactivate account'}));await waitFor(()=>expect(mockUserRequest).toHaveBeenCalledWith('/one/status',{method:'PATCH',body:{disabled:true}}));await waitFor(()=>expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());});
 test('failed deactivation remains open and does not claim success',async()=>{useAccounts([resident('one')]);mockUserRequest.mockRejectedValue(new Error('Access denied'));render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Residents'}));fireEvent.click(screen.getByRole('button',{name:'Deactivate Resident one'}));fireEvent.click(screen.getByRole('button',{name:'Deactivate account'}));await waitFor(()=>expect(screen.getByRole('alert')).toHaveTextContent('Access denied'));expect(screen.getByRole('alertdialog')).toBeInTheDocument();expect(screen.queryByText('Account deactivated.')).not.toBeInTheDocument();});
-test('inactive residents cannot be deactivated again and CSV has the shared export icon',()=>{useAccounts([resident('one',{disabled:true})]);render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Residents'}));expect(screen.getByRole('button',{name:'Deactivate Resident one'})).toBeDisabled();expect(screen.getByRole('button',{name:'Export CSV'}).querySelector('svg')).not.toBeNull();});
+test('LGU Admin cannot reactivate disabled residents and CSV has the shared export icon',()=>{useAccounts([resident('one',{disabled:true})]);render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Residents'}));expect(screen.queryByRole('button',{name:'Deactivate Resident one'})).not.toBeInTheDocument();expect(screen.queryByRole('button',{name:'Reactivate Resident one'})).not.toBeInTheDocument();expect(screen.getByRole('button',{name:'Export CSV'}).querySelector('svg')).not.toBeNull();});
+
+test.each(['RESIDENT','BARANGAY_OFFICIAL','LGU_ADMIN','SUPER_ADMIN'])('Super Admin reactivation of %s requires confirmation and cancellation sends no request',async backendRole=>{
+  mockSession.user={id:'super-caller',role:'SUPER_ADMIN'};
+  useAccounts([{id:'target',name:'Disabled user',role:backendRole,disabled:true}]);
+  render(<User_Management/>);
+  if(backendRole!=='LGU_ADMIN'&&backendRole!=='SUPER_ADMIN')fireEvent.click(screen.getByRole('tab',{name:backendRole==='RESIDENT'?'Residents':'Barangay Officials (BO)'}));
+  fireEvent.click(screen.getByRole('button',{name:'Reactivate Disabled user'}));
+  expect(screen.getByRole('alertdialog')).toHaveTextContent('existing role and barangay assignment');
+  expect(mockUserRequest).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'Cancel'}));
+  expect(mockUserRequest).not.toHaveBeenCalled();
+  expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button',{name:'Reactivate Disabled user'}));
+  mockUserRequest.mockResolvedValue({id:'target',disabled:false});
+  fireEvent.click(screen.getByRole('button',{name:'Reactivate account'}));
+  await waitFor(()=>expect(mockUserRequest).toHaveBeenCalledWith('/target/status',{method:'PATCH',body:{disabled:false}}));
+  await waitFor(()=>expect(screen.getByText('Account reactivated.')).toBeInTheDocument());
+  expect(mockSetUsers).toHaveBeenCalledTimes(1);
+});
+
+test('the successful status response updates the table immediately even if refresh cannot fetch new data',async()=>{
+  mockSession.user.role='SUPER_ADMIN';
+  const original=resident('one',{disabled:true,householdId:'original-household'});
+  const refresh=jest.fn().mockResolvedValue([]);
+  mockUseDatabaseResource.mockImplementation(function useFixtureResource(path){
+    const [data,setData]=React.useState([original]);
+    return path==='users/access'?{data:{canView:true,canManage:true},refresh}:
+      {data,setData,refresh,request:mockUserRequest,loading:false,error:null};
+  });
+  mockUserRequest.mockResolvedValue({id:'one',disabled:false});
+  render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Residents'}));
+  fireEvent.click(screen.getByRole('button',{name:'Reactivate Resident one'}));
+  fireEvent.click(screen.getByRole('button',{name:'Reactivate account'}));
+  await waitFor(()=>expect(screen.getByRole('button',{name:'Deactivate Resident one'})).toBeInTheDocument());
+  expect(screen.queryByRole('button',{name:'Reactivate Resident one'})).not.toBeInTheDocument();
+  expect(screen.getByRole('row',{name:/Resident one/})).toHaveTextContent('Active');
+});
+
+test.each([new Error('Account status could not be confirmed'),{disabled:true}])('failed or unconfirmed reactivation stays open without changing the table',async result=>{
+  mockSession.user.role='SUPER_ADMIN';useAccounts([resident('one',{disabled:true})]);
+  if(result instanceof Error)mockUserRequest.mockRejectedValue(result);else mockUserRequest.mockResolvedValue(result);
+  render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Residents'}));
+  fireEvent.click(screen.getByRole('button',{name:'Reactivate Resident one'}));fireEvent.click(screen.getByRole('button',{name:'Reactivate account'}));
+  await waitFor(()=>expect(screen.getByRole('alert')).toHaveTextContent(/confirm/));
+  expect(screen.getByRole('alertdialog')).toBeInTheDocument();expect(mockSetUsers).not.toHaveBeenCalled();
+  expect(screen.queryByText('Account reactivated.')).not.toBeInTheDocument();
+});
+
+test('Super Admin cannot change their own account status through the table',()=>{
+  mockSession.user={id:'self',role:'SUPER_ADMIN'};useAccounts([{id:'self',name:'Self',role:'SUPER_ADMIN',disabled:false}]);
+  render(<User_Management/>);expect(screen.queryByRole('button',{name:'Deactivate Self'})).not.toBeInTheDocument();
+});
 test('edit user removes photo controls and preserves single-field inputs',()=>{mockSession.user.role='SUPER_ADMIN';render(<User_Management/>);fireEvent.click(screen.getByRole('tab',{name:'Barangay Officials (BO)'}));fireEvent.click(screen.getByRole('button',{name:'Edit Barangay Staff'}));expect(screen.getByRole('dialog').querySelector('input[type="file"]')).toBeNull();expect(screen.queryByRole('button',{name:'Change profile picture'})).not.toBeInTheDocument();expect(screen.getByLabelText('Full name')).toBeInTheDocument();expect(screen.getByLabelText('Phone number')).toBeInTheDocument();});
 
 test('LGU Admin cannot see LGU staff requests and the municipal table has no barangay column', () => {
