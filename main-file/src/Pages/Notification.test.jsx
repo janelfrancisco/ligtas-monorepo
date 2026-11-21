@@ -33,6 +33,20 @@ test('a failed inbox read is unavailable rather than a false zero or sample noti
   await waitFor(()=>expect(screen.getByRole('alert').textContent).toContain('Could not load'));
   expect(screen.queryByText('No notifications for your account.')).toBeNull();
 });
+
+test('the history window exposes older pages without changing the total unread badge',async()=>{
+ apiRequest.mockResolvedValueOnce({items:[{id:'recent',title:'Recent notice',read:false}],unreadCount:5,nextCursor:'recent'});
+ render(<Notification><button>Bell</button></Notification>);
+ apiRequest.mockResolvedValue({items:[{id:'recent',title:'Recent notice',read:false}],unreadCount:5,nextCursor:'recent'});
+ fireEvent.click(await screen.findByRole('button',{name:'5 unread notifications'}));
+ fireEvent.click(await screen.findByRole('button',{name:'View all notifications'}));
+ const older=await screen.findByRole('button',{name:'Load older notifications'});
+ await waitFor(()=>expect(older).not.toBeDisabled());
+ apiRequest.mockResolvedValueOnce({items:[{id:'older',title:'Older notice',read:false}],unreadCount:5,nextCursor:null});
+ fireEvent.click(older);
+ expect(await screen.findByText('Older notice')).toBeTruthy();
+ expect(screen.getByRole('button',{name:'5 unread notifications'})).toBeTruthy();
+});
 test('opening an admin notification marks it read and routes to its matching record search',async()=>{
   const notice={id:'notice-1',title:'New report submitted',body:'Longos',kind:'report',targetId:'report-doc',displayId:'RPT0007',targetPath:'/Reports_Management',read:false};
   apiRequest.mockImplementation(path=>Promise.resolve(path==='notifications/inbox' ? {items:[notice],unreadCount:1} : {data:{...notice,read:true}}));

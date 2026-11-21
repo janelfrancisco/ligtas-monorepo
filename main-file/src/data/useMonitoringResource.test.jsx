@@ -33,10 +33,10 @@ test('refreshes publish a complete set, retain it on failure, and remove deleted
   let fail = false;
   apiRequest.mockImplementation(async path => {
     if (path === 'reports') return reports;
-    if (path === 'evacuation-centers') {
+    if (path.startsWith('map/monitoring')) {
       if (fail) throw new Error('Centers offline');
-      if (releaseCenters === null) return new Promise(resolve => { releaseCenters = resolve; });
-      return centers;
+      if (releaseCenters === null) return new Promise(resolve => { releaseCenters = value => resolve({ evacuationCenters: value }); });
+      return { evacuationCenters: centers, floodReports: [{ id: 'deleted-flood' }], roadConditions: [{ id: 'mirror', verification: 'Verified' }] };
     }
     return { floodReports: [{ id: 'deleted-flood' }], roadConditions: [{ id: 'mirror', verification: 'Verified' }] };
   });
@@ -69,7 +69,7 @@ test('resolution events and automatic polling refresh visibility without changin
  let status='Verified';
  apiRequest.mockImplementation(async path=>path==='reports'
   ?[{id:'r',type:'flood',status,verification:'Verified',waterLevel:'Ankle Deep',latitude:14.8181,longitude:120.9047}]
-  :path==='evacuation-centers'?[]:{floodReports:[{id:'r',status:'Verified',verification:'Verified'}]});
+  :path==='evacuation-centers'?[]:{evacuationCenters:[],floodReports:[{id:'r',status:'Verified',verification:'Verified'}]});
  const {result,unmount}=renderHook(()=>useMonitoringResource());
  const visible=()=>monitoringRecords(result.current.data,{hideResolved:true});
  try {
@@ -80,4 +80,22 @@ test('resolution events and automatic polling refresh visibility without changin
   status='Verified';await act(async()=>{jest.advanceTimersByTime(15000)});
   expect(visible()).toHaveLength(1);expect(visible()[0].activeIssue).toBe(true);
  }finally{unmount();jest.useRealTimers()}
+});
+
+test('bundled monitoring performs one request and preserves current canonical reports and occupancy',async()=>{
+ apiRequest.mockClear();
+ const snapshot={reports:[{id:'current',type:'flood',status:'Pending'}],evacuationCenters:[{id:'center',occupied:7,capacity:10}],roadConditions:[]};
+ apiRequest.mockResolvedValue(snapshot);
+ const {result,unmount}=renderHook(()=>useMonitoringResource());
+ try {
+  await act(async()=>{await Promise.resolve()});
+  expect(apiRequest).toHaveBeenCalledTimes(1);
+  expect(apiRequest.mock.calls[0][0]).toBe('map/monitoring?includeReports=1');
+  expect(result.current.data.reports).toEqual(snapshot.reports);
+  expect(result.current.data.evacuationCenters[0].occupied).toBe(7);
+  apiRequest.mockResolvedValue({...snapshot,evacuationCenters:[{id:'center',occupied:8,capacity:10}]});
+  await act(async()=>{window.dispatchEvent(new Event('ligtas:resource-changed'))});
+  expect(apiRequest).toHaveBeenCalledTimes(2);
+  expect(result.current.data.evacuationCenters[0].occupied).toBe(8);
+ }finally{unmount()}
 });

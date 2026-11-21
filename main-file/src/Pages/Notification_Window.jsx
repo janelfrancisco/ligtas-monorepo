@@ -20,7 +20,7 @@ const CloseIcon = () => <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 
 
 export default function Notification_Window({ onClose, inbox, onNotificationClick }) {
   const [activeTab, setActiveTab] = useState('all')
-  const { notifications, unreadCount, loading, error, saving, refresh, markRead, markAllRead } = inbox
+  const { notifications, unreadCount, loading, error, saving, refresh, markRead, markAllRead, loadMore, hasMore } = inbox
   const displayedNotifications = useMemo(() => filterNotifications(notifications, activeTab), [activeTab, notifications])
 
   useEffect(() => {
@@ -55,9 +55,9 @@ export default function Notification_Window({ onClose, inbox, onNotificationClic
           <span className="notification-window__message"><b>{notification.title}</b><p>{notification.description}</p><small>{notification.time}</small></span>
           {notification.unread && <i aria-label="Unread" />}
         </button>)}
-        {!loading && !error && !displayedNotifications.length && <p className="notification-window__empty">No notifications in this category.</p>}
+        {!loading && !error && !displayedNotifications.length && <p className="notification-window__empty">{hasMore ? 'No matching notifications in the loaded items.' : 'No notifications in this category.'}</p>}
       </div>
-      <footer>Showing the latest {notifications.length} notifications &bull; Click to mark as read</footer>
+      <footer>Showing the latest {notifications.length} notifications &bull; Click to mark as read {hasMore && <button type="button" disabled={loading || saving} onClick={loadMore}>Load older notifications</button>}</footer>
     </aside>
   </div>
 }
