@@ -56,9 +56,10 @@ export function useDatabaseResource(path, placeholder, load = apiRequest) {
     const resourceName = path.split('/')[0];
     if (!isDatabaseConfigured || (!liveResources.has(resourceName) && !focusRefreshResources.has(resourceName))) return undefined;
     const update = () => refresh({ background: true });
+    const refreshOnReconnect = focusRefreshResources.has(resourceName) || path === 'dashboard/weather';
     const timer = window.setInterval(update, liveResources.has(resourceName) ? 15000 : 60000);
     window.addEventListener('focus', update);
-    if (focusRefreshResources.has(resourceName)) window.addEventListener('online', update);
+    if (refreshOnReconnect) window.addEventListener('online', update);
     document.addEventListener('visibilitychange', update);
     window.addEventListener(resourceChangedEvent, update);
     return () => {

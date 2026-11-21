@@ -112,6 +112,17 @@ test('stale weather is dated and missing values stay unavailable',()=>{
  expect(screen.getByText('Cached estimate')).toBeInTheDocument();expect(screen.getByText(/Cached during an outage/)).toBeInTheDocument();
  expect(screen.queryByText('45 mm')).not.toBeInTheDocument();expect(screen.queryByText('3 km')).not.toBeInTheDocument();
 });
+
+test('partial weather keeps available readings and shows missing fields without hiding the card',()=>{
+ const observedAt=new Date(Date.now()-60000).toISOString();
+ useDatabaseResource.mockImplementation(path=>resource(path==='dashboard/weather'?{observedAt,temperatureC:24.8,humidity:null,windKmh:0,rain24hMm:0,visibilityKm:null,condition:'Light drizzle',icon:'🌦️',status:'available'}:{}));
+ render(<Dashboard/>);
+ const panel=screen.getByRole('heading',{name:/Weather Conditions/}).closest('article');
+ expect(within(panel).getByText('24.8°C')).toBeInTheDocument();expect(within(panel).getByText('Light drizzle')).toBeInTheDocument();
+ expect(within(panel).getAllByText('0 km/h')).toHaveLength(2);expect(within(panel).getAllByText('0 mm')).toHaveLength(2);
+ expect(within(panel).queryByText('Weather unavailable')).not.toBeInTheDocument();
+ expect(within(panel).getAllByText('—')).toHaveLength(3);
+});
 test('the existing refresh button refreshes reports and weather together',()=>{
  const dashboardRefresh=jest.fn(),weatherRefresh=jest.fn();
  useDatabaseResource.mockImplementation(path=>({...resource({}),refresh:path==='dashboard/weather'?weatherRefresh:dashboardRefresh}));
