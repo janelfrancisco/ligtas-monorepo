@@ -1,7 +1,7 @@
 import { barangayOptions } from '../data/barangays';
 import { isPointInBalagtas } from '../data/balagtasBoundary';
 export const initialCenterValues = () => ({
-  barangayId: '', latitude: '', longitude: '', centerName: '', location: '', capacity: '', occupancy: '0', contactPerson: '', contactNumber: '', facilities: [],
+  barangayId: '', latitude: '', longitude: '', centerName: '', location: '', capacity: '', availability: 'Available', contactPerson: '', contactNumber: '', facilities: [],
 });
 
 export const isBackdropClick = (event) => event.target === event.currentTarget;
@@ -23,17 +23,17 @@ export const validateCenter = (values) => {
   if (!barangayOptions.some(item => item.value === values.barangayId)) errors.barangayId = 'Select a barangay in Balagtas.';
   if (!values.location.trim()) errors.location = 'Location is required.';
   if (!values.capacity || Number(values.capacity) <= 0) errors.capacity = 'Enter a valid capacity.';
-  if (!values.contactPerson.trim()) errors.contactPerson = 'Contact person is required.';
-  if (!/^[0-9]{11}$/.test(values.contactNumber)) errors.contactNumber = 'Enter an 11-digit contact number.';
+
+  if (values.contactNumber && !/^09[0-9]{9}$/.test(values.contactNumber)) errors.contactNumber = 'Enter an 11-digit contact number.';
   if (values.latitude === '' || values.longitude === '' || !Number.isFinite(Number(values.latitude)) || !Number.isFinite(Number(values.longitude)) || !isPointInBalagtas({ latitude: Number(values.latitude), longitude: Number(values.longitude) })) errors.coordinates = 'Select a suggested address or choose a map location, then pin it inside Balagtas.';
   if (!Number.isSafeInteger(Number(values.capacity))) errors.capacity = 'Capacity must be a whole number.';
-  if (!Number.isSafeInteger(Number(values.occupancy)) || Number(values.occupancy) < 0 || Number(values.occupancy) > Number(values.capacity)) errors.occupancy = 'Occupancy must be between zero and capacity.';
+  if (!['Available','Unavailable'].includes(values.availability)) errors.availability = 'Select availability.';
   return errors;
 };
 
 export function centerRegistrationPayload(values) {
  const errors=validateCenter(values);if(Object.keys(errors).length)throw new Error(Object.values(errors)[0]);
- return {name:values.centerName.trim(),barangayId:values.barangayId,address:values.location.trim(),capacity:Number(values.capacity),occupied:Number(values.occupancy),latitude:Number(values.latitude),longitude:Number(values.longitude),facilities:values.facilities,contactPerson:values.contactPerson.trim(),contactNumber:values.contactNumber.trim()};
+ return {name:values.centerName.trim(),barangayId:values.barangayId,address:values.location.trim(),capacity:Number(values.capacity),availability:values.availability,latitude:Number(values.latitude),longitude:Number(values.longitude),facilities:values.facilities,contactPerson:values.contactPerson.trim(),contactNumber:values.contactNumber.trim()};
 }
 
 export function RegisterCenterField({ field, label, icon, type = 'text', placeholder, min, value, error, onChange }) {

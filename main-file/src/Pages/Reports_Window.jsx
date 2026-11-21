@@ -1,12 +1,18 @@
+import { coordinate } from '../data/monitoring';
+import { reportLocationLabel } from '../data/reportTablePresentation';
+import { lazy, Suspense } from 'react';
+import ReportIncidentPanel from '../Components/ReportIncidentPanel';
 import { timestamp } from '../data/monitoring';
 import useConfirmation from '../hooks/useConfirmation';
 import { reportStatusLabel } from '../data/reportTablePresentation';
-import { reportDisplayLabel } from '../data/reportDisplayId';
+import { reportDetailsIdentifier } from '../data/reportDisplayId';
 import ReporterRoleBadge from '../Components/ReporterRoleBadge';
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import '../Components/Reports_Window.css'
 import { isEscapeKey, splitReportMetric, toTitleCase } from '../Functions/Reports_Window.js'
+
+const ReportMap = lazy(() => import('../Components/LiveMap'));
 
 const WindowIcon = ({ name }) => {
   const paths = {
@@ -62,7 +68,10 @@ function ReportPhotoViewer({ attachment, index, onClose }) {
 
 const attachmentSlots = []
 
-export default function Reports_Window({ report, onClose, onApprove, onDeny, onResolve }) {
+export default function Reports_Window({ report, onClose, onApprove, onDeny, onResolve, incidentRecords, onIncidentSaved, onOpenRelated, canManageIncidents = true }) {
+  const [mapVisible, setMapVisible] = useState(false)
+  const position = report.position || coordinate(report)
+  const identifier = reportDetailsIdentifier(report)
   const [confirm, confirmationDialog] = useConfirmation()
   const [photoIndex, setPhotoIndex] = useState(null)
   const [failedPhotos, setFailedPhotos] = useState({})
@@ -108,15 +117,19 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
     if (saving || !await confirm({ title: label + ' report?', message: 'Confirm this report status change.', confirmLabel: label + ' report' })) return
     await perform(callback)
   }
-  const approve = () => confirmAction('Approve', onApprove)
+  const approve = () => confirmAction('Verify', onApprove)
   const deny = () => confirmAction('Reject', onDeny)
-  const resolve = () => confirmAction('Resolve', onResolve)
+  const resolve = async () => {
+    if (!report.incidentId) return confirmAction('Resolve', onResolve)
+    if (saving || !await confirm({ title: 'Resolve incident?', message: 'Mark all ' + report.incidentReportCount + ' supporting reports as resolved?', confirmLabel: 'Resolve incident' })) return
+    await perform(onResolve)
+  }
   return (
     <div className="reports-window-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !saving && photoIndex === null) onClose() }}>
       <section className="reports-window" inert={photoIndex !== null || confirmationDialog ? true : undefined} role="dialog" aria-modal={photoIndex === null ? "true" : undefined} aria-labelledby="reports-window-title">
         {confirmationDialog}<header className="reports-window__header">
-          <div className="reports-window__heading"><i><WindowIcon name="report" /></i><span><small>REPORT DETAILS</small><h2 id="reports-window-title" data-no-translate>{reportDisplayLabel(report.displayId)}</h2></span></div>
-          <div className="reports-window__header-actions"><b className={`reports-window__level ${report.level}`}>{toTitleCase(report.level)}</b><button ref={closeButtonRef} type="button" onClick={onClose} disabled={saving} aria-label="Close report details"><WindowIcon name="close" /></button></div>
+          <div className="reports-window__heading"><i><WindowIcon name="report" /></i><span><small>REPORT DETAILS</small><h2 id="reports-window-title" title={report.id} data-no-translate>{identifier}</h2></span></div>
+          <div className="reports-window__header-actions"><b className={`reports-window__status ${report.status}`}>{reportStatusLabel(report.status)}</b><b className={`reports-window__level ${report.level}`}>{toTitleCase(report.level)}</b><button ref={closeButtonRef} type="button" onClick={onClose} disabled={saving} aria-label="Close report details"><WindowIcon name="close" /></button></div>
         </header>
 
         <main className="reports-window__body">{error && <p role="alert" className="data-error">{error}</p>}
@@ -128,27 +141,26 @@ export default function Reports_Window({ report, onClose, onApprove, onDeny, onR
           </section>
 
           <section className="reports-window__details" aria-label="Report information">
-            <article><i className="blue"><WindowIcon name="report" /></i><span><small>DISPLAY ID</small><b data-no-translate>{reportDisplayLabel(report.displayId)}</b></span></article>
-            <article><i className="purple"><WindowIcon name="user" /></i><span><small>SUBMITTED BY</small><span className="reporter-name-with-role"><b data-no-translate>{report.name}</b><ReporterRoleBadge role={report.reporterRole} /></span></span></article>
-            <article><i className="rose"><WindowIcon name="pin" /></i><span><small>LOCATION</small><b data-no-translate>{report.location}</b></span></article>
-            <article><i className="amber"><WindowIcon name="calendar" /></i><span><small>DATE &amp; TIME</small><b data-no-translate>{report.time}</b></span></article>
+            <div className="reports-window__metadata-grid">
+              <article><i className="purple"><WindowIcon name="user" /></i><span><small>SUBMITTED BY</small><span className="reporter-name-with-role"><b data-no-translate>{report.name}</b><ReporterRoleBadge role={report.reporterRole} /></span></span></article>
+              <article><i className="amber"><WindowIcon name="calendar" /></i><span><small>DATE &amp; TIME</small><b data-no-translate>{report.time}</b></span></article>
+            </div>
+            <article><i className="rose"><WindowIcon name="pin" /></i><span><small>LOCATION</small><b data-no-translate>{reportLocationLabel(report.location)}</b><small className="reports-window__coordinates">{position ? position[0].toFixed(6)+', '+position[1].toFixed(6) : 'Coordinates not recorded'}</small>{position && <button type="button" className="reports-window__map-link" aria-expanded={mapVisible} onClick={()=>setMapVisible(value=>!value)}>{mapVisible?'Hide Map':'View on Map'}</button>}</span></article>
+            {mapVisible && position && <section className="reports-window__map" aria-label="Report map"><Suspense fallback={<p role="status">Loading map...</p>}><ReportMap records={[{id:report.id,kind:report.reportType==='road'?'road':'flood',title:reportLocationLabel(report.location),status:reportStatusLabel(report.status),review:reportStatusLabel(report.status),description:report.summary||'',position}]} fitRecords municipalityOnly /></Suspense></section>}
             <article><i className="cyan"><WindowIcon name="drop" /></i><span><small>{metric.label}</small><b data-no-translate>{metric.value}</b></span></article>
           </section>
 
           <section className="reports-window__description"><h3>DESCRIPTION</h3><p data-no-translate>{report.summary}</p></section>
 
-          <section className="reports-window__summary-cards">
-            <article><small>STATUS</small><b className={`reports-window__status ${report.status}`}>{reportStatusLabel(report.status)}</b></article>
-          </section>
+          {incidentRecords && !['denied'].includes(report.status) && <ReportIncidentPanel report={report} records={incidentRecords} onSaved={onIncidentSaved} disabled={saving} onBusyChange={setSaving} canManage={canManageIncidents} onOpenReport={onOpenRelated} />}
         </main>
 
         <footer className="reports-window__footer">{report.readOnly && <p>Read-only. Manage alerts in Alerts Management.</p>}
-          {!report.readOnly && <p>The assigned Barangay Official approves or rejects reports. The LGU Admin records resolution.</p>}
           {canReview && <>
           {onDeny && <button type="button" className="reports-window__deny" disabled={saving || ['denied','resolved'].includes(report.status)} onClick={deny}><WindowIcon name="deny" />Deny Report</button>}
           {report.status === 'approved' && onResolve
-            ? <button type="button" className="reports-window__approve" disabled={saving || report.readOnly} onClick={resolve} title="Mark resolved after the reported issue has actually been addressed"><WindowIcon name="check" />Mark Resolved</button>
-            : onApprove ? <button type="button" className="reports-window__approve" disabled={saving || ['approved','resolved'].includes(report.status)} onClick={approve}><WindowIcon name="check" />Approve Report</button> : null}
+            ? <button type="button" className="reports-window__approve" disabled={saving || report.readOnly} onClick={resolve} title="Mark resolved after the reported issue has actually been addressed"><WindowIcon name="check" />{report.incidentId ? 'Resolve Incident' : 'Mark Resolved'}</button>
+            : onApprove ? <button type="button" className="reports-window__approve" disabled={saving || ['approved','resolved'].includes(report.status)} onClick={approve}><WindowIcon name="check" />Verify Report Only</button> : null}
           </>}
         </footer>
       </section>

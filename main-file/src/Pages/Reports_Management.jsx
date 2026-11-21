@@ -9,7 +9,7 @@ import { recordedReporterRole } from '../data/reporterRole';
 import RefreshButton from '../Components/RefreshButton';
 import ReportTable from '../Components/ReportTable.jsx'
 import { downloadCsv } from '../data/table.js'
-import { timestamp } from '../data/monitoring.js'
+import { timestamp, coordinate } from '../data/monitoring.js'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import '../Components/Reports_Management.css'
@@ -90,7 +90,7 @@ const ReportCard = ({ report, onView, selection }) => (
     <ReportVisual report={report} />
     <div className="rm-report-body">
       {selection && <label className="rm-card-select"><input type="checkbox" aria-label={'Select report ' + (report.displayId ? reportDisplayLabel(report.displayId) : report.name)} disabled={selection.disabled || report.status !== 'approved' || report.readOnly} checked={selection.ids.has(report.id)} onChange={event => selection.toggleMany([report.id], event.target.checked)} />Select</label>}
-      <h2>{reportDisplayLabel(report.displayId)}</h2>
+      <h2>{reportDisplayLabel(report.displayId)}</h2>{report.incidentId && <span className="rm-incident-badge" title={report.incidentId}>Incident #{report.incidentId.slice(0, 6).toUpperCase()} · {report.incidentReportCount} reports</span>}
       <p className="rm-reporter reporter-name-with-role"><span>{report.name}</span><ReporterRoleBadge role={report.reporterRole} /></p>
       <div className="rm-report-meta">
         <span><Icon name="pin" />{report.location}</span>
@@ -145,6 +145,8 @@ const reportAttachments = (report) => {
 }
 export const transformReport = (report) => ({
   id: report.id,
+  position: coordinate(report),
+  incidentId: report.incidentId, incidentReportCount: report.incidentReportCount, incidentReportIds: report.incidentReportIds, reportType: report.type || report.reportType,
   submittedAt: report.submittedAt || report.createdAt,
   resolvedAt: report.resolvedAt,
   reporterRole: recordedReporterRole(report),
@@ -227,7 +229,7 @@ const Reports_Management = () => {
   const currentSelectedReport = activeGroup.reports.find(report => report.id === selectedReport?.id) ?? null
   const resolveReport = async report => {
     if (!canResolve || report.readOnly || report.status !== 'approved') throw new Error('Only verified reports can be marked resolved.')
-    await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: 'Resolved' } })
+    await saveReport('/' + encodeURIComponent(report.id) + (report.incidentId ? '/incident' : ''), { method: report.incidentId ? 'POST' : 'PATCH', body: report.incidentId ? { operation: 'resolve' } : { status: 'Resolved' } })
     await refreshReports()
   }
 
@@ -258,7 +260,7 @@ const Reports_Management = () => {
   const selection = canResolve ? { ids: selectedIds, toggleMany, disabled: bulkSaving } : null;
   const resolveSelected = async () => {
     if (!canResolve || bulkBusy.current || !selectedIds.size) return;
-    if (!await confirm({ title: 'Resolve selected reports?', message: 'Mark ' + selectedIds.size + ' selected report(s) as resolved?', confirmLabel: 'Resolve reports' })) return;
+    if (!await confirm({ title: 'Resolve selected reports?', message: 'Mark ' + selectedIds.size + ' selected report(s), including all linked incident reports, as resolved?', confirmLabel: 'Resolve reports' })) return;
     bulkBusy.current = true;
     const scope = filterKey;
     const reports = visibleReports.filter(report => selectedIds.has(report.id) && report.status === 'approved');
@@ -267,7 +269,7 @@ const Reports_Management = () => {
     const failed = [], succeeded = [];
     for (const report of reports) {
       try {
-        await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: 'Resolved' } });
+        await saveReport('/' + encodeURIComponent(report.id) + (report.incidentId ? '/incident' : ''), { method: report.incidentId ? 'POST' : 'PATCH', body: report.incidentId ? { operation: 'resolve' } : { status: 'Resolved' } });
         succeeded.push(report.id);
       } catch (error) { failed.push({ id: report.id, message: error.message || 'Update failed.' }); }
     }
@@ -310,7 +312,7 @@ const Reports_Management = () => {
         </section>
         <section className="rm-print-records"><h2>{activeGroup.label}</h2><p>{visibleReports.length} matching records · Filter: {status} · Search: {searchTerm || 'All'}</p><table><thead><tr><th>Display ID</th><th>Reporter</th><th>Location</th><th>Status</th><th>Date posted</th><th>Description</th></tr></thead><tbody>{visibleReports.map(row => <tr key={row.id}><td>{reportDisplayLabel(row.displayId)}</td><td>{row.name}</td><td>{row.location}</td><td>{row.status}</td><td>{row.time}</td><td>{row.summary}</td></tr>)}</tbody></table></section>
       </main>
-      {currentSelectedReport && <Reports_Window report={currentSelectedReport} onClose={() => setSelectedReport(null)} onResolve={canResolve ? resolveReport : undefined} />}
+      {currentSelectedReport && <Reports_Window key={currentSelectedReport.id} report={currentSelectedReport} onClose={() => setSelectedReport(null)} onResolve={canResolve ? resolveReport : undefined} incidentRecords={rawReports} canManageIncidents={canResolve} onOpenRelated={record => setSelectedReport(transformReport(record))} onIncidentSaved={refreshReports} onApprove={canResolve && !currentSelectedReport.incidentId ? async report => { await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: 'Verified' } }); await refreshReports(); } : undefined} onDeny={canResolve && !currentSelectedReport.incidentId ? async report => { await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: 'Rejected' } }); await refreshReports(); } : undefined} />}
     </div>
   )
 }

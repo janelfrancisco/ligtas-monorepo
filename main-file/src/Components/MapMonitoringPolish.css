@@ -190,3 +190,5 @@
 @media(max-width:1100px) {
  .mm-shell:not(.mm-fullscreen) .mm-live-canvas { height:max(520px,calc(100dvh - 240px)); }
 }
+
+.mm-shell .mm-record-badges { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; }

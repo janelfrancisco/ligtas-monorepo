@@ -1,3 +1,5 @@
+import { EvacueesByBarangay, CenterUtilization } from '../Components/EvacuationAnalyticsCharts';
+import '../Components/EvacuationAnalytics.css';
 import { centerInformation, monitoringSummary } from '../Functions/centerDirectory';
 import { barangayOptions } from '../data/barangays';
 import { mapIssueColor } from '../data/mapIssueColor';
@@ -111,6 +113,8 @@ const Evacuation_Centers = () => {
     return monitoringRecords({ evacuationCenters: centerBackendData }).filter(item => ids.has(item.id))
   }, [centerBackendData, directoryIds])
   useEffect(() => { if (selectedMapId && !mapRecords.some(item => item.id === selectedMapId)) setSelectedMapId(null) }, [mapRecords, selectedMapId])
+  const evacuationResource=useDatabaseResource('analytics/evacuation'+(barangayFilter==='ALL'?'':'?barangayId='+encodeURIComponent(barangayFilter)),null)
+  const evacuationData=evacuationResource.loading||evacuationResource.error?null:evacuationResource.data
   const totals=monitoringSummary(allCenters)
   const summary=[['Total Centers',totals.total,'blue'],['Open Centers',totals.open,'green'],['Current Evacuees',totals.occupants,'red'],['Available Spaces',totals.spaces,'yellow']]
   const summaryValue=value=>(!allCenters.length&&(loading||error))||value===null?'\u2014':value.toLocaleString('en-PH')
@@ -221,9 +225,10 @@ const Evacuation_Centers = () => {
           <div className="ec-pagination"><span>{centerDirectory.length?(currentPage-1)*10+1:0}-{Math.min(currentPage*10,centerDirectory.length)} of {centerDirectory.length}</span><div><button disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Previous</button><span>Page {currentPage} of {pageCount}</span><button disabled={currentPage===pageCount} onClick={()=>setPage(currentPage+1)}>Next</button></div></div>
         </>:<section className="ec-directory-map" ref={mapPanel}><div className="ec-map-viewport"><LiveMap records={mapRecords} selectedId={selectedMapId} onSelect={selectFromMap} municipalityOnly fitRecords/></div><div className="ec-map-legend" aria-label="Center availability legend">{[['AVAILABLE','Available'],['NEARLY FULL','Nearly full'],['FULL','Full'],['CLOSED','Closed / inactive / unknown']].map(([status,label])=><span key={status}><i style={{background:mapIssueColor({kind:'center',status})}} aria-hidden="true"/>{label}</span>)}</div>{mapRecords.some(item=>!item.position)&&<p className="data-status">{mapRecords.filter(item=>!item.position).length} centers have no recorded coordinates.</p>}</section>}
       </section>
+      <section className="ec-evacuation-analytics" aria-label="Evacuation analytics">{evacuationResource.error&&<p role="alert">{evacuationResource.error.message}</p>}<EvacueesByBarangay data={evacuationData}/><CenterUtilization data={evacuationData}/></section>
     </main>
     {isRegisterOpen && <Register_Centers onClose={() => setIsRegisterOpen(false)} onSubmit={registerCenter} />}
-    {selectedCenter && <Evacuation_Window key={selectedCenter[8] || selectedCenter[0]} center={selectedCenter} canEdit={canEditCenter} startInEditMode={editingOnOpen} onSaveCenter={updateCenter} onViewMap={()=>{const id=selectedCenter[8];setSelectedCenter(null);selectFromCard(id)}} confirmClose={() => requestConfirmation({ title:'Deactivate center?', message:'This center will no longer accept new check-ins. Continue?', confirmLabel:'Deactivate center' })} onClose={() => setSelectedCenter(null)} />}
+    {selectedCenter && <Evacuation_Window key={selectedCenter[8] || selectedCenter[0]} center={selectedCenter} canEdit={canEditCenter} canManageAttendance={canEditCenter || (getSessionUser()?.role==='BARANGAY_OFFICIAL'&&getSessionUser()?.barangayId===selectedCenter[10]?.barangayId)} startInEditMode={editingOnOpen} onSaveCenter={updateCenter} onViewMap={()=>{const id=selectedCenter[8];setSelectedCenter(null);selectFromCard(id)}} confirmClose={() => requestConfirmation({ title:'Deactivate center?', message:'This center will no longer accept new check-ins. Continue?', confirmLabel:'Deactivate center' })} onClose={() => setSelectedCenter(null)} />}
     {confirmation && <CenterActionDialog type="confirm" {...confirmation} onClose={cancelConfirmation} onConfirm={acceptConfirmation} />}
     {feedback && <CenterActionDialog key={feedback.title} {...feedback} onClose={closeFeedback} />}
   </div>

@@ -121,8 +121,9 @@ const Map_Monitoring = () => {
             {loading && !visible.length && <p className="mm-record-empty" role="status">Loading location records...</p>}
             {visible.map(item => <button type="button" className="map-record" key={item.id} aria-pressed={selectedMarker === item.id} onClick={() => setSelectedMarker(current => current === item.id ? null : item.id)}>
               <span className="mm-record-title"><span className="mm-record-symbol" aria-hidden="true">{layerSymbol[item.kind]}</span><strong>{displayPlaceName(item.title)}</strong></span>
-              <span className={'mm-record-status mm-status-' + mapBadgeTone(item)}><i style={{background:mapIssueColor(item)}} aria-hidden="true" />{readableMapLabel(item.status)}</span>
-              <span className="mm-record-meta"><span>{layerLabel[item.kind] || item.kind}</span>{item.review && <span className={'mm-record-review mm-status-' + reviewBadgeTone(item.review)} title="Review status">{readableMapLabel(item.review)}</span>}</span>
+              <span className="mm-record-badges"><span className={'mm-record-status mm-status-' + mapBadgeTone(item)}><i style={{background:mapIssueColor(item)}} aria-hidden="true" />{readableMapLabel(item.status)}</span>{item.review && <span className={'mm-record-review mm-status-' + reviewBadgeTone(item.review)} title="Review status">{readableMapLabel(item.review)}</span>}</span>
+              <span className="mm-record-meta">{layerLabel[item.kind] || item.kind}</span>
+              {item.incidentId && <span className="mm-record-meta">Grouped incident · {item.incidentReportCount} supporting reports</span>}
               {item.description && <span className="mm-record-description">{item.description}</span>}
               {item.locationSource && item.locationSource !== 'Recorded incident pin' && <span className="mm-record-location"><small>{item.locationSource}</small></span>}
 

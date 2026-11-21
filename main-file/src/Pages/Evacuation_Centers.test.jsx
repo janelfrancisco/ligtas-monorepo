@@ -9,7 +9,7 @@ jest.mock('../api/useEmergencyMode',()=>({useEmergencyMode:()=>({isEmergencyActi
 jest.mock('../api/client',()=>({getSessionUser:jest.fn(),apiRequest:jest.fn().mockResolvedValue([])}));
 jest.mock('../data/useDatabaseResource',()=>({useDatabaseResource:jest.fn()}));
 jest.mock('../Components/LiveMap',()=>({__esModule:true,default:({records,selectedId,onSelect,fitRecords})=><div data-testid="center-map" data-selected={selectedId||''} data-fit={String(fitRecords)}>{records.map(record=><button key={record.id} onClick={()=>onSelect(record.id)}>Marker {record.id}</button>)}</div>}));
-jest.mock('./Register_Centers',()=>({__esModule:true,default:({onSubmit,onClose})=><div role="dialog"><button onClick={()=>onSubmit({centerName:'New center',barangayId:'barangay_santol',location:'Recorded address',capacity:'200',occupancy:'0',latitude:'14.8187',longitude:'120.9054',facilities:[],contactPerson:'Contact',contactNumber:'09171234567'}).then(onClose).catch(()=>{})}>Submit new center</button></div>}));
+jest.mock('./Register_Centers',()=>({__esModule:true,default:({onSubmit,onClose})=><div role="dialog"><button onClick={()=>onSubmit({centerName:'New center',barangayId:'barangay_santol',location:'Recorded address',capacity:'200',availability:'Available',latitude:'14.8187',longitude:'120.9054',facilities:[],contactPerson:'Contact',contactNumber:'09171234567'}).then(onClose).catch(()=>{})}>Submit new center</button></div>}));
 const make=(id,capacity,occupied,status='OPEN')=>({id,name:'Center '+id,address:'Recorded address',capacity,occupied,status,barangayId:'barangay_santol',latitude:14.8187,longitude:120.9054,updatedAt:'2026-11-12T00:00:00Z'});
 const fixtures=[make('a',100,10),make('b',200,180),make('c',50,50),make('d',120,0,'CLOSED')];
 const save=jest.fn(),refresh=jest.fn();
@@ -56,4 +56,9 @@ test('LGU Admin can manage centers and deactivation needs a reason', async () =>
   fireEvent.change(within(dialog).getByLabelText('Deactivation reason'),{target:{value:'Building inspection'}});
   fireEvent.click(confirm);
   await waitFor(()=>expect(save).toHaveBeenCalledWith('/empty',expect.objectContaining({body:expect.objectContaining({status:'CLOSED',deactivationReason:'Building inspection'})})));
+});
+
+test('evacuation monitoring contains the moved charts with actual analytics endpoint data',()=>{
+ useDatabaseResource.mockImplementation(path=>path.startsWith('analytics/evacuation')?{data:{activeAvailable:true,centersAvailable:true,totalEvacuees:3,byBarangay:[{id:'barangay_wawa',name:'Wawa',count:3}],utilization:[{id:'wc',name:'Wawa Center',occupied:3,capacity:10,percentage:30}],barangayMaximum:3,utilizationMaximum:100},loading:false,error:null}:{data:fixtures,request:save,refresh,loading:false,error:null});
+ render(<Centers/>);expect(screen.getByRole('heading',{name:'Evacuees by Barangay'})).toBeInTheDocument();expect(screen.getByRole('heading',{name:'Evacuation Center Utilization'})).toBeInTheDocument();expect(screen.getByText('30%')).toBeInTheDocument();expect(screen.getByText('3 people')).toBeInTheDocument();
 });

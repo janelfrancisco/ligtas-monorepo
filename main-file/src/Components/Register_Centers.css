@@ -335,3 +335,5 @@
   .center-location-picker__actions { align-items:flex-start; flex-direction:column; gap:8px; }
   .center-location-picker__actions button { width:100%; }
 }
+
+.register-centers-cancel { min-height:42px;border:1px solid #cbd5e1;background:white;color:#334155;border-radius:8px;font:inherit;cursor:pointer; }

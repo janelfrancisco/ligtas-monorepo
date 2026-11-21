@@ -1,3 +1,6 @@
+import useConfirmation from '../hooks/useConfirmation';
+import { asDate } from '../data/monitoring';
+import { timestamp, centerStatus } from '../data/monitoring';
 import { centerInformation } from '../Functions/centerDirectory';
 import PhoneInput from '../Components/PhoneInput';
 import { useEffect, useRef, useState } from 'react';
@@ -42,20 +45,61 @@ const WindowIcon = ({ name, className = '' }) => (
   </svg>
 );
 
-const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, startInEditMode = false, confirmClose, onViewMap }) => {
+const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, startInEditMode = false, confirmClose, onViewMap, canManageAttendance = canEdit }) => {
   const closeButtonRef = useRef(null);
-  const details = getEvacuationWindowData(center);
-  const info = centerInformation(center);
+  const [attendanceSnapshot, setAttendanceSnapshot] = useState(null);
+  const [confirmCheckout, checkoutDialog] = useConfirmation();
+  const [checkoutBusy,setCheckoutBusy] = useState(false);
+  const [checkoutError,setCheckoutError] = useState('');
+  const [refreshToken, setRefreshToken] = useState(0);
+  const liveCenter = [...center];
+  if (attendanceSnapshot?.center?.id === center[8]) {
+    const source = attendanceSnapshot.center;
+    liveCenter[0] = source.name || center[0]; liveCenter[1] = source.address || center[1];
+    liveCenter[2] = source.capacity ?? source.maxCapacity;
+    liveCenter[3] = attendanceSnapshot.activeOccupancy ?? source.occupied ?? source.currentOccupancy ?? source.occupancyCount;
+    liveCenter[4]=centerStatus(source);liveCenter[5]=({AVAILABLE:'available',FULL:'full','NEARLY FULL':'nearly-full',CLOSED:'closed'})[liveCenter[4]]||'closed';
+    liveCenter[6]=source.facilities||[];liveCenter[7]={person:source.contactPerson||'Not recorded',phone:source.contactNumber||'Not recorded'};liveCenter[9]=source.displayId||center[9];
+    liveCenter[10] = {...source,...(attendanceSnapshot.activeOccupancy!=null?{occupied:attendanceSnapshot.activeOccupancy,currentOccupancy:attendanceSnapshot.activeOccupancy,occupancyCount:attendanceSnapshot.activeOccupancy}:{})};
+  }
+  const details = getEvacuationWindowData(liveCenter);
+  const info = centerInformation(liveCenter);
+  const capacityStatus=info.capacity>0&&info.occupied!==null?({AVAILABLE:'Available','NEARLY FULL':'Nearly Full',FULL:'Full'})[centerStatus({status:'OPEN',capacity:info.capacity,occupied:info.occupied})]:'Unknown';
+  const occupancyRate=info.capacity>0&&info.occupied!==null?Math.round(info.occupied/info.capacity*100):null;
   const [occupants, setOccupants] = useState([]);
   const [occupantsLoading, setOccupantsLoading] = useState(Boolean(details.id));
   const [occupantsError, setOccupantsError] = useState('');
   const [editing, setEditing] = useState(Boolean(startInEditMode));
+  const [editSource, setEditSource] = useState(details.source);
   const [form, setForm] = useState(() => centerEditInitialValues(details.source));
   const [formErrors, setFormErrors] = useState({});
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const households = Object.values(occupants.reduce((groups,record)=>{
+    const key=record.householdId||record.id;
+    if(!groups[key])groups[key]={id:key,name:record.household,displayId:record.householdDisplayId||record.householdId||record.id,members:[],recorders:[],checkedInAt:record.checkedInAt};
+    const group=groups[key];
+    if(record.recordedByName&&!group.recorders.includes(record.recordedByName))group.recorders.push(record.recordedByName);
+    if(asDate(record.checkedInAt)&&(!asDate(group.checkedInAt)||asDate(record.checkedInAt)<asDate(group.checkedInAt)))group.checkedInAt=record.checkedInAt;
+    (record.members||[]).forEach((member,index)=>{const id=member.id||record.id+':'+index;if(!group.members.some(item=>item.key===id))group.members.push({...member,key:id,recordId:record.id,checkedInAt:record.checkedInAt});});
+    return groups;
+  },Object.create(null)));
+  const activeCount=households.reduce((total,household)=>total+household.members.length,0);
+  const checkoutMember=async member=>{
+    if(!canManageAttendance||checkoutBusy||saving||!member.id)return;
+    if(!await confirmCheckout({title:'Check out evacuee?',message:'Check out '+member.name+' only? Other household members will remain checked in.',confirmLabel:'Check out'}))return;
+    setCheckoutBusy(true);setCheckoutError('');
+    try {
+      await apiRequest('evacuation-centers/'+encodeURIComponent(details.id)+'/attendance/'+encodeURIComponent(member.recordId)+'/checkout',{method:'POST',body:{memberIds:[member.id]}});
+      try {const result=await apiRequest('evacuation-centers/'+encodeURIComponent(details.id)+'/occupants?summary=1');if(!result?.center||!Array.isArray(result.records)||!result.reconciliation)throw new Error('Invalid attendance response');setAttendanceSnapshot(result);setOccupants(result.records);setOccupantsError('');}
+      catch {setCheckoutError('Checkout saved. Refresh the records to see current attendance.');}
+    }catch(error){setCheckoutError(error.message||'Unable to check out this evacuee.');}
+    finally{setCheckoutBusy(false);}
+  };
+
   const startEditing = () => {
+    setEditSource(details.source);
     setForm(centerEditInitialValues(details.source));
     setFormErrors({});
     setSaveError('');
@@ -65,7 +109,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
   const saveChanges = async (event) => {
     event.preventDefault();
     if (saving || !details.id || !onSaveCenter) return;
-    const currentStatus = centerEditInitialValues(details.source).status;
+    const currentStatus = centerEditInitialValues(editSource).status;
     const nextErrors = validateCenterEdit(form, details.occupied, currentStatus);
     setFormErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -77,8 +121,8 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
     setSaving(true);
     setSaveError('');
     try {
-      await onSaveCenter(details.id, centerEditPayload(form, details.source));
-      setEditing(false);
+      await onSaveCenter(details.id, centerEditPayload(form, editSource));
+      setEditing(false);setAttendanceSnapshot(null);setRefreshToken(value=>value+1);
     } catch (error) {
       setSaveError(error?.message || 'Unable to save evacuation center changes.');
     } finally {
@@ -87,27 +131,35 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
   };
 
   const closeFromBackdrop = (event) => {
-    if (!saving && event.target === event.currentTarget) onClose();
+    if (!saving && !checkoutBusy && event.target === event.currentTarget) onClose();
   };
 
   useEffect(() => {
-    setOccupants([]);
-    setOccupantsError('');
-    setOccupantsLoading(Boolean(details.id));
-    if (!details.id) return undefined;
-    const controller = new AbortController();
-    apiRequest(`evacuation-centers/${encodeURIComponent(details.id)}/occupants`, { signal: controller.signal })
-      .then((rows) => setOccupants(Array.isArray(rows) ? rows : []))
-      .catch((error) => { if (error.name !== 'AbortError') setOccupantsError(error.message || 'Unable to load current occupants.'); })
-      .finally(() => { if (!controller.signal.aborted) setOccupantsLoading(false); });
-    return () => controller.abort();
-  }, [details.id]);
+    let controller=null,disposed=false;
+    setOccupants([]);setAttendanceSnapshot(null);setOccupantsError('');setOccupantsLoading(Boolean(details.id));
+    if(!details.id)return undefined;
+    const refresh=async()=>{
+      if(controller||document.visibilityState==='hidden')return;
+      controller=new AbortController();
+      try {
+        const result=await apiRequest('evacuation-centers/'+encodeURIComponent(details.id)+'/occupants?summary=1',{signal:controller.signal});
+        if(!disposed){
+          if(!result?.center||!Array.isArray(result.records)||!result.reconciliation)throw new Error('Update the backend to load active evacuee records.');
+          setAttendanceSnapshot(result);setOccupants(result.records);setOccupantsError('');
+        }
+      }catch(error){if(!disposed&&error.name!=='AbortError')setOccupantsError(error.message||'Unable to load active records.');}
+      finally{controller=null;if(!disposed)setOccupantsLoading(false);}
+    };
+    refresh();const timer=window.setInterval(refresh,15000);window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);
+    return()=>{disposed=true;controller?.abort();window.clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
+  },[details.id,refreshToken]);
 
   useEffect(() => {
     const previousBodyOverflow = document.body.style.overflow;
     const previousDocumentOverflow = document.documentElement.style.overflow;
     const handleKeyDown = (event) => {
-      if (isEscapeKey(event)) {
+      if (event.target?.closest?.('.ec-action-dialog')) return;
+      if (isEscapeKey(event) && !saving && !checkoutBusy) {
         onClose();
       }
     };
@@ -122,7 +174,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
       document.documentElement.style.overflow = previousDocumentOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onClose]);
+  }, [onClose,saving,checkoutBusy]);
 
   return (
     <div className="evacuation-window-backdrop" onMouseDown={closeFromBackdrop}>
@@ -133,7 +185,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
         aria-labelledby="evacuation-window-title"
         onMouseDown={event => event.stopPropagation()}
       >
-        <header className="evacuation-window__header">
+        {checkoutDialog}<header className="evacuation-window__header">
           <div className="evacuation-window__heading">
             <p className="evacuation-window__eyebrow">
               <WindowIcon name="building" />
@@ -141,12 +193,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
             </p>
             <h2 id="evacuation-window-title" data-no-translate>{details.name}</h2>
             <p className="evacuation-window__record-id" data-no-translate>{details.displayId || details.id || 'ID not assigned'}</p>
-            <p className="evacuation-window__location" data-no-translate>
-              <WindowIcon name="pin" />
-              {details.location}
-            </p>
-            <p className="evacuation-window__location">{info.barangay} | Updated {info.updated || 'Not recorded'}</p>
-            <span className={'evacuation-window__status evacuation-window__status--' + details.tone}>
+            <span className={'evacuation-window__status evacuation-window__operational--' + info.operational.toLowerCase()}>
               {info.operational}
             </span>
           </div>
@@ -155,7 +202,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
             ref={closeButtonRef}
             className="evacuation-window__close"
             type="button"
-            onClick={onClose}
+            onClick={onClose} disabled={saving||checkoutBusy}
             aria-label="Close evacuation center details"
           >
             <WindowIcon name="close" />
@@ -163,8 +210,9 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
         </header>
 
         {!editing && <div className="evacuation-window__body">
+          <section className="evacuation-window__location-info" aria-label="Center location"><p><span>Address</span><strong>{details.location}</strong></p><p><span>Barangay</span><strong>{info.barangay}</strong></p><p><span>Last updated</span><strong>{info.updated||'Not recorded'}</strong></p></section>
           <section className="evacuation-window__section">
-            <h3>Occupancy <span className={'ec-status-pill ec-tone-'+info.availability.toLowerCase().replaceAll(' ','-')}>{info.availability}</span></h3>
+            <h3>Occupancy <span className={'ec-status-pill ec-tone-'+capacityStatus.toLowerCase().replaceAll(' ','-')} title='Capacity status is calculated from occupancy. Closed centers do not accept check-ins.'>{capacityStatus}</span></h3>
             <div className="evacuation-window__occupancy-card">
               {details.status === 'CLOSED' && details.source.deactivationReason && <p className="ec-deactivation-note" data-no-translate>{details.source.deactivationReason}</p>}
               <div className="evacuation-window__metrics">
@@ -188,31 +236,33 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
 
               <div className="evacuation-window__rate">
                 <span>Occupancy rate</span>
-                <strong>{info.percent === null ? 'Unknown' : info.percent+'%'}</strong>
+                <strong>{occupancyRate === null ? 'Unknown' : occupancyRate+'%'}</strong>
               </div>
               {info.percent !== null && <div
                 className={"evacuation-window__progress evacuation-window__progress--" + details.tone}
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-valuenow={details.occupancyRate}
-                aria-label={details.occupancyRate + '% occupied'}
+                aria-valuenow={info.percent}
+                aria-label={info.percent + '% occupied'}
               >
-                <span style={{ width: details.occupancyRate + '%' }} />
+                <span style={{ width: info.percent + '%' }} />
               </div>}
             </div>
           </section>
 
-          <section className="evacuation-window__section">
-            <h3>Currently inside <span className="evacuation-window__occupant-count">{details.occupied}</span></h3>
-            {occupantsLoading ? <p className="evacuation-window__occupant-note">Loading current check-ins…</p> : null}
-            {occupantsError ? <p role="alert" className="evacuation-window__occupant-note">{occupantsError}</p> : null}
-            {!occupantsLoading && !occupantsError && !occupants.length ? <p className="evacuation-window__occupant-note">No active household check-ins recorded.</p> : null}
-            <div className="evacuation-window__occupant-list">{occupants.map((household) => <article className="evacuation-window__occupant-household" data-no-translate key={household.id}>
-              <strong>{household.household}</strong>
-              {household.householdDisplayId ? <small className="evacuation-window__occupant-reference">{household.householdDisplayId}</small> : null}
-              {household.members.map((member, index) => <div className="evacuation-window__occupant-person" key={household.id + '-' + index}><span>{member.name}</span><small>{member.relationship}</small></div>)}
-            </article>)}</div>
+          <section className="evacuation-window__section" aria-label="Active Evacuees">
+            <div className="evacuation-window__records-heading"><h3>Active Evacuees {attendanceSnapshot&&<span className="evacuation-window__occupant-count">{activeCount}</span>}</h3><small>{households.length} {households.length===1?'household':'households'}</small></div>
+            {checkoutError&&<p role="alert" className="evacuation-window__occupant-note">{checkoutError}</p>}
+            {occupantsLoading&&<p className="evacuation-window__occupant-note" role="status">Loading active check-ins...</p>}
+            {occupantsError&&<p role="alert" className="evacuation-window__occupant-note">{occupantsError}{attendanceSnapshot?' Showing the last successfully retrieved records.':''}</p>}
+            {!occupantsLoading&&!occupantsError&&!occupants.length&&<p className="evacuation-window__occupant-note">No active household check-ins recorded.</p>}
+            {attendanceSnapshot?.reconciliation.state==='legacy_or_unlinked'&&<p role="status" className="evacuation-window__reconciliation">Saved occupancy has no linked active check-in records. It may include legacy or unlinked occupants. The saved count is preserved pending reconciliation.</p>}
+            {attendanceSnapshot&&['review_required','unknown'].includes(attendanceSnapshot.reconciliation.state)&&<p role="status" className="evacuation-window__reconciliation">Occupancy and attendance require review. {attendanceSnapshot.reconciliation.aliasMismatch?'Saved occupancy totals differ. ':''}Saved occupancy: {attendanceSnapshot.reconciliation.savedOccupancy??'Not recorded'}; recorded members: {attendanceSnapshot.reconciliation.recordedMembers}; active household members: {attendanceSnapshot.reconciliation.activeMembers}. No counts have been changed.</p>}
+            <div className="evacuation-window__occupant-list">{households.map(household=><details className="evacuation-window__household-card" key={household.id} data-no-translate>
+              <summary><span><strong>{household.name}</strong><small title={household.id}>{household.displayId}</small></span><span><b>{household.members.length} active {household.members.length===1?'member':'members'}</b><small>{household.checkedInAt?timestamp(household.checkedInAt):'Check-in time not recorded'}</small></span></summary>
+              <div><small>Checked in by: {household.recorders.join(', ')||'Not recorded'}</small>{household.members.map(member=><div className="evacuation-window__occupant-person" key={member.key}><span>{member.name}{member.relationship&&<small>{member.relationship}</small>}</span>{canManageAttendance&&member.id&&<button type="button" disabled={checkoutBusy||saving} aria-label={'Check out '+member.name} onClick={()=>checkoutMember(member)}>Check out</button>}</div>)}</div>
+            </details>)}</div>
           </section>
 
           <section className="evacuation-window__section">
@@ -271,7 +321,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
 
           </div>
           {saveError && <p className="evacuation-window__edit-error" role="alert">{saveError}</p>}
-          <div className="evacuation-window__edit-actions"><button type="button" onClick={() => { setEditing(false); setFormErrors({}); setSaveError(''); }} disabled={saving}>Cancel</button><button className="primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save Changes'}</button></div>
+          <div className="evacuation-window__edit-actions"><button type="button" onClick={() => { setEditing(false); setFormErrors({}); setSaveError(''); }} disabled={saving||checkoutBusy}>Cancel</button><button className="primary" type="submit" disabled={saving||checkoutBusy}>{saving ? 'Saving…' : 'Save Changes'}</button></div>
         </form>}
 
         {!editing && <footer className="evacuation-window__actions">{onViewMap && <button type="button" onClick={onViewMap}>View on Map</button>}{canEdit && details.id && <button type="button" onClick={startEditing}>Edit Center</button>}</footer>}

@@ -1,8 +1,9 @@
+import { apiRequest } from '../api/client';
 import { phoneDigits } from '../Components/PhoneInput';
 import CenterLocationPicker from '../Components/CenterLocationPicker';
 import CenterAddressSearch from '../Components/CenterAddressSearch';
 import { barangayOptions } from '../data/barangays';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import '../Components/Register_Centers.css';
 import { isBackdropClick, validateCenter } from '../Functions/Register_Centers.js';
 
@@ -35,11 +36,13 @@ const Register_Centers = ({ onClose, onSubmit }) => {
     centerName: '',
     location: '',
     capacity: '',
-    occupancy: '0',
+    availability: 'Available',
     contactPerson: '',
     contactNumber: '',
     facilities: [],
   });
+  const locationRequest = useRef(0);
+  const [locating,setLocating] = useState(false);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [selectedPoint, setSelectedPoint] = useState(null);
@@ -47,7 +50,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const closeOnEscape = (event) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape' && !saving) onClose();
     };
 
     document.body.style.overflow = 'hidden';
@@ -57,7 +60,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', closeOnEscape);
     };
-  }, [onClose]);
+  }, [onClose, saving]);
 
   const updateValue = (field, value) => {
     setValues((current) => ({ ...current, [field]: field === 'contactNumber' ? phoneDigits(value) : value }));
@@ -70,7 +73,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
   };
 
   const updateAddressQuery = (location) => {
-    setValues((current) => ({ ...current, location, latitude: '', longitude: '' }));
+    setValues((current) => ({ ...current, location, barangayId:'', latitude: '', longitude: '' }));
     setSelectedPoint(null);
     setErrors((current) => {
       const next = { ...current };
@@ -80,35 +83,23 @@ const Register_Centers = ({ onClose, onSubmit }) => {
     });
   };
 
-  const selectAddressSuggestion = (suggestion) => {
-    setValues((current) => ({ ...current, location: suggestion.label, latitude: '', longitude: '' }));
-    setSelectedPoint(suggestion.point);
-    setErrors((current) => {
-      const next = { ...current };
-      delete next.location;
-      delete next.coordinates;
-      return next;
-    });
-  };
-
-  const pinCenterLocation = (point) => {
-    setValues((current) => ({
-      ...current,
-      latitude: String(point.latitude),
-      longitude: String(point.longitude),
-    }));
+  const pinCenterLocation = async (point, location) => {
+    const request=++locationRequest.current; setLocating(true);
+    setValues(current=>({...current,...(location?{location}:{}),barangayId:'',latitude:String(point.latitude),longitude:String(point.longitude)}));
     setSelectedPoint(null);
-    setErrors((current) => {
-      if (!current.coordinates) return current;
-      const next = { ...current };
-      delete next.coordinates;
-      return next;
-    });
+    setErrors(current=>({...current,coordinates:undefined,barangayId:undefined}));
+    try {
+      const area=await apiRequest('evacuation-centers/location-barangay?latitude='+encodeURIComponent(point.latitude)+'&longitude='+encodeURIComponent(point.longitude));
+      if(!area?.id)throw new Error('Barangay could not be determined. Select the location again.');
+      if(request===locationRequest.current)setValues(current=>({...current,barangayId:area.id}));
+    } catch(error) {if(request===locationRequest.current)setErrors(current=>({...current,coordinates:error.message}));}
+    finally {if(request===locationRequest.current)setLocating(false);}
   };
+  const selectAddressSuggestion = suggestion => { void pinCenterLocation(suggestion.point,suggestion.label); setSelectedPoint(suggestion.point); };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (saving) return;
+    if (saving || locating) return;
     const nextErrors = validateCenter(values);
 
     if (Object.keys(nextErrors).length) {
@@ -123,7 +114,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
   };
 
   const closeFromBackdrop = (event) => {
-    if (isBackdropClick(event)) onClose();
+    if (!saving && isBackdropClick(event)) onClose();
   };
 
   const renderField = ({ field, label, icon, type = 'text', placeholder, min }) => (
@@ -134,6 +125,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
         <input
           id={`register-center-${field}`}
           name={field}
+          disabled={saving}
           type={type}
           inputMode={type === 'tel' ? 'numeric' : undefined}
           maxLength={type === 'tel' ? 11 : undefined}
@@ -157,7 +149,7 @@ const Register_Centers = ({ onClose, onSubmit }) => {
           <div>
             <h2 id="register-center-title">Register New Evacuation Center</h2>
           </div>
-          <button type="button" className="register-centers-close" onClick={onClose} aria-label="Close register new center form">×</button>
+          <button type="button" className="register-centers-close" onClick={onClose} disabled={saving} aria-label="Close register new center form">×</button>
         </header>
 
         {errors.submit && <p role="alert" className="data-error">{errors.submit}</p>}<form className="register-centers-form" onSubmit={handleSubmit} noValidate>
@@ -175,10 +167,10 @@ const Register_Centers = ({ onClose, onSubmit }) => {
 
           <div className="register-centers-group">
             <label htmlFor="center-barangay">BARANGAY</label>
-            <select id="center-barangay" value={values.barangayId} onChange={event => updateValue('barangayId', event.target.value)} aria-invalid={Boolean(errors.barangayId)}><option value="">Select barangay</option>{barangayOptions.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select>
+            <select id="center-barangay" disabled value={values.barangayId} onChange={event => updateValue('barangayId', event.target.value)} aria-invalid={Boolean(errors.barangayId)}><option value="">{locating ? 'Detecting barangay...' : 'Select a map location'}</option>{barangayOptions.map(item=><option key={item.value} value={item.value}>{item.label}</option>)}</select>
             {errors.barangayId&&<p className="register-centers-error">{errors.barangayId}</p>}
           </div>
-          <fieldset className="register-centers-map-section"><legend>Center map location</legend><p>Choose an address suggestion to move the map, then pin the evacuation center. You can adjust the pin by dragging it.</p>
+          <fieldset className="register-centers-map-section"><legend>Center map location</legend><p>Select an address or click the map. Drag the pin to adjust.</p>
             <CenterLocationPicker
               latitude={values.latitude}
               longitude={values.longitude}
@@ -188,16 +180,17 @@ const Register_Centers = ({ onClose, onSubmit }) => {
             />
           </fieldset>
           <div className="register-centers-row">
-            {renderField({ field: 'capacity', label: 'CAPACITY', icon: 'capacity', type: 'number', min: '1', placeholder: 'e.g. 500' })}
-            {renderField({ field: 'occupancy', label: 'CURRENT OCCUPANCY', icon: 'users', type: 'number', min: '0', placeholder: '0' })}
+            {renderField({ field: 'capacity', label: 'MAXIMUM CAPACITY', icon: 'capacity', type: 'number', min: '1', placeholder: 'e.g. 500' })}
+            <div className="register-centers-group"><label htmlFor="center-availability">AVAILABILITY STATUS</label><select id="center-availability" value={values.availability} onChange={event=>updateValue('availability',event.target.value)}><option>Available</option><option>Unavailable</option></select></div>
           </div>
 
           <div className="register-centers-row">
-            {renderField({ field: 'contactPerson', label: 'CONTACT PERSON', icon: 'user', placeholder: 'Full name' })}
-            {renderField({ field: 'contactNumber', label: 'CONTACT NUMBER', icon: 'phone', type: 'tel', placeholder: '09XXXXXXXXX' })}
+            {renderField({ field: 'contactPerson', label: 'CONTACT PERSON (OPTIONAL)', icon: 'user', placeholder: 'Full name' })}
+            {renderField({ field: 'contactNumber', label: 'CONTACT NUMBER (OPTIONAL)', icon: 'phone', type: 'tel', placeholder: '09XXXXXXXXX' })}
           </div>
 
-          <button className="register-centers-submit" type="submit" disabled={saving}>{saving ? 'Registering...' : 'Register Center'}</button>
+          <button type="button" className="register-centers-cancel" disabled={saving} onClick={onClose}>Cancel</button>
+          <button className="register-centers-submit" type="submit" disabled={saving || locating}>{saving ? 'Registering...' : 'Register Center'}</button>
         </form>
       </section>
     </div>

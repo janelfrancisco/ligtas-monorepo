@@ -10,3 +10,8 @@ export function reportDisplayId(value) {
 export function reportDisplayLabel(value) {
   return reportDisplayId(value) || 'Reference pending'
 }
+
+// The full, case-sensitive document ID makes fallback labels stable and unique.
+export function reportDetailsIdentifier(report) {
+ return reportDisplayId(report.displayId) || (report.id ? 'RP-ID-' + encodeURIComponent(String(report.id)) : 'Report unavailable');
+}

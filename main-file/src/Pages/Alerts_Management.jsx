@@ -62,11 +62,22 @@ const Alerts_Management = () => {
   const [confirm, confirmationDialog] = useConfirmation()
   const canManage = ['LGU_ADMIN', 'SUPER_ADMIN'].includes(getSessionUser()?.role)
   const [draftId, setDraftId] = useState(null)
+  const pageTopRef = useRef(null)
   const alertFormRef = useRef(null)
   const alertTitleRef = useRef(null)
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const incomingSearch = searchParams.get('search') || ''
+  const createRequested = searchParams.get('create') === '1'
+  useEffect(() => {
+    if (!createRequested) return
+    const frame = requestAnimationFrame(() => {
+      pageTopRef.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' })
+      pageTopRef.current?.scrollTo?.({ top: 0, behavior: 'instant' })
+      alertTitleRef.current?.focus({ preventScroll: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [createRequested])
   const [historyQuery, setHistoryQuery] = useState('')
   const [historyStatus, setHistoryStatus] = useState('')
   const [historySeverity, setHistorySeverity] = useState('')
@@ -199,7 +210,7 @@ const history = (Array.isArray(historyBackendData) ? historyBackendData : emptyH
       <div className="header-right"><EmergencyModeToggle className="emergency emergency-toggle" mode={emergencyMode} /><Notification><button type="button" className="notification" aria-label="2 unread notifications"><img src={bell} alt="" /><i>2</i></button></Notification><Profile_Overlay onLogout={() => navigate('/Login')}><img src={user} alt="Admin User" className="avatar" /><span className="admin"><b>Admin User</b><small>System Administrator</small></span></Profile_Overlay></div>
     </header>
 
-    <main className="alerts-main">
+    <main ref={pageTopRef} className="alerts-main">
 
       <section className="alerts-layout">
         <div className="alerts-left-column">

@@ -90,9 +90,9 @@ export default function CenterLocationPicker({ latitude, longitude, selectedPoin
       return;
     }
     setMapError('');
-    setCandidatePoint(point);
+    setCandidatePoint(Number(latitude) === point.latitude && Number(longitude) === point.longitude ? null : point);
     if (map) map.setView([point.latitude, point.longitude], Math.max(map.getZoom(), 17), { animate: false });
-  }, [selectedPoint]);
+  }, [selectedPoint, latitude, longitude]);
 
   useEffect(() => {
     const map = mapRef.current;

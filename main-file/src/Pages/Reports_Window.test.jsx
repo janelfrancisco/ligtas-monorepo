@@ -1,3 +1,5 @@
+import { reportDetailsIdentifier } from '../data/reportDisplayId';
+jest.mock('../Components/LiveMap',()=>({__esModule:true,default:({records})=><div data-testid='report-map' data-position={records[0].position.join(',')}/> }));
 import React from 'react';
 import {fireEvent,render,screen,within,waitFor} from '@testing-library/react';
 import ReportDetails from './Reports_Window';
@@ -24,4 +26,16 @@ test('resolution submits the original report and closes only after success',asyn
 test('failed review stays open and retains the original report with its error',async()=>{
  const close=jest.fn();render(<ReportDetails report={report} onClose={close} onResolve={jest.fn().mockRejectedValue(new Error('Update unavailable'))}/>);
  fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Resolve report',exact:true}));expect(await screen.findByRole('alert')).toHaveTextContent('Update unavailable');expect(close).not.toHaveBeenCalled();expect(screen.getAllByText('RP-00001').length).toBeGreaterThan(0);
+});
+
+test('header combines report identity, severity and status without duplicate body labels',()=>{
+ render(<ReportDetails report={{...report,displayId:undefined}} onClose={jest.fn()}/>);
+ const header=document.querySelector('.reports-window__header');expect(header).toHaveTextContent('RP-ID-full-report-id');expect(header).toHaveTextContent('High');expect(header).toHaveTextContent('Verified');expect(screen.queryByText('DISPLAY ID')).not.toBeInTheDocument();expect(screen.queryByText('STATUS')).not.toBeInTheDocument();expect(screen.queryByText(/Reports may be verified/)).not.toBeInTheDocument();expect(document.querySelectorAll('.reports-window__metadata-grid article')).toHaveLength(2);
+});
+test('location separates actual coordinates and opens the existing map without editing report content',async()=>{
+ const original={...report,location:'Wawa (14.818700, 120.905400)',position:[14.8187,120.9054]};render(<ReportDetails report={original} onClose={jest.fn()}/>);
+ expect(screen.getByText('Wawa')).toBeInTheDocument();expect(screen.getByText('14.818700, 120.905400')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'View on Map'}));expect(await screen.findByTestId('report-map')).toHaveAttribute('data-position','14.8187,120.9054');expect(original.location).toBe('Wawa (14.818700, 120.905400)');fireEvent.click(screen.getByRole('button',{name:'Hide Map'}));expect(screen.queryByTestId('report-map')).not.toBeInTheDocument();
+});
+test('derived IDs stay unique and case-sensitive while existing display IDs are preserved',()=>{
+ expect(reportDetailsIdentifier({id:'aBC'})).not.toBe(reportDetailsIdentifier({id:'AbC'}));expect(reportDetailsIdentifier({id:'abc',displayId:'RP-00007'})).toBe('RP-00007');expect(reportDetailsIdentifier({id:'abc'})).toBe(reportDetailsIdentifier({id:'abc'}));
 });

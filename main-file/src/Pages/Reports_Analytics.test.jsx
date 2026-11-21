@@ -1,42 +1,17 @@
-import { reportStatusDistribution } from '../data/reportAnalytics';
 import React from 'react';
 import {fireEvent,render,screen,within} from '@testing-library/react';
-import ReportsAnalytics from './Reports_Analytics';import {useDatabaseResource} from '../data/useDatabaseResource';import {downloadCsv} from '../data/table';import {populated,empty} from '../data/reportAnalytics.fixture.json';
-jest.mock('react-router-dom',()=>({useNavigate:()=>jest.fn(),useSearchParams:()=>[new URLSearchParams()],NavLink:({children})=><span>{children}</span>}));
+import ReportsAnalytics from './Reports_Analytics';
+import {useDatabaseResource} from '../data/useDatabaseResource';
+import {downloadCsv} from '../data/table';
+import {populated} from '../data/reportAnalytics.fixture.json';
+jest.mock('react-router-dom',()=>({useNavigate:()=>jest.fn(),NavLink:({children})=><span>{children}</span>}));
 jest.mock('./Profile_Overlay',()=>()=>null);jest.mock('./Notification',()=>()=>null);jest.mock('../api/useEmergencyMode',()=>({useEmergencyMode:()=>({isEmergencyActive:false,toggleEmergency:jest.fn()})}));jest.mock('../data/useDatabaseResource',()=>({useDatabaseResource:jest.fn()}));jest.mock('../data/table',()=>({downloadCsv:jest.fn()}));
-const resource=(data,overrides={})=>({data,loading:false,error:null,refresh:jest.fn(),...overrides});beforeEach(()=>{useDatabaseResource.mockReset();downloadCsv.mockClear();});
-test('analytics follows the five requested rows and removes peak and resolution panels',()=>{
- useDatabaseResource.mockReturnValue(resource(populated));render(<ReportsAnalytics/>);const headings=['Monthly Report Trends','Most Reported Barangays','Most Affected Roads','Evacuees by Barangay','Evacuation Center Utilization','Average Verification Time'];headings.forEach(name=>expect(screen.getByRole('heading',{name})).toBeInTheDocument());expect(screen.queryByText('Peak Reporting Time')).not.toBeInTheDocument();expect(screen.queryByText('Average Resolution Time')).not.toBeInTheDocument();const summary=screen.getByRole('region',{name:'Summary metrics'});expect(within(summary).getAllByRole('article')).toHaveLength(4);for(const [,label,value] of populated.overview.metrics){expect(within(summary).getByText(label)).toBeInTheDocument();expect(within(summary).getByRole('heading',{name:value})).toBeInTheDocument();}
-});
-test('charts bind prepared flood observations, canonical status counts and current evacuation data',()=>{
- useDatabaseResource.mockReturnValue(resource(populated));render(<ReportsAnalytics/>);expect(screen.getByLabelText('Monthly report trends chart')).toBeInTheDocument();expect(screen.getByRole('img',{name:reportStatusDistribution(populated.overview.statusLegend).description})).toBeInTheDocument();expect(screen.getByRole('img',{name:/Current evacuees by barangay: Wawa: 3, Santol: 1/})).toBeInTheDocument();expect(screen.getByText('25%')).toBeInTheDocument();expect(screen.getAllByText('45m').length).toBeGreaterThan(0);expect(useDatabaseResource.mock.calls.at(-1)[0]).toBe('analytics/reports');
-});
-test('CSV exports the visible flood and evacuation dataset while PDF retains printing',()=>{
- useDatabaseResource.mockReturnValue(resource(populated));const print=jest.spyOn(window,'print').mockImplementation(()=>{});render(<ReportsAnalytics/>);fireEvent.click(screen.getByRole('button',{name:'Export CSV'}));expect(downloadCsv).toHaveBeenCalledWith('ligtas-analytics.csv',populated.overview.csvRows);fireEvent.click(screen.getByRole('button',{name:'Export PDF'}));expect(print).toHaveBeenCalledTimes(1);print.mockRestore();
-});
-test('loading and failed analytics never display sample metrics',()=>{
- useDatabaseResource.mockReturnValue(resource(null,{loading:true}));const {rerender}=render(<ReportsAnalytics/>);expect(screen.queryByText('247')).not.toBeInTheDocument();expect(screen.getByRole('button',{name:'Export CSV'})).toBeDisabled();useDatabaseResource.mockReturnValue(resource(null,{error:new Error('Backend offline')}));rerender(<ReportsAnalytics/>);expect(screen.getByRole('alert')).toHaveTextContent('Backend offline');expect(screen.getByRole('button',{name:'Export PDF'})).toBeDisabled();
-});
-test('failed updates retain the previous analytics with a visible warning',()=>{
- useDatabaseResource.mockReturnValue(resource(populated,{error:new Error('Connection lost')}));render(<ReportsAnalytics/>);expect(screen.getByRole('alert')).toHaveTextContent('Showing the last successfully loaded records');expect(screen.getByRole('img',{name:reportStatusDistribution(populated.overview.statusLegend).description})).toBeInTheDocument();expect(screen.getByRole('button',{name:'Export CSV'})).toBeDisabled();
-});
-test('empty results keep actual zeros and descriptive evacuation empty states',()=>{
- useDatabaseResource.mockReturnValue(resource(empty));render(<ReportsAnalytics/>);const summary=screen.getByRole('region',{name:'Summary metrics'});expect(within(summary).getAllByRole('heading',{name:'0'})).toHaveLength(4);expect(screen.getByRole('heading',{name:'Report Status Distribution'})).toBeInTheDocument();expect(screen.getByText('No active evacuees recorded.')).toBeInTheDocument();expect(screen.getByText('No evacuation centers recorded.')).toBeInTheDocument();expect(screen.queryByText('NaN%')).not.toBeInTheDocument();
-});
-test('missing evacuation sources remain unavailable while flood charts still render',()=>{
- const data={...populated,overview:{...populated.overview,evacuation:{...populated.overview.evacuation,activeAvailable:false,centersAvailable:false,byBarangay:[],utilization:[]}}};useDatabaseResource.mockReturnValue(resource(data));render(<ReportsAnalytics/>);expect(screen.getByText('Current evacuation check-ins are unavailable.')).toBeInTheDocument();expect(screen.getByText('Evacuation center records are unavailable.')).toBeInTheDocument();expect(screen.getByRole('heading',{name:'Monthly Report Trends'})).toBeInTheDocument();
-});
-
-test('the original page headings, sections and export labels are preserved without new controls', () => {
-  useDatabaseResource.mockReturnValue(resource(populated));
-  render(<ReportsAnalytics />);
-  expect(screen.getByRole('heading', {name:'Reports & Analytics'})).toBeInTheDocument();
-  expect(screen.getByRole('heading', {name:'Most Affected Roads'})).toBeInTheDocument();
-  expect(screen.getByRole('heading', {name:'Most Reported Barangays'})).toBeInTheDocument();
-  expect(screen.getByRole('button', {name:'Export CSV'})).toBeEnabled();
-  expect(screen.getByRole('button', {name:'Export PDF'})).toBeEnabled();
-  expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', {name:/Refresh analytics/})).not.toBeInTheDocument();
-});
-
-test('status distribution is restored without Other/Unrecorded or panel subtitles',()=>{useDatabaseResource.mockReturnValue(resource(populated));render(<ReportsAnalytics/>);expect(document.querySelectorAll('.ra-panel-heading p')).toHaveLength(0);expect(screen.getByRole('heading',{name:'Report Status Distribution'})).toBeInTheDocument();const panel=document.querySelector('.ra-status-panel');expect(panel).not.toHaveTextContent('Other / unrecorded');expect(panel.querySelectorAll('.ra-status-legend > div')).toHaveLength(4);});
+const data={...populated,filters:{start:null,end:null,barangayId:null,reportType:'all'},verification:{averageMinutes:45,count:2},resolution:{averageMinutes:120,count:1},overview:{...populated.overview,trend:[{date:'2026-11',total:2,Verified:1,Resolved:0,Pending:1,Rejected:0}],incidents:{confirmedIncidents:1,groupedIncidents:1,supportingReports:2,individualReports:2}}};
+const resource=(value=data,extra={})=>({data:value,loading:false,error:null,...extra});
+beforeEach(()=>{useDatabaseResource.mockReturnValue(resource());downloadCsv.mockClear();});
+test('refined layout retains status distribution and moves evacuation charts out',()=>{render(<ReportsAnalytics/>);for(const name of ['Report Trends','Report Status Distribution','Reports by Barangay','Most Reported Roads','Response Performance','Incident Analytics'])expect(screen.getByRole('heading',{name})).toBeInTheDocument();expect(screen.queryByRole('heading',{name:'Evacuees by Barangay'})).not.toBeInTheDocument();expect(screen.queryByRole('heading',{name:'Evacuation Center Utilization'})).not.toBeInTheDocument();const donut=document.querySelector('.ra-status-donut');expect(donut.querySelector('strong')).toHaveTextContent(String(data.overview.statusLegend.filter(row=>row.key!=='other').reduce((sum,row)=>sum+row.count,0)));});
+test('all filters form one backend query and hide data from the old filter selection',()=>{render(<ReportsAnalytics/>);fireEvent.change(screen.getByLabelText('Analytics report type'),{target:{value:'road'}});fireEvent.change(screen.getByLabelText('Analytics barangay'),{target:{value:'barangay_wawa'}});fireEvent.change(screen.getByLabelText('Date range start'),{target:{value:'2026-11-01'}});expect(useDatabaseResource.mock.calls.at(-1)[0]).toContain('start=2026-11-01&barangayId=barangay_wawa&reportType=road');expect(screen.getByRole('button',{name:'Export CSV'})).toBeDisabled();fireEvent.click(screen.getByRole('button',{name:'Reset filters'}));expect(screen.getByLabelText('Analytics report type')).toHaveValue('all');});
+test('trends have dated axes and point tooltips, while response timing requires valid measurements',()=>{render(<ReportsAnalytics/>);expect(screen.getByRole('img',{name:'Report trends chart (Manila dates)'})).toHaveTextContent('Submission date (Asia/Manila)');expect(document.querySelector('.ra-month-chart circle title')).toHaveTextContent('2026-11 (Manila): 2 reports');expect(screen.getByText('Average Resolution Time')).toBeInTheDocument();});
+test('unknown resolution intervals are omitted and empty trends remain descriptive',()=>{useDatabaseResource.mockReturnValue(resource({...data,resolution:{count:0,averageMinutes:null},overview:{...data.overview,trend:[]}}));render(<ReportsAnalytics/>);expect(screen.queryByText('Average Resolution Time')).not.toBeInTheDocument();expect(screen.getByText('No dated reports in this period.')).toBeInTheDocument();});
+test('CSV uses the matching backend dataset and PDF keeps print behavior',()=>{const print=jest.spyOn(window,'print').mockImplementation(()=>{});render(<ReportsAnalytics/>);fireEvent.click(screen.getByRole('button',{name:'Export CSV'}));expect(downloadCsv).toHaveBeenCalledWith('ligtas-analytics.csv',data.overview.csvRows);fireEvent.click(screen.getByRole('button',{name:'Export PDF'}));expect(print).toHaveBeenCalled();print.mockRestore();});
+test('failed reads preserve warnings and disable exports; invalid ranges are explicit',()=>{useDatabaseResource.mockReturnValue(resource(data,{error:new Error('Offline')}));render(<ReportsAnalytics/>);expect(screen.getByRole('alert')).toHaveTextContent('Offline');expect(screen.getByRole('button',{name:'Export CSV'})).toBeDisabled();fireEvent.change(screen.getByLabelText('Date range start'),{target:{value:'2026-11-22'}});fireEvent.change(screen.getByLabelText('Date range end'),{target:{value:'2026-11-21'}});expect(screen.getAllByRole('alert').some(node=>node.textContent.includes('Start date'))).toBe(true);});

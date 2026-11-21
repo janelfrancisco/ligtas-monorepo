@@ -14,6 +14,9 @@ export async function loadReportAnalytics(path, options) {
   if (overview?.version !== 1 || !Array.isArray(overview.metrics) || overview.metrics.length !== 4 || !overview.evacuation || !overview.charts?.trend) {
     throw new Error('Update and restart the backend to load flood and evacuation analytics, then refresh this page.');
   }
+  if (path.includes('reportType=') && (!data.filters || !Array.isArray(overview.trend) || !overview.incidents)) {
+    throw new Error('Update and restart the backend to load filtered report and incident analytics.');
+  }
   return data;
 }
 

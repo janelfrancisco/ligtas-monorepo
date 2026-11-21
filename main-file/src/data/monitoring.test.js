@@ -1,4 +1,4 @@
-import { asDate, centerStatus, formatPhilippineTimestamp, formatTimestampFields, timestamp, timestampWithMilliseconds } from './monitoring.js'
+import { monitoringRecords, asDate, centerStatus, formatPhilippineTimestamp, formatTimestampFields, timestamp, timestampWithMilliseconds } from './monitoring.js'
 
 const instant = new Date('2026-11-09T14:29:49.020Z')
 
@@ -54,3 +54,8 @@ test('evacuation status is operationally closed or derived from occupancy and co
   expect(centerStatus({ status: 'OPEN', capacity: 100, occupied: 100 })).toBe('FULL')
   expect(centerStatus({ status: 'CLOSED', capacity: 100, occupied: 0 })).toBe('CLOSED')
 })
+
+test('grouped map locations retain their original pins and show actual supporting report counts',()=>{
+ const result=monitoringRecords({floodReports:[{id:'report-a',location:'Wawa',latitude:14.81,longitude:120.91,status:'Verified',incidentId:'incident-full-id',incidentReportCount:2,incidentReportIds:['report-a','report-b']}]});
+ expect(result[0].position).toEqual([14.81,120.91]);expect(result[0].incidentReportCount).toBe(2);expect(result[0].description).toContain('2 supporting reports');expect(result[0].incidentId).toBe('incident-full-id');
+});

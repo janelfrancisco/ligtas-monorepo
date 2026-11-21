@@ -163,7 +163,7 @@ const Dashboard = () => {
             </article>
           })}
         </div>
-        <button type="button" className="send-alert" onClick={() => navigate('/Alerts_Management')}>Create alert</button>
+        <button type="button" className="send-alert" onClick={() => navigate('/Alerts_Management?create=1')}>Create alert</button>
       </article></div></section>
     </main>
     {selectedAlertId !== null && <AlertHistoryDetails alert={selectedAlert} onClose={closeAlertDetails} />}

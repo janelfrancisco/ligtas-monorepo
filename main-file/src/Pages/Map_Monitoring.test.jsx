@@ -78,3 +78,7 @@ test('resolving and reopening a report updates map rows, sidebar and counts with
  expect(screen.getByText('1 matching Balagtas records · 1 mapped · 0 without coordinates')).toBeInTheDocument();
  expect(refresh).not.toHaveBeenCalled();
 });
+
+test('location condition and review badges share a single row',()=>{
+ render(<MapMonitoring/>);const card=screen.getByText('Saved flood location').closest('button');const review=card.querySelector('.mm-record-review');const condition=card.querySelector('.mm-record-status');expect(review.parentElement).toBe(condition.parentElement);expect(condition.parentElement).toHaveClass('mm-record-badges');
+});

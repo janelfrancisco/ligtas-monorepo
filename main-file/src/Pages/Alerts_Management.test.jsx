@@ -3,7 +3,8 @@ import React from 'react';
 import { fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import AlertsManagement from './Alerts_Management';
 import { useDatabaseResource } from '../data/useDatabaseResource';
-jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn(), useSearchParams: () => [new URLSearchParams()], NavLink: ({ children }) => <span>{children}</span> }));
+let mockSearchParams = new URLSearchParams();
+jest.mock('react-router-dom', () => ({ useNavigate: () => jest.fn(), useSearchParams: () => [mockSearchParams], NavLink: ({ children }) => <span>{children}</span> }));
 jest.mock('../Components/LiveMap', () => () => null);
 jest.mock('./Profile_Overlay', () => () => null);
 jest.mock('./Notification', () => ({ children }) => children);
@@ -12,7 +13,7 @@ jest.mock('../data/useDatabaseResource', () => ({ useDatabaseResource: jest.fn()
 jest.mock('../api/client.js', () => ({ getSessionUser: jest.fn(() => ({ role: 'LGU_ADMIN' })) }));
 const save = jest.fn();
 const resource = data => ({ data, loading: false, error: null, request: save, refresh: jest.fn() });
-beforeEach(() => { getSessionUser.mockReturnValue({role: 'LGU_ADMIN'}); save.mockReset(); useDatabaseResource.mockClear(); });
+beforeEach(() => { mockSearchParams = new URLSearchParams(); getSessionUser.mockReturnValue({role: 'LGU_ADMIN'}); save.mockReset(); useDatabaseResource.mockClear(); });
 
 test('resident alert publication stays with the LGU and uses the live feed data', () => {
   useDatabaseResource.mockImplementation(path => resource(path === 'alerts/automation'
@@ -214,4 +215,11 @@ test('manual expiry uses the expiration endpoint and keeps deactivation separate
  await waitFor(()=>expect(save).toHaveBeenCalledWith('/active-alert/expire',{method:'PATCH',body:{reason:'Conditions improved'}}));
  expect(await screen.findByText('Alert expired successfully.')).toBeInTheDocument();
  expect(screen.getByRole('button',{name:'Deactivate',exact:true})).toBeInTheDocument();
+});
+
+test('dashboard create link scrolls to the module top without focusing the form into view',async()=>{
+ mockSearchParams = new URLSearchParams('create=1');useDatabaseResource.mockImplementation(()=>resource([]));
+ const scroll=jest.fn();const previous=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=scroll;
+ try {render(<AlertsManagement/>);await waitFor(()=>expect(scroll).toHaveBeenCalled());expect(scroll.mock.instances[0]).toHaveClass('alerts-main');expect(screen.getByLabelText(/Alert Title/)).toHaveFocus();}
+ finally {Element.prototype.scrollIntoView=previous;}
 });

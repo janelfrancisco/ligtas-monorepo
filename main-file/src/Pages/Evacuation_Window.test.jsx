@@ -13,7 +13,7 @@ const rawCenter = {
 };
 const center = [rawCenter.name, rawCenter.address, rawCenter.capacity, rawCenter.occupied, 'AVAILABLE', 'available', rawCenter.facilities, { person: 'Manager', phone: '09170000000' }, rawCenter.id, rawCenter.displayId, rawCenter];
 
-beforeEach(() => { apiRequest.mockResolvedValue([]); });
+beforeEach(() => { apiRequest.mockResolvedValue({center:rawCenter,records:[],reconciliation:{state:'matched',savedOccupancy:0,recordedMembers:0,activeMembers:0}}); });
 
 test('only the authorized caller sees Edit Center and the form is prefilled from saved center data', async () => {
   const { rerender } = render(<EvacuationWindow center={center} onClose={jest.fn()} canEdit={false} />);
@@ -40,4 +40,36 @@ test('saving a center sends configured capacity and expected update version with
   expect(payload.capacity).toBe(20000);
   expect(payload.expectedUpdatedAt).toBe(rawCenter.updatedAt);
   expect(payload).not.toHaveProperty('occupied');
+});
+
+test('legacy occupancy remains visible with a reconciliation notice and header metadata moves into the body',async()=>{
+ apiRequest.mockResolvedValue({center:{...rawCenter,occupied:12,currentOccupancy:12,occupancyCount:12},records:[],reconciliation:{state:'legacy_or_unlinked',savedOccupancy:12,recordedMembers:0,activeMembers:0}});
+ render(<EvacuationWindow center={center} onClose={jest.fn()}/>);expect(await screen.findByText(/saved count is preserved pending reconciliation/)).toBeInTheDocument();const header=document.querySelector('.evacuation-window__header');expect(header).toHaveTextContent('Balagtas Gym');expect(header).toHaveTextContent('Open');expect(header).not.toHaveTextContent('Town Plaza');expect(document.querySelector('.evacuation-window__location-info')).toHaveTextContent('Town Plaza');expect(screen.queryByText(/Currently inside/)).not.toBeInTheDocument();expect(document.querySelector('.evacuation-window__metrics')).toHaveTextContent('12');expect(screen.getByRole('heading',{name:/Active Evacuees/})).toBeInTheDocument();
+});
+test('active records show actual household details and View Records reveals the roster without mutation',async()=>{
+ apiRequest.mockResolvedValue({center:{...rawCenter,occupied:1},records:[{id:'record-original',household:'Recorded Household',householdDisplayId:'HH-00001',peopleCount:1,checkedInAt:'2026-11-21T01:00:00Z',recordedByName:'Recorded Official',members:[{id:'member',name:'Recorded Member',relationship:'Head'}]}],reconciliation:{state:'matched',savedOccupancy:1,recordedMembers:1,activeMembers:1}});
+ render(<EvacuationWindow center={center} onClose={jest.fn()}/>);await screen.findByText('Recorded Household');expect(screen.getByText('Recorded Member').closest('details')).not.toHaveAttribute('open');fireEvent.click(screen.getByText('Recorded Household').closest('summary'));expect(screen.getByText('Recorded Member')).toBeInTheDocument();expect(screen.getByText('Checked in by: Recorded Official')).toBeInTheDocument();expect(screen.getByText('HH-00001')).toBeInTheDocument();expect(apiRequest.mock.calls.every(([,options])=>!options.method)).toBe(true);
+});
+test('open modal polls attendance and refreshes displayed occupancy without resetting source records',async()=>{
+ jest.useFakeTimers();try{apiRequest.mockResolvedValueOnce({center:rawCenter,records:[],reconciliation:{state:'matched',savedOccupancy:0,recordedMembers:0,activeMembers:0}}).mockResolvedValue({center:{...rawCenter,occupied:2},records:[],reconciliation:{state:'legacy_or_unlinked',savedOccupancy:2,recordedMembers:0,activeMembers:0}});render(<EvacuationWindow center={center} onClose={jest.fn()}/>);await screen.findByText('No active household check-ins recorded.');await require('@testing-library/react').act(async()=>{jest.advanceTimersByTime(15000);});expect(apiRequest).toHaveBeenCalledTimes(2);expect(document.querySelector('.evacuation-window__metrics')).toHaveTextContent('2');expect(rawCenter.occupied).toBe(0);}finally{jest.useRealTimers();}
+});
+
+test('attendance polling does not replace the edit version captured when editing began',async()=>{
+ jest.useFakeTimers();try{
+  const initial={center:rawCenter,records:[],reconciliation:{state:'matched',savedOccupancy:0,recordedMembers:0,activeMembers:0}};
+  apiRequest.mockResolvedValueOnce(initial).mockResolvedValue({...initial,center:{...rawCenter,updatedAt:'2026-11-21T00:00:00Z'}});
+  const save=jest.fn().mockRejectedValue(new Error('Center changed; refresh before saving.'));render(<EvacuationWindow center={center} onClose={jest.fn()} canEdit onSaveCenter={save}/>);await screen.findByText('No active household check-ins recorded.');fireEvent.click(screen.getByRole('button',{name:'Edit Center'}));fireEvent.change(screen.getByLabelText('Total capacity'),{target:{value:'20000'}});await require('@testing-library/react').act(async()=>{jest.advanceTimersByTime(15000);});fireEvent.click(screen.getByRole('button',{name:'Save Changes'}));await waitFor(()=>expect(save).toHaveBeenCalled());expect(save.mock.calls[0][1].expectedUpdatedAt).toBe(rawCenter.updatedAt);
+ }finally{jest.useRealTimers();}
+});
+
+test('household cards combine partial check-ins and check out only the chosen member',async()=>{
+ const first={id:'record-one',householdId:'H-ABC123',household:'Example household',householdDisplayId:'HH-00002',peopleCount:2,checkedInAt:'2026-11-21T01:00:00Z',members:[{id:'one',name:'Member One'},{id:'two',name:'Member Two'}]};
+ const second={...first,id:'record-two',peopleCount:1,members:[{id:'three',name:'Member Three'}]};
+ const initial={center:{...rawCenter,occupied:3},activeOccupancy:3,records:[first,second],reconciliation:{state:'matched',recordedMembers:3,activeMembers:3}};
+ apiRequest.mockImplementation((path,options)=>options?.method==='POST'?Promise.resolve({status:'partially_checked_out'}):Promise.resolve(initial));
+ render(<EvacuationWindow center={center} onClose={jest.fn()} canManageAttendance/>);
+ await screen.findByText('Example household');expect(document.querySelectorAll('.evacuation-window__household-card')).toHaveLength(1);expect(screen.getByText('3 active members')).toBeInTheDocument();
+ fireEvent.click(screen.getByText('Example household').closest('summary'));fireEvent.click(screen.getByRole('button',{name:'Check out Member One'}));
+ const dialog=await screen.findByRole('alertdialog');fireEvent.click(require('@testing-library/react').within(dialog).getByRole('button',{name:'Check out',exact:true}));
+ await waitFor(()=>expect(apiRequest).toHaveBeenCalledWith('evacuation-centers/center-1/attendance/record-one/checkout',{method:'POST',body:{memberIds:['one']}}));expect(first.members).toHaveLength(2);
 });

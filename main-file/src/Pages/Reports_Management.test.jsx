@@ -1,4 +1,4 @@
-import { setSessionUser } from '../api/client';
+import { apiRequest, setSessionUser } from '../api/client';
 import React from 'react';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import Reports from './Reports_Management';
@@ -11,8 +11,9 @@ jest.mock('./Notification',()=>()=>null);
 jest.mock('../api/useEmergencyMode',()=>({useEmergencyMode:()=>({isEmergencyActive:false,toggleEmergency:jest.fn()})}));
 jest.mock('../data/useDatabaseResource',()=>({useDatabaseResource:jest.fn()}));
 jest.mock('../data/table',()=>({...jest.requireActual('../data/table'),downloadCsv:jest.fn()}));
+jest.mock('../api/client',()=>({...jest.requireActual('../api/client'),apiRequest:jest.fn()}));
 const save=jest.fn(),refresh=jest.fn();
-beforeEach(()=>{mockSearchParams = new URLSearchParams();setSessionUser({id:'admin',role:'LGU_ADMIN'});jest.clearAllMocks();useDatabaseResource.mockImplementation(path=>({data:path==='alerts'?[{id:'alert-1',title:'Saved alert',message:'Message',status:'active'}]:[{id:'road-1',type:'road',location:'Wawa',verification:'Verified',status:'passable',submittedAt:'2026-10-01T00:00:00Z'},{id:'road-2',type:'road',location:'Dalig',status:'Pending'},{id:'evac-1',type:'evacuation',location:'Hall',status:'Pending'}],request:save,refresh,loading:false,error:null}));});
+beforeEach(()=>{mockSearchParams = new URLSearchParams();setSessionUser({id:'admin',role:'LGU_ADMIN'});jest.clearAllMocks();apiRequest.mockResolvedValue([]);useDatabaseResource.mockImplementation(path=>({data:path==='alerts'?[{id:'alert-1',title:'Saved alert',message:'Message',status:'active'}]:[{id:'road-1',type:'road',location:'Wawa',verification:'Verified',status:'passable',submittedAt:'2026-10-01T00:00:00Z'},{id:'road-2',type:'road',location:'Dalig',status:'Pending'},{id:'evac-1',type:'evacuation',location:'Hall',status:'Pending'}],request:save,refresh,loading:false,error:null}));});
 
 test('dashboard road-category link opens Reports Management filtered to roads', () => {
  mockSearchParams.set('category','road');
@@ -21,7 +22,7 @@ test('dashboard road-category link opens Reports Management filtered to roads', 
  expect(screen.getAllByRole('button', {name:'View report'})).toHaveLength(2);
  expect(screen.getByRole('combobox', {name:'Report status'})).toHaveValue('all');
 });
-test('admin retains road filters, cards and CSV while resident report decisions are view-only',()=>{
+test('admin retains filters, cards and exports with direct report verification',()=>{
  render(<Reports/>);fireEvent.change(screen.getByRole('combobox',{name:'Report category'}),{target:{value:'road'}});
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'approved'}});
  expect(screen.getAllByRole('button',{name:'View report'})).toHaveLength(1);
@@ -29,8 +30,8 @@ test('admin retains road filters, cards and CSV while resident report decisions 
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'pending'}});
  expect(screen.getByRole('button',{name:'View as list'})).toHaveAttribute('aria-pressed','true');fireEvent.click(screen.getByRole('button',{name:'View as cards'}));expect(screen.getByRole('button',{name:'View as cards'})).toHaveAttribute('aria-pressed','true');expect(screen.getByRole('button',{name:'View as list'})).toHaveAttribute('aria-pressed','false');fireEvent.click(screen.getByRole('button',{name:'View'}));
  expect(screen.queryByRole('button',{name:'Approve Report'})).not.toBeInTheDocument();
- expect(screen.queryByRole('button',{name:'Deny Report'})).not.toBeInTheDocument();
- expect(screen.getByText(/assigned Barangay Official/)).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Deny Report'})).toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Verify Report Only'})).toBeInTheDocument();
  expect(save).not.toHaveBeenCalled();
 });
 test('only flood and road categories appear between search and review status, replacing the four tabs',()=>{
@@ -60,7 +61,7 @@ test('LGU can resolve approved reports without approving or rejecting them',asyn
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'approved'}});
  fireEvent.click(screen.getByRole('button',{name:'View report'}));
  expect(screen.queryByRole('button',{name:'Approve Report'})).not.toBeInTheDocument();
- expect(screen.queryByRole('button',{name:'Deny Report'})).not.toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Deny Report'})).toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Resolve report',exact:true}));
  await waitFor(()=>expect(save).toHaveBeenCalledWith('/road-1',{method:'PATCH',body:{status:'Resolved'}}));
  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -153,4 +154,25 @@ test('Reset filters restores defaults, clears search and selection, and does not
 });
 test('Reset filters returns an unchanged card filter to the first page',()=>{
  useDatabaseResource.mockImplementation(()=>({data:Array.from({length:12},(_,i)=>({id:String(i),type:'flood',status:'Verified',reporterName:'Reporter '+i})),request:save,refresh,loading:false,error:null}));render(<Reports/>);fireEvent.click(screen.getByRole('button',{name:'View as cards'}));fireEvent.click(screen.getByRole('button',{name:'Next',exact:true}));expect(screen.getByText('Page 2 of 2')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Reset filters'}));expect(screen.getByText('Page 1 of 2')).toBeInTheDocument();expect(screen.getByRole('button',{name:'View as cards'})).toHaveAttribute('aria-pressed','true');
+});
+
+test('grouped reports show support counts and resolve the entire incident',async()=>{
+ useDatabaseResource.mockImplementation(()=>({data:[{id:'group-a',type:'flood',location:'Wawa',status:'Verified',verification:'Verified',incidentId:'incident-full',incidentReportCount:2,incidentReportIds:['group-a','group-b']}],request:save,refresh,loading:false,error:null}));
+ render(<Reports/>);expect(screen.getByText(/Incident #INCIDE/)).toHaveTextContent('2 reports');fireEvent.click(screen.getByRole('button',{name:'View report'}));
+ fireEvent.click(screen.getByRole('button',{name:'Resolve Incident'}));fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Resolve incident',exact:true}));
+ await waitFor(()=>expect(save).toHaveBeenCalledWith('/group-a/incident',{method:'POST',body:{operation:'resolve'}}));
+});
+
+test('bulk resolution sends grouped records through the incident endpoint',async()=>{
+ useDatabaseResource.mockImplementation(()=>({data:[{id:'bulk-group',type:'flood',location:'Wawa',status:'Verified',verification:'Verified',incidentId:'incident-full',incidentReportCount:2,incidentReportIds:['bulk-group','support']}],request:save,refresh,loading:false,error:null}));
+ render(<Reports/>);fireEvent.click(screen.getByRole('checkbox',{name:'Select verified reports on this page'}));
+ fireEvent.click(screen.getByRole('button',{name:'Mark as resolved'}));expect(screen.getByText(/including all linked incident reports/)).toBeInTheDocument();
+ fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Resolve reports',exact:true}));
+ await waitFor(()=>expect(save).toHaveBeenCalledWith('/bulk-group/incident',{method:'POST',body:{operation:'resolve'}}));
+});
+
+test('opening a supporting report keeps the exact original record and does not submit a review',()=>{
+ const records=[{id:'main-original',type:'flood',status:'Verified',verification:'Verified',location:'Wawa main',incidentId:'saved-group',incidentReportCount:2,incidentReportIds:['main-original','support-original']},{id:'support-original',type:'flood',status:'Verified',verification:'Verified',location:'Wawa supporting',description:'Original supporting evidence.',incidentId:'saved-group',incidentReportCount:2,incidentReportIds:['main-original','support-original']}];
+ useDatabaseResource.mockImplementation(()=>({data:records,request:save,refresh,loading:false,error:null}));render(<Reports/>);fireEvent.click(screen.getAllByRole('button',{name:'View report',exact:true})[0]);
+ fireEvent.click(within(screen.getByRole('dialog')).getByRole('button',{name:'View report',exact:true}));expect(within(screen.getByRole('dialog')).getByRole('heading',{name:'RP-ID-support-original'})).toBeInTheDocument();expect(within(screen.getByRole('dialog')).getByText('Original supporting evidence.')).toBeInTheDocument();expect(save).not.toHaveBeenCalled();expect(records[1].id).toBe('support-original');
 });

@@ -1,0 +1,59 @@
+import { useEffect, useState } from 'react';
+import { apiRequest } from '../api/client';
+import { timestamp } from '../data/monitoring';
+import { reportReviewStatus } from '../data/reportTablePresentation';
+import useConfirmation from '../hooks/useConfirmation';
+import './ReportIncidentPanel.css';
+import { reportDetailsIdentifier } from '../data/reportDisplayId';
+
+export default function ReportIncidentPanel({ report, records, onSaved, disabled = false, onBusyChange, onOpenReport, canManage = true }) {
+  const [confirm, dialog] = useConfirmation();
+  const [ids, setIds] = useState(report.incidentReportIds?.length ? report.incidentReportIds : [report.id]);
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [suggested, setSuggested] = useState([]);
+  const [suggestionError, setSuggestionError] = useState('');
+  const [loadingSuggestions, setLoadingSuggestions] = useState(true);
+  const membershipKey = JSON.stringify(report.incidentReportIds || []);
+  useEffect(() => {
+    let active = true;
+    const members = JSON.parse(membershipKey);
+    setIds(members.length ? members : [report.id]); setError(''); setQuery('');
+    setSuggestionError(''); setSuggested([]); setLoadingSuggestions(true);
+    apiRequest('reports/' + encodeURIComponent(report.id) + '/related').then(items => { if (active) setSuggested(items.map(item => item.id)); })
+      .catch(() => { if (active) setSuggestionError('Suggestions unavailable. Review report records below.'); })
+      .finally(() => { if (active) setLoadingSuggestions(false); });
+    return () => { active = false; };
+  }, [report.id, report.incidentId, membershipKey]);
+  const candidates = records.filter(item => (item.type || item.reportType) === report.reportType
+    && (!item.incidentId || item.incidentId === report.incidentId)
+    && ['pending', 'verified'].includes(reportReviewStatus(item)))
+    .sort((a, b) => Number(ids.includes(b.id)) - Number(ids.includes(a.id)) || Number(suggested.includes(b.id)) - Number(suggested.includes(a.id)));
+  const visible = candidates.filter(item => `${item.displayId || ''} ${item.location || ''} ${item.barangayName || item.barangayId || ''}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const supporting = records.filter(item => item.id !== report.id && (report.incidentReportIds?.includes(item.id) || suggested.includes(item.id)));
+  const save = async operation => {
+    if (!await confirm({ title: operation === 'ungroup' ? 'Ungroup incident?' : 'Save incident grouping?', message: operation === 'ungroup' ? 'Original reports will remain verified and retain their evidence.' : 'Selected pending reports will be verified. All original reports and evidence will be retained.', confirmLabel: operation === 'ungroup' ? 'Ungroup' : 'Verify & Group' })) return;
+    setBusy(true); onBusyChange?.(true); setError('');
+    try { await apiRequest('reports/' + encodeURIComponent(report.id) + '/incident', { method: 'POST', body: { operation, reportIds: ids } }); await onSaved(); }
+    catch (reason) { setError(reason.message || 'Incident update failed.'); }
+    finally { setBusy(false); onBusyChange?.(false); }
+  };
+  return <section className="report-incident" aria-label="Incident grouping">{dialog}
+    <header><h3>Related Reports</h3>{report.incidentId && <span title={report.incidentId}>Confirmed group · {report.incidentReportCount} reports</span>}</header>
+    <div className="report-incident__list" aria-label="Supporting reports">{supporting.map(item => <article key={item.id}><span><strong title={item.id}>{reportDetailsIdentifier(item)}</strong><small>{item.location || item.barangayName || 'Location not recorded'} · {timestamp(item.createdAt)}</small><small>{report.incidentReportIds?.includes(item.id) ? 'Confirmed group member' : 'Potentially related'}</small></span>{onOpenReport && <button type="button" disabled={disabled || busy} onClick={()=>onOpenReport(item)}>View report</button>}</article>)}{!supporting.length && <p role="status">{loadingSuggestions ? 'Loading related reports...' : suggestionError || (report.incidentId ? 'No other supporting reports are available in your permitted records.' : 'No related reports found.')}</p>}</div>
+    {canManage && report.status !== 'resolved' ? <details className="report-incident__management"><summary>Manage grouping</summary>
+      <p>Suggestions use the same type, within 250 m and 6 hours. Administrators may group related reports across barangays.</p>
+      {suggestionError && <p role="status">{suggestionError}</p>}
+      <input aria-label="Search reports for incident grouping" placeholder="Search related reports" value={query} onChange={event => setQuery(event.target.value)} />
+      <div className="report-incident__list">{visible.map(item => <article key={item.id}>
+        <label><input type="checkbox" disabled={busy || disabled || item.id === report.id} checked={ids.includes(item.id)} onChange={event => setIds(previous => event.target.checked ? [...previous, item.id] : previous.filter(id => id !== item.id))} />
+          <span><strong>{item.location || item.barangayName || 'Location not recorded'}</strong><small>{item.barangayName || item.barangayId || 'Barangay not recorded'} · {item.priority || 'Priority not recorded'} · {timestamp(item.createdAt)}</small><small>{item.displayId || '#' + item.id.slice(0, 6).toUpperCase()}{suggested.includes(item.id) ? ' · Potentially related' : ''}</small></span>
+        </label>
+        {item.photoUrl && /^https?:\/\//.test(item.photoUrl) && <a href={item.photoUrl} target="_blank" rel="noreferrer" title="View supporting evidence"><img src={item.photoUrl} alt="Supporting evidence" /></a>}
+      </article>)}{!visible.length && <p>No matching reports.</p>}</div>
+      <div className="report-incident__actions"><button type="button" disabled={busy || disabled || ids.length < 2 || ids.length > 50} onClick={() => save('group')}>{busy ? 'Saving...' : report.incidentId ? 'Save Grouping' : 'Verify & Group Reports'}</button>{report.incidentId && <button type="button" disabled={busy || disabled} onClick={() => save('ungroup')}>Ungroup Incident</button>}</div>
+    </details> : null}
+    {error && <p role="alert" className="report-incident__error">{error}</p>}
+  </section>;
+}

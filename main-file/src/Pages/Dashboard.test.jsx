@@ -150,3 +150,7 @@ test('dashboard map count omits zero missing coordinates and keeps a collapsible
  const {rerender}=render(<Dashboard/>);expect(screen.getByText('1 Mapped Locations')).toBeInTheDocument();expect(screen.queryByText(/without coordinates/)).not.toBeInTheDocument();expect(screen.getByText('Map legend').closest('details')).toBeInTheDocument();
  useMonitoringResource.mockReturnValue(resource({syncedAt:'2026-11-10T00:00:00Z',reportsAuthoritative:true,reports:[{id:'no-position',type:'flood',status:'Pending'}],evacuationCenters:[]}));rerender(<Dashboard/>);expect(screen.getByText('0 Mapped Locations')).toBeInTheDocument();expect(screen.getByText('1 without coordinates')).toBeInTheDocument();
 });
+
+test('Create alert links explicitly to the top of Alerts Management',()=>{
+ useDatabaseResource.mockImplementation(()=>resource({}));render(<Dashboard/>);fireEvent.click(screen.getByRole('button',{name:'Create alert',exact:true}));expect(mockNavigate).toHaveBeenCalledWith('/Alerts_Management?create=1');
+});
