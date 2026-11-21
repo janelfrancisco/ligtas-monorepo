@@ -51,6 +51,27 @@ test('a saved action refreshes other active resources', async () => {
   expect(apiRequest.mock.calls[2][0]).toBe('reports');
 });
 
+test('weather retries on reconnection and retains its last successful readings during an outage', async () => {
+  const saved = { observedAt: '2026-11-21T12:00:00Z', temperatureC: 28, humidity: null, windKmh: 0, rain24hMm: 0, visibilityKm: null };
+  apiRequest.mockResolvedValueOnce(saved);
+  const fallback = {};
+  const { result, unmount } = renderHook(() => useDatabaseResource('dashboard/weather', fallback));
+  await settle();
+  apiRequest.mockRejectedValueOnce(new Error('Weather update unavailable'));
+  await act(async () => { jest.advanceTimersByTime(15000); });
+  expect(result.current.data).toEqual(saved);
+  expect(result.current.error.message).toBe('Weather update unavailable');
+  const fresh = { ...saved, temperatureC: 29, humidity: 80 };
+  apiRequest.mockResolvedValueOnce(fresh);
+  await act(async () => { window.dispatchEvent(new Event('online')); });
+  expect(result.current.data).toEqual(fresh);
+  expect(result.current.error).toBeNull();
+  expect(apiRequest).toHaveBeenCalledTimes(3);
+  unmount();
+  await act(async () => { window.dispatchEvent(new Event('online')); jest.advanceTimersByTime(15000); });
+  expect(apiRequest).toHaveBeenCalledTimes(3);
+});
+
 test('retrieval time advances only for successful reads, preserving the last success on failure', async () => {
  jest.setSystemTime(new Date('2026-11-10T00:00:00Z'));
  const {result}=renderHook(()=>useDatabaseResource('reports',placeholder));await settle();
