@@ -73,3 +73,18 @@ test('household cards combine partial check-ins and check out only the chosen me
  const dialog=await screen.findByRole('alertdialog');fireEvent.click(require('@testing-library/react').within(dialog).getByRole('button',{name:'Check out',exact:true}));
  await waitFor(()=>expect(apiRequest).toHaveBeenCalledWith('evacuation-centers/center-1/attendance/record-one/checkout',{method:'POST',body:{memberIds:['one']}}));expect(first.members).toHaveLength(2);
 });
+
+test('checkout history remains available when no household is currently checked in',async()=>{
+ apiRequest.mockResolvedValue({center:rawCenter,records:[],checkoutHistory:[{recordId:'original-record',memberId:'original-member',name:'Departed Member',household:'Original Household',centerName:'Balagtas Gym',checkedInAt:1700000000000,checkedOutAt:1700001000000}],reconciliation:{state:'matched',savedOccupancy:0,recordedMembers:0,activeMembers:0}});
+ render(<EvacuationWindow center={center} onClose={jest.fn()} canManageAttendance/>);
+ expect(await screen.findByText('Departed Member')).toBeInTheDocument();expect(screen.getByText('Check-out history')).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Check out Departed Member'})).not.toBeInTheDocument();
+ expect(apiRequest).toHaveBeenCalledTimes(1);
+});
+
+test('household roster shows each member once across centers and permits checkout only at the current center',async()=>{
+ const members=[{id:'one',name:'Member One',status:'Checked In',centerName:'Balagtas Gym',checkedInAt:1700000000000,checkedOutAt:null,history:[]},{id:'two',name:'Member Two',status:'Checked In',centerName:'Other center',checkedInAt:1700000000000,checkedOutAt:null,history:[]},{id:'three',name:'Member Three',status:'Not Checked In',centerName:null,checkedInAt:null,checkedOutAt:null,history:[]}];
+ apiRequest.mockResolvedValue({center:{...rawCenter,occupied:1},records:[{id:'record',householdId:'h1',household:'Household',peopleCount:1,members:[members[0]]}],households:[{id:'h1',barangayId:'Wawa',checkedInCount:2,totalMembers:3,members}],reconciliation:{state:'matched',recordedMembers:1,activeMembers:1}});
+ render(<EvacuationWindow center={center} onClose={jest.fn()} canManageAttendance/>);
+ await screen.findByText('Member One');for(const member of members)expect(screen.getAllByText(member.name)).toHaveLength(1);
+ expect(screen.getByRole('button',{name:'Check out Member One'})).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Check out Member Two'})).not.toBeInTheDocument();expect(screen.getByText(/Not Checked In/)).toBeInTheDocument();
+});

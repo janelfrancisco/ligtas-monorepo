@@ -1,6 +1,9 @@
 import warning from './Assets/warning.png';
+import { useState } from 'react';
+import EndEmergencyDialog from './EndEmergencyDialog';
 
 export default function EmergencyModeToggle({ className, mode, heading = 'b' }) {
+  const [ending,setEnding]=useState(false);
   const { isEmergencyActive, isModeConfirmed, canChangeMode, toggleEmergency, loading, saving, error, refresh } = mode;
   const busy = loading || saving;
   const confirmed = isModeConfirmed ?? typeof isEmergencyActive === 'boolean';
@@ -9,7 +12,7 @@ export default function EmergencyModeToggle({ className, mode, heading = 'b' }) 
     : saving ? 'Saving…'
       : retry ? 'Retry status'
         : canChangeMode
-          ? (isEmergencyActive ? 'Deactivate Emergency' : 'Activate Emergency')
+          ? (isEmergencyActive ? 'End Emergency' : 'Activate Emergency')
           : (isEmergencyActive ? 'Emergency Mode' : 'Regular Mode');
   const status = loading ? 'Checking status…'
     : saving ? 'Saving…'
@@ -27,12 +30,14 @@ export default function EmergencyModeToggle({ className, mode, heading = 'b' }) 
   const handleClick = () => {
     if (retry) {
       refresh();
+    } else if (canChangeMode && isEmergencyActive) {
+      setEnding(true);
     } else if (canChangeMode && window.confirm(`${label} for all LigTAS users?`)) {
       toggleEmergency(!isEmergencyActive);
     }
   };
 
-  return <button
+  return <><button
     type="button"
     className={`${className}${isEmergencyActive ? ' is-active' : ''}`}
     disabled={busy}
@@ -42,5 +47,5 @@ export default function EmergencyModeToggle({ className, mode, heading = 'b' }) 
   >
     <img src={warning} alt="" />
     <span><Heading>{label}</Heading>{status && <small>{status}</small>}</span>
-  </button>;
+  </button>{ending&&<EndEmergencyDialog onClose={()=>setEnding(false)} onEnded={refresh}/>}</>;
 }
