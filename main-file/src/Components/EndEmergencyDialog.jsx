@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../api/client';
 import './UserDetail_Window.css';
+import './EndEmergencyDialog.css';
 
 export default function EndEmergencyDialog({ onClose, onEnded }) {
   const [summary,setSummary]=useState(null),[error,setError]=useState(''),[selected,setSelected]=useState([]);
@@ -23,24 +24,26 @@ export default function EndEmergencyDialog({ onClose, onEnded }) {
     }catch(reason){setError(reason.message||'Unable to end emergency operations.');setConfirming(false);if(reason.status===409){setSummary(null);setSelected([]);setAttempt(value=>value+1);}}
     finally{pending.current=false;setBusy(false);}
   };
-  return <div className="udw-backdrop"><section className="udw-window udw-view" role="alertdialog" aria-modal="true" aria-labelledby="end-emergency-title" onKeyDown={event=>{if(event.key==='Escape'&&!busy)onClose();}}>
+  return <div className="udw-backdrop end-emergency-backdrop"><section className="udw-window end-emergency" role="alertdialog" aria-modal="true" aria-labelledby="end-emergency-title" onKeyDown={event=>{if(event.key==='Escape'&&!busy)onClose();}}>
+    <header className="end-emergency__header">
     <h2 id="end-emergency-title">End Emergency</h2>
     <p>Review outstanding operations. Reports, household information, attendance history and Activity Logs will be retained. Evacuated members will remain checked in.</p>
+    </header><div className="end-emergency__body">
     {error&&<p role="alert" className="data-error">{error}</p>}
     {!summary&&!error&&<p role="status">Verifying emergency operations…</p>}
     {summary&&<>
       <p>{summary.activeFloodReports} active flood reports · {summary.activeAlertCount} active alerts · {summary.checkedInMembers} checked-in members</p>
       <p><a href="/Reports_Management" target="_blank" rel="noreferrer">Review reports</a> · <a href="/Evacuation_Centers" target="_blank" rel="noreferrer">Review evacuation attendance</a></p>
-      <ul>{summary.centers.map(center=><li key={center.id}>{center.name}: {center.checkedInMembers} active members; saved occupancy {center.savedOccupancy??'not recorded'}</li>)}</ul>
+      <ul className="end-emergency__centers">{summary.centers.map(center=><li key={center.id}>{center.name}: {center.checkedInMembers} active members; saved occupancy {center.savedOccupancy??'not recorded'}</li>)}</ul>
       <fieldset disabled={busy||confirming}><legend>Choose active alerts to close (optional)</legend>
-        {summary.alerts.map(alert=><label key={alert.id} style={{display:'block'}}><input type="checkbox" checked={selected.includes(alert.id)} onChange={event=>setSelected(current=>event.target.checked?[...current,alert.id]:current.filter(id=>id!==alert.id))}/>{alert.displayId||alert.id} · {alert.title}</label>)}
+        <div className="end-emergency__alerts">{summary.alerts.map(alert=><label key={alert.id} className="end-emergency__alert"><input type="checkbox" checked={selected.includes(alert.id)} onChange={event=>setSelected(current=>event.target.checked?[...current,alert.id]:current.filter(id=>id!==alert.id))}/><span>{alert.displayId||alert.id} · {alert.title}</span></label>)}</div>
       </fieldset>
       {confirming&&<p role="status">Confirm ending Emergency Mode and closing {selected.length} selected alerts? Unresolved reports and all active check-ins will remain unchanged.</p>}
       {!summary.active&&<p role="status">Emergency Mode has already ended.</p>}
     </>}
-    <div className="udw-actions"><button type="button" ref={cancel} disabled={busy} onClick={onClose}>Cancel</button>
+    </div><footer className="udw-actions end-emergency__footer"><button type="button" ref={cancel} disabled={busy} onClick={onClose}>Cancel</button>
       {!summary&&error&&<button type="button" onClick={()=>{setError('');setAttempt(value=>value+1);}}>Retry summary</button>}
       {summary?.active&&(confirming?<button type="button" className="danger" disabled={busy} onClick={end}>{busy?'Ending…':'Confirm End Emergency'}</button>:<button type="button" className="danger" disabled={!!error} onClick={()=>setConfirming(true)}>End Emergency</button>)}
-    </div>
+    </footer>
   </section></div>;
 }

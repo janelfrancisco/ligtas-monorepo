@@ -1,3 +1,4 @@
+import { reportMillis } from './reportOrder';
 import { isResolvedReport } from './reportTablePresentation';
 import { approvedRoadIssue } from './approvedRoadIssues';
 
@@ -82,7 +83,7 @@ export function monitoringRecords(data = {}, { hideResolved = false } = {}) {
         barangay: item.barangayName || item.barangayId || 'Not recorded', severity: item.waterLevel || item.severityLevel || item.priority || 'Not recorded',
         photos: [item.photoUrl,item.photoURL,item.imageUrl,...(Array.isArray(item.photos)?item.photos:[])].filter(value=>typeof value==='string'&&/^https:\/\//i.test(value)),
         incidentId: item.incidentId || null, incidentReportCount: item.incidentReportCount || 0,
-        priority: item.priority || item.severityLevel, createdAt: item.submittedAt || item.createdAt,
+        priority: item.priority || item.severityLevel, createdAt: reportMillis(item.createdAt) ?? reportMillis(item.submittedAt),
         status: issue?.status || status, review, description: item.incidentId ? `Grouped incident #${item.incidentId.slice(0, 6).toUpperCase()} · ${item.incidentReportCount} supporting reports. ${description}` : description, position, savedPosition, locationSource, path, activeIssue: Boolean(issue),
         updatedAt: item.updatedAt || item.reviewedAt || item.createdAt || null };
     })

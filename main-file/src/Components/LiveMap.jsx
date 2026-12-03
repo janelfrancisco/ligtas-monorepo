@@ -232,7 +232,7 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       popup.append(heading, detail);
       if (record.updatedAt) { const updated = document.createElement('p'); updated.textContent = 'Updated: ' + timestamp(record.updatedAt); popup.append(updated); }
       if (record.locationSource) { const source = document.createElement('small'); source.textContent = record.locationSource; popup.append(source); }
-      const marker = L.marker(group.position, { icon, title: record.title, alt: record.title, zIndexOffset: record.id === selectedId ? 1000 : 0 }).bindPopup(popup).addTo(layer);
+      const marker = L.marker(group.position, { icon, title: record.title, alt: record.title, zIndexOffset: record.id === selectedId ? 1000 : 0 }).bindPopup(popup, record.overlapReports ? {maxHeight:280,maxWidth:320} : {}).addTo(layer);
       appendFloodDetails(popup,record.overlapReports);
       marker.getElement()?.setAttribute('aria-label', record.title + (record.kind === 'area' ? (record.selected ? ', selected' : ', not selected') : ''));
       marker.on('click', () => onSelectRef.current?.(selectedIdRef.current === record.id ? null : record.id));

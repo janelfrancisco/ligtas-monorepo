@@ -15,6 +15,17 @@ jest.mock('../api/client',()=>({...jest.requireActual('../api/client'),apiReques
 const save=jest.fn(),refresh=jest.fn();
 beforeEach(()=>{mockSearchParams = new URLSearchParams();setSessionUser({id:'admin',role:'LGU_ADMIN'});jest.clearAllMocks();apiRequest.mockResolvedValue([]);useDatabaseResource.mockImplementation(path=>({data:path==='alerts'?[{id:'alert-1',title:'Saved alert',message:'Message',status:'active'}]:[{id:'road-1',type:'road',location:'Wawa',verification:'Verified',status:'passable',submittedAt:'2026-10-01T00:00:00Z'},{id:'road-2',type:'road',location:'Dalig',status:'Pending'},{id:'evac-1',type:'evacuation',location:'Hall',status:'Pending'}],request:save,refresh,loading:false,error:null}));});
 
+test('list and cards preserve newest-first chronology across priorities and statuses before pagination',()=>{
+ const data=[{id:'old',displayId:'RP-00001',type:'flood',reporterName:'Old critical',priority:'Critical',status:'Verified',createdAt:{_seconds:100}},
+ {id:'new',displayId:'RP-00002',type:'flood',reporterName:'Newest resolved',priority:'Normal',status:'Resolved',createdAt:{_seconds:300}},
+ {id:'middle',displayId:'RP-00003',type:'flood',reporterName:'Middle pending',priority:'High',status:'Pending',createdAt:{_seconds:200}}];
+ useDatabaseResource.mockReturnValue({data,request:save,refresh,loading:false,error:null});
+ render(<Reports/>);
+ const rows=screen.getAllByRole('row').slice(1);expect(rows[0]).toHaveTextContent('Newest resolved');expect(rows[1]).toHaveTextContent('Middle pending');
+ fireEvent.click(screen.getByRole('button',{name:'View as cards'}));
+ expect(within(screen.getByRole('region',{name:'Report cards'})).getAllByRole('article').map(card=>card.textContent)).toEqual([expect.stringContaining('Newest resolved'),expect.stringContaining('Middle pending'),expect.stringContaining('Old critical')]);
+});
+
 test('dashboard road-category link opens Reports Management filtered to roads', () => {
  mockSearchParams.set('category','road');
  render(<Reports />);

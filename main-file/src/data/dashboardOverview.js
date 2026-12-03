@@ -1,5 +1,5 @@
+import { newestReportFirst, reportSubmissionMillis } from './reportOrder';
 import {alertState,alertRank} from './alertLifecycle';
-import { prioritizeRecords } from './prioritization';
 import { asDate } from './monitoring';
 import { isPointInBalagtas } from './balagtasBoundary';
 const lower = value => String(value || '').trim().toLowerCase();
@@ -37,7 +37,7 @@ export function floodOverview(data = {}) {
   const reports = (Array.isArray(data.reports) ? data.reports : []).filter(item => /flood/i.test(item.type || item.reportType || ''));
   return { counts: Object.fromEntries(['pending', 'verified', 'rejected'].map(status => [status, reports.filter(item => reviewStatus(item) === status).length])),
     other: reports.filter(item => !['pending', 'verified', 'rejected'].includes(reviewStatus(item))).length,
-    recent: prioritizeRecords(reports).slice(0, 3) };
+    recent: [...reports].sort(newestReportFirst).slice(0, 3) };
 }
 export function roadOverview(data = {}, mapRecords = []) {
   const raw = new Map([...(data.roadConditions || []), ...(data.reports || [])].map(item => [String(item.id), item]));
@@ -48,11 +48,11 @@ export function roadOverview(data = {}, mapRecords = []) {
     if (reviewStatus(source) !== 'verified') return [];
     const condition = labels[lower(source.roadStatus || source.condition || source.status).replace(/[_-]/g, ' ').replace(/\s+/g, ' ')];
     // Never convert an unspecified condition to passable or limited access.
-    return condition ? [{ ...item, condition, report: source, updatedAt: source.updatedAt || source.reviewedAt || source.verifiedAt || source.submittedAt || source.createdAt || null }] : [];
+    return condition ? [{ ...item, condition, report: source, createdAt: reportSubmissionMillis(source), updatedAt: source.updatedAt || source.reviewedAt || source.verifiedAt || source.submittedAt || source.createdAt || null }] : [];
   });
   return { counts: Object.fromEntries(['Passable', 'Limited Access', 'Not Passable'].map(status => [status, records.filter(item => item.condition === status).length])),
     unclassified: validated.length - records.length,
-    recent: records.sort((a, b) => (asDate(b.updatedAt)?.getTime() || 0) - (asDate(a.updatedAt)?.getTime() || 0)).slice(0, 5) };
+    recent: records.sort(newestReportFirst).slice(0, 5) };
 }
 export function trendOverview(trend, reports = []) {
   const bins = (trend?.bins || []).filter(bin => typeof bin.level === 'number' && bin.label);

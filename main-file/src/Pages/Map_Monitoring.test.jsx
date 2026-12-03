@@ -51,7 +51,7 @@ test('only resolved reports are excluded from the map, locations and matching co
  ];
  const data={...saved,reports};useMonitoringResource.mockReturnValue({data,loading:false,error:null,refresh:jest.fn()});
  render(<MapMonitoring/>);
- expect(screen.getByLabelText('Map under test').dataset.records).toBe('flood:pending,flood:verified,road:review,center:c');
+ expect(screen.getByLabelText('Map under test').dataset.records).toBe('center:c,flood:pending,flood:verified,road:review');
  const panel=screen.getByRole('complementary',{name:'Location records'});
  for(const title of ['Pending incident','Under review incident','Verified incident'])expect(within(panel).getByText(title)).toBeInTheDocument();
  expect(within(panel).queryByText('Resolved flood incident')).not.toBeInTheDocument();

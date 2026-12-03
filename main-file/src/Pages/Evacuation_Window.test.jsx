@@ -88,3 +88,16 @@ test('household roster shows each member once across centers and permits checkou
  await screen.findByText('Member One');for(const member of members)expect(screen.getAllByText(member.name)).toHaveLength(1);
  expect(screen.getByRole('button',{name:'Check out Member One'})).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Check out Member Two'})).not.toBeInTheDocument();expect(screen.getByText(/Not Checked In/)).toBeInTheDocument();
 });
+
+
+test('one independently expandable history belongs to each member and never repeats checkout actions',async()=>{
+ const member=(id,name,centerName)=>({id,name,status:'Checked In',centerId:'center-1',centerName,checkedInAt:1000,checkedOutAt:null,history:[{recordId:id,centerId:'center-1',centerName:name+' previous center',checkedInAt:500,checkedOutAt:900,active:false}]});
+ const members=[member('one','Maria','Balagtas Gym'),member('two','Juan','Other center')];
+ apiRequest.mockResolvedValue({center:{...rawCenter,occupied:1},records:[{id:'arrival',householdId:'h',household:'Household',members:[members[0]]}],households:[{id:'h',displayId:'HH-00001',head:'Household Head',barangayId:'Wawa',totalMembers:2,checkedInCount:2,members}],reconciliation:{state:'matched',recordedMembers:1,activeMembers:1}});
+ render(<EvacuationWindow center={center} onClose={jest.fn()} canManageAttendance/>);
+ const history=await screen.findByText('Attendance history for Maria');
+ expect(history.closest('details')).toHaveTextContent('Maria previous center');expect(history.closest('details')).not.toHaveTextContent('Juan previous center');
+ expect(screen.getByText('Attendance history for Juan').closest('details')).toHaveTextContent('Juan previous center');
+ expect(screen.getAllByRole('button',{name:'Check out Maria'})).toHaveLength(1);expect(screen.queryByRole('button',{name:'Check out Juan'})).not.toBeInTheDocument();
+ expect(screen.getByText(/2 total members/)).toBeInTheDocument();expect(screen.getByText(/Head: Household Head/)).toBeInTheDocument();
+});

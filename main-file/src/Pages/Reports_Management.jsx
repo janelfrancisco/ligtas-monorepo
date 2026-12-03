@@ -1,5 +1,5 @@
+import { newestReportFirst, reportMillis } from '../data/reportOrder';
 import useConfirmation from '../hooks/useConfirmation';
-import { prioritizeRecords } from '../data/prioritization';
 import Pagination from "../Components/Pagination";
 import { getSessionUser } from '../api/client';
 import { reportStatusLabel, reportReviewStatus } from '../data/reportTablePresentation';
@@ -147,14 +147,14 @@ export const transformReport = (report) => ({
   id: report.id,
   position: coordinate(report),
   incidentId: report.incidentId, incidentReportCount: report.incidentReportCount, incidentReportIds: report.incidentReportIds, reportType: report.type || report.reportType,
-  submittedAt: report.submittedAt || report.createdAt,
+  submittedAt: reportMillis(report.createdAt) ?? reportMillis(report.submittedAt),
   resolvedAt: report.resolvedAt,
   reporterRole: recordedReporterRole(report),
   displayId: reportDisplayId(report.displayId),
   attachments: reportAttachments(report),
   name: report.reporterName || report.reporter || 'Unknown',
   location: report.location || 'Not specified',
-  time: formatReportTime(report.submittedAt || report.createdAt),
+  time: formatReportTime(reportMillis(report.createdAt) ?? reportMillis(report.submittedAt)),
   metric: report.waterLevel ? `Water Level: ${report.waterLevel}` : report.roadStatus ? `Road Status: ${report.roadStatus}` : '',
   summary: report.description || '',
   level: levelFromPriority(report.priority),
@@ -187,8 +187,9 @@ const Reports_Management = () => {
   const rawReports = Array.isArray(rawReportsData) ? rawReportsData : emptyReportsPlaceholder
 
   const reportGroups = useMemo(() => {
-    const floodReports = rawReports.filter((item) => item.type === 'flood' || item.reportType === 'flood').map(transformReport)
-    const roadReports = rawReports.filter((item) => item.type === 'road' || item.reportType === 'road').map(transformReport)
+    const sorted = [...rawReports].sort(newestReportFirst)
+    const floodReports = sorted.filter((item) => item.type === 'flood' || item.reportType === 'flood').map(transformReport)
+    const roadReports = sorted.filter((item) => item.type === 'road' || item.reportType === 'road').map(transformReport)
     return reportTabs.map((tab) => {
       if (tab.id === 'flood') return { ...tab, reports: floodReports }
       if (tab.id === 'road') return { ...tab, reports: roadReports }
@@ -235,7 +236,7 @@ const Reports_Management = () => {
 
   const visibleReports = useMemo(() => {
     const query = searchTerm.trim().toLowerCase()
-    return prioritizeRecords(activeGroup.reports).filter((report) => {
+    return activeGroup.reports.filter((report) => {
       const searchable = `${report.displayId || ''} ${report.id} ${report.name} ${report.location} ${report.summary}`.toLowerCase()
       return (!query || searchable.includes(query)) && (status === 'all' || report.status === status) && (reporterType === 'all' || report.reporterRole === reporterType)
     })

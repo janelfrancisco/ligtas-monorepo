@@ -15,3 +15,13 @@ test('cancel and unavailable summaries cannot perform any closure writes',async(
  apiRequest.mockRejectedValueOnce(new Error('Unavailable'));const close=jest.fn();render(<EndEmergencyDialog onClose={close} onEnded={jest.fn()}/>);
  await screen.findByRole('alert');expect(screen.queryByRole('button',{name:'Confirm End Emergency'})).not.toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'Cancel'}));expect(close).toHaveBeenCalled();expect(apiRequest).toHaveBeenCalledTimes(1);
 });
+
+
+test('alert labels pair each checkbox with its text inside a separate scrolling body and fixed footer',async()=>{
+ apiRequest.mockResolvedValue(summary);render(<EndEmergencyDialog onClose={jest.fn()} onEnded={jest.fn()}/>);
+ const box=await screen.findByRole('checkbox',{name:/Flood warning/});
+ expect(box.closest('label')).toHaveClass('end-emergency__alert');expect(box.nextElementSibling).toHaveTextContent('Flood warning');
+ expect(box.closest('.end-emergency__alerts')).not.toBeNull();
+ expect(screen.getByRole('button',{name:'Cancel'}).closest('footer')).toHaveClass('end-emergency__footer');
+ expect(document.querySelector('.end-emergency__body').contains(screen.getByRole('button',{name:'Cancel'}))).toBe(false);
+});

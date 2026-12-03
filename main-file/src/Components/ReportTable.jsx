@@ -1,3 +1,4 @@
+import { newestReportFirst, reportSubmissionMillis } from '../data/reportOrder';
 import Pagination from "./Pagination";
 import ReporterRoleBadge from './ReporterRoleBadge';
 import React, { useState } from 'react';
@@ -11,9 +12,14 @@ export default function ReportTable({ reports, onView, selection }) {
   const [sort, setSort] = useState({ column: null, direction: 'asc' });
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(10);
-  const rows = !sort.column ? reports : sort.column === 'displayId'
-    ? [...reports].sort((a, b) => reportDisplayLabel(a.displayId).localeCompare(reportDisplayLabel(b.displayId), undefined, { numeric: true }) * (sort.direction === 'asc' ? 1 : -1))
-    : sortRows(reports, sort.column, sort.direction);
+  const baseRows = [...reports].sort(newestReportFirst);
+  const columnRows = !sort.column ? baseRows : sort.column === 'displayId'
+    ? [...baseRows].sort((a, b) => reportDisplayLabel(a.displayId).localeCompare(reportDisplayLabel(b.displayId), undefined, { numeric: true }) * (sort.direction === 'asc' ? 1 : -1))
+    : sortRows(baseRows, sort.column, sort.direction);
+  const columnRank = new Map(columnRows.map((row, index) => [row.id, index]));
+  // Chronology is always primary; existing column controls break equal-time ties.
+  const rows = [...reports].sort((a, b) => reportSubmissionMillis(b) - reportSubmissionMillis(a)
+    || (sort.column ? columnRank.get(a.id) - columnRank.get(b.id) : newestReportFirst(a, b)));
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const current = Math.min(page, pages);
   const start = (current - 1) * size;

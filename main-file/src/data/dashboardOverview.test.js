@@ -12,7 +12,8 @@ test('road counters count reports on the same road and recent updates keep five 
  const reports = Array.from({length:7}, (_, index) => ({
   id:'road-'+index, type:'road', roadName:'Same recorded road', status:'Verified',
   roadStatus:index < 3 ? 'Passable' : index < 5 ? 'Limited Access' : 'Not Passable',
-  updatedAt:new Date(Date.parse(when) + index * 60000).toISOString(),
+  createdAt:new Date(Date.parse(when) + index * 60000).toISOString(),
+  updatedAt:'2099-01-01T00:00:00Z',
   description:'Complete report '+index,
  }));
  reports.push(
@@ -29,7 +30,7 @@ test('road counters count reports on the same road and recent updates keep five 
 });
 test('flood overview uses canonical records and saved terminal review statuses',()=>{
  const result=floodOverview({reports:[{id:'a',type:'flood',status:'Pending',createdAt:'2026-11-08T00:00:00Z'},{id:'b',type:'flood',status:'Rejected',verification:'Verified',createdAt:when},{id:'c',type:'flood',status:'Verified'},{id:'d',type:'flood',status:'Resolved'},road('e','Passable')]});
- expect(result.counts).toEqual({pending:1,verified:1,rejected:1});expect(result.other).toBe(1);expect(result.recent[0].id).toBe('a');
+ expect(result.counts).toEqual({pending:1,verified:1,rejected:1});expect(result.other).toBe(1);expect(result.recent[0].id).toBe('b');
 });
 test('trend details stay in the selected scale, period and municipal boundary',()=>{
  const trend={id:'flood',count:2,startAt:'2026-11-07T03:00:00Z',endAt:'2026-11-08T03:00:00Z',bins:[{level:2,label:'Knee deep'},{level:4,label:'Chest deep'}],chart:{yTicks:[{label:'Knee deep'},{label:'Chest deep'}]}};

@@ -2,8 +2,8 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ReportTable from './ReportTable';
 
-test('table paginates, sorts and opens the selected report', () => {
-  const reports = Array.from({length:12},(_,i)=>({id:'R'+(i+1),displayId:'RP-'+String(i+1).padStart(5,'0'),name:'Reporter',location:'Wawa',status:'pending',level:'high',time:'Today'}));
+test('table paginates, sorts equal-time rows and opens the selected report', () => {
+  const reports = Array.from({length:12},(_,i)=>({id:'R'+String(i+1).padStart(2,'0'),displayId:'RP-'+String(i+1).padStart(5,'0'),name:'Reporter',location:'Wawa',status:'pending',level:'high',time:'Today',createdAt:1000}));
   const view = jest.fn();
   render(<ReportTable reports={reports} onView={view} />);
   expect(screen.getAllByRole('button',{name:'View report'})).toHaveLength(10);
@@ -37,4 +37,12 @@ test('report rows never display the internal document ID when a public reference
   render(<ReportTable reports={[report]} onView={jest.fn()} />);
   expect(screen.getByText('Reference pending')).toBeInTheDocument();
   expect(screen.queryByText('firestore-private-document-id')).not.toBeInTheDocument();
+});
+
+
+test('default report pagination uses actual submission dates across the entire filtered list',()=>{
+ const reports=Array.from({length:12},(_,i)=>({id:'r'+i,createdAt:{_seconds:i},name:'Resident '+i,location:'Wawa',status:i%2?'resolved':'pending',level:'high',time:'Recorded'}));
+ const view=jest.fn();render(<ReportTable reports={reports} onView={view}/>);
+ fireEvent.click(screen.getAllByRole('button',{name:'View report'})[0]);expect(view).toHaveBeenLastCalledWith(reports[11]);
+ fireEvent.click(screen.getByRole('button',{name:'Next'}));fireEvent.click(screen.getAllByRole('button',{name:'View report'})[0]);expect(view).toHaveBeenLastCalledWith(reports[1]);
 });

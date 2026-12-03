@@ -1,3 +1,4 @@
+import { newestReportFirst } from '../data/reportOrder';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../api/client';
 import { timestamp } from '../data/monitoring';
@@ -29,9 +30,9 @@ export default function ReportIncidentPanel({ report, records, onSaved, disabled
   const candidates = records.filter(item => (item.type || item.reportType) === report.reportType
     && (!item.incidentId || item.incidentId === report.incidentId)
     && ['pending', 'verified'].includes(reportReviewStatus(item)))
-    .sort((a, b) => Number(ids.includes(b.id)) - Number(ids.includes(a.id)) || Number(suggested.includes(b.id)) - Number(suggested.includes(a.id)));
+    .sort(newestReportFirst);
   const visible = candidates.filter(item => `${item.displayId || ''} ${item.location || ''} ${item.barangayName || item.barangayId || ''}`.toLowerCase().includes(query.trim().toLowerCase()));
-  const supporting = records.filter(item => item.id !== report.id && (report.incidentReportIds?.includes(item.id) || suggested.includes(item.id)));
+  const supporting = records.filter(item => item.id !== report.id && (report.incidentReportIds?.includes(item.id) || suggested.includes(item.id))).sort(newestReportFirst);
   const save = async operation => {
     if (!await confirm({ title: operation === 'ungroup' ? 'Ungroup incident?' : 'Save incident grouping?', message: operation === 'ungroup' ? 'Original reports will remain verified and retain their evidence.' : 'Selected pending reports will be verified. All original reports and evidence will be retained.', confirmLabel: operation === 'ungroup' ? 'Ungroup' : 'Verify & Group' })) return;
     setBusy(true); onBusyChange?.(true); setError('');

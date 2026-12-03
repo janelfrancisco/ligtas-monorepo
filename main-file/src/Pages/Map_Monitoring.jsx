@@ -1,4 +1,4 @@
-import { prioritizeRecords } from '../data/prioritization';
+import { newestReportFirst } from '../data/reportOrder';
 import RefreshButton from '../Components/RefreshButton';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, useNavigate, useSearchParams } from 'react-router-dom'
@@ -84,7 +84,7 @@ const Map_Monitoring = () => {
   const incomingSearch = searchParams.get('search') || ''
   const [kind, setKind] = useState('all')
   const [review, setReview] = useState('all')
-  const records = useMemo(() => prioritizeRecords(monitoringRecords(data, { hideResolved: true })), [data])
+  const records = useMemo(() => monitoringRecords(data, { hideResolved: true }).sort(newestReportFirst), [data])
   const balagtasRecords = useMemo(() => records.filter(item => {
     if (!item.position) return true
     return isPointInBalagtas({ latitude: item.position[0], longitude: item.position[1] })
