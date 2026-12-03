@@ -5,6 +5,7 @@ import './FunctionalData.css';
 import { mapIssueColor } from '../data/mapIssueColor';
 import { timestamp } from '../data/monitoring';
 import { BALAGTAS_BOUNDARY, isPointInBalagtas } from '../data/balagtasBoundary';
+import { groupOverlappingFloodReports } from '../data/floodOverlap';
 
 const toMunicipalPoint = point => Array.isArray(point)
   ? { latitude: Number(point[0]), longitude: Number(point[1]) }
@@ -15,6 +16,14 @@ const isInsideBalagtas = point => {
   return location && Number.isFinite(location.latitude) && Number.isFinite(location.longitude)
     && isPointInBalagtas(location);
 };
+function appendFloodDetails(popup,reports) {
+  reports?.forEach(report=>{
+    const section=document.createElement('section'),copy=document.createElement('p');
+    copy.textContent=`${report.reportId||report.id} · ${report.reporter||'Reporter not recorded'} · ${report.barangay||'Barangay not recorded'} · ${report.severity||report.status} · ${report.review||report.status} · ${timestamp(report.createdAt)}`;section.append(copy);
+    (report.photos||[]).forEach(url=>{const image=document.createElement('img');image.src=url;image.alt='Report evidence';image.style.maxWidth='180px';image.loading='lazy';section.append(image);});
+    const open=document.createElement('a');open.href='/Reports_Management?search='+encodeURIComponent(report.reportId||report.id.replace(/^flood:/,''));open.textContent='Open report '+(report.reportId||report.id);section.append(open);popup.append(section);
+  });
+}
 
 function clusterNearbyRecords(map, records, zoom, selectedId) {
   const cellSize = 56;
@@ -24,7 +33,7 @@ function clusterNearbyRecords(map, records, zoom, selectedId) {
 
   records.filter(record => record.position).forEach(record => {
     const pixel = map.project(record.position, zoom);
-    if (record.id === selectedId) {
+    if (record.id === selectedId || record.overlapReports) {
       groups.push({ records: [record], pixel, position: record.position });
       return;
     }
@@ -162,7 +171,7 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       }))
       : records;
     const mapZoom = map.getZoom();
-    const groups = clusterNearbyRecords(map, visibleRecords, mapZoom, selectedId);
+    const groups = clusterNearbyRecords(map, groupOverlappingFloodReports(visibleRecords), mapZoom, selectedId);
     visibleRecords.filter(record => record.path?.length > 1).forEach(record => {
       const color = mapIssueColor(record);
       const popup = document.createElement('div');
@@ -212,7 +221,7 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       const isArea = record.kind === 'area';
       const isCompact = record.kind === 'road' || isArea;
       const size = isArea ? 36 : isCompact ? 28 : 36;
-      const markerLabel = isArea ? (record.markerLabel || 'A') : record.kind === 'center' ? 'C' : record.kind === 'road' ? 'R' : 'F';
+      const markerLabel = record.overlapReports ? record.overlapReports.length : isArea ? (record.markerLabel || 'A') : record.kind === 'center' ? 'C' : record.kind === 'road' ? 'R' : 'F';
       const markerClass = `${isCompact ? 'live-marker' : 'live-marker live-marker-pin'}${isArea ? ' live-marker-area' : ''}`;
       const icon = L.divIcon({ className: markerClass, html: `<span style="background:${color}">${markerLabel}</span>`, iconSize: [size, isCompact ? size : size + 12], iconAnchor: [size / 2, isCompact ? size / 2 : size + 10], popupAnchor: [0, -20] });
       const popup = document.createElement('div');
@@ -224,12 +233,14 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       if (record.updatedAt) { const updated = document.createElement('p'); updated.textContent = 'Updated: ' + timestamp(record.updatedAt); popup.append(updated); }
       if (record.locationSource) { const source = document.createElement('small'); source.textContent = record.locationSource; popup.append(source); }
       const marker = L.marker(group.position, { icon, title: record.title, alt: record.title, zIndexOffset: record.id === selectedId ? 1000 : 0 }).bindPopup(popup).addTo(layer);
+      appendFloodDetails(popup,record.overlapReports);
       marker.getElement()?.setAttribute('aria-label', record.title + (record.kind === 'area' ? (record.selected ? ', selected' : ', not selected') : ''));
       marker.on('click', () => onSelectRef.current?.(selectedIdRef.current === record.id ? null : record.id));
       marker.on('popupclose', () => {
         if (!suppressPopupClear.current && selectedIdRef.current === record.id) onSelectRef.current?.(null);
       });
       activeMarkers.set(record.id, marker);
+      record.overlapReports?.forEach(report => activeMarkers.set(report.id,marker));
     });
     if (!framed.current) {
       const points = visibleRecords.flatMap(record => record.path?.length > 1 ? record.path : record.position ? [record.position] : []);
@@ -248,7 +259,8 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
     if (!map) return;
     const marker = markers.current.get(selectedId);
     const road = roadLayers.current.get(selectedId);
-    markers.current.forEach((item, id) => item.setZIndexOffset(id === selectedId ? 1000 : 0));
+    const selectedMarker=markers.current.get(selectedId);
+    new Set(markers.current.values()).forEach(item => item.setZIndexOffset(item===selectedMarker ? 1000 : 0));
     roadLayers.current.forEach((road, id) => {
       road.setStyle({ weight: id === selectedId ? 7 : 4, opacity: id === selectedId ? .98 : .62 });
       if (id === selectedId) road.bringToFront();

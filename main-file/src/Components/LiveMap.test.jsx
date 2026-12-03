@@ -41,14 +41,30 @@ test('resolving and reopening reports removes and restores their cluster members
  const records=items=>monitoringRecords({reports:items},{hideResolved:true});
  try {
   const{rerender,unmount}=render(<LiveMap records={records(reports)} municipalityOnly/>);
-  expect(screen.getByTitle('2 nearby locations')).toBeInTheDocument();
+  expect(screen.getByTitle('2 overlapping flood reports')).toBeInTheDocument();
   const resolved=[{...reports[0],status:'Resolved'},reports[1]];
   rerender(<LiveMap records={records(resolved)} municipalityOnly/>);
-  expect(screen.queryByTitle('2 nearby locations')).not.toBeInTheDocument();
+  expect(screen.queryByTitle('2 overlapping flood reports')).not.toBeInTheDocument();
   expect(screen.queryByLabelText('First incident')).not.toBeInTheDocument();
   expect(screen.getByLabelText('Pending incident')).toBeInTheDocument();
   rerender(<LiveMap records={records(reports)} municipalityOnly/>);
-  expect(screen.getByTitle('2 nearby locations')).toBeInTheDocument();
+  expect(screen.getByTitle('2 overlapping flood reports')).toBeInTheDocument();
   unmount();
  }finally{global.ResizeObserver=observer;L.Browser.svg=svg;}
+});
+
+test('one overlapping marker opens all active report details, evidence and individual report links',()=>{
+ const observer=global.ResizeObserver;global.ResizeObserver=class{observe(){}disconnect(){}};
+ const svg=L.Browser.svg;L.Browser.svg=true;
+ const reports=[{id:'flood:one',kind:'flood',title:'First',position:[14.8187,120.9054],status:'FLOODED',review:'Verified',reportId:'RP-00001',reporter:'Reporter One',barangay:'Wawa',severity:'Knee',createdAt:'2026-12-01T01:00:00Z',photos:['https://example.com/evidence.jpg']},
+  {id:'flood:two',kind:'flood',title:'Second',position:[14.8187,120.9054],status:'FLOODED',review:'Pending',reportId:'RP-00002',reporter:'Reporter Two',barangay:'Wawa',severity:'Waist',createdAt:'2026-12-01T02:00:00Z',photos:[]}];
+ try {
+  const {rerender,unmount}=render(<LiveMap records={reports} municipalityOnly/>);
+  fireEvent.click(screen.getByTitle('2 overlapping flood reports'));
+  expect(screen.getByRole('link',{name:'Open report RP-00001'})).toHaveAttribute('href','/Reports_Management?search=RP-00001');
+  expect(screen.getByRole('link',{name:'Open report RP-00002'})).toBeInTheDocument();expect(screen.getByAltText('Report evidence')).toHaveAttribute('src','https://example.com/evidence.jpg');
+  expect(screen.getByText(/Reporter One/)).toHaveTextContent('Knee');expect(screen.getByText(/Reporter Two/)).toHaveTextContent('Pending');
+  rerender(<LiveMap records={reports} selectedId="flood:two" municipalityOnly/>);
+  expect(screen.getAllByTitle('2 overlapping flood reports')).toHaveLength(1);unmount();
+ } finally {global.ResizeObserver=observer;L.Browser.svg=svg;}
 });
