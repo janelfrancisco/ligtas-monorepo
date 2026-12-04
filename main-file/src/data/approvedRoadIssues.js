@@ -23,6 +23,10 @@ function project(point, path) {
 export function incidentRoadPath(data) {
     const pin = { latitude: data.latitude ?? data.locationPoint?.latitude, longitude: data.longitude ?? data.locationPoint?.longitude };
     const saved = (Array.isArray(data.path) ? data.path : []).map((p) => ({ latitude: p?.latitude ?? p?.lat, longitude: p?.longitude ?? p?.lng })).filter(valid);
+    // An explicit A/B extent is already the reported geometry. Keep its shared
+    // endpoints; the 200 m fallback below is only for point-only road highlights.
+    if (valid(data.affectedStart) && valid(data.affectedEnd) && isPointInBalagtas(data.affectedStart) && isPointInBalagtas(data.affectedEnd) && saved.length > 1 && saved.every(isPointInBalagtas))
+        return saved;
     if (!valid(pin))
         return saved.length > 1 ? saved : undefined;
     if (!isPointInBalagtas(pin))
