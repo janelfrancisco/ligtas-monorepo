@@ -81,7 +81,7 @@ test('resolving and reopening a report updates map rows, sidebar and counts with
 
 test('the map and Locations share consolidated selection, report links, counts and filtering', () => {
  const flood = (id, start, end, createdAt, extra = {}) => ({ ...saved.reports[0], id, displayId:'RP-0000'+id, location:'Tennessee Street', latitude:start, createdAt, path:[[start,120.9054],[end,120.9054]], ...extra });
- const reports = [flood('1',14.8187,14.8189,100), flood('2',14.8188,14.819,200,{waterLevel:'Chest Deep'}), flood('3',14.82,14.8202,50), flood('4',14.8188,14.8195,300,{status:'Pending',verification:'Pending'})];
+ const reports = [flood('1',14.8187,14.8189,100,{displayId:'RPT0001'}), flood('2',14.8188,14.819,200,{displayId:undefined,reportDisplayId:'RPT0002',waterLevel:'Chest Deep'}), flood('3',14.82,14.8202,50), flood('4',14.8188,14.8195,300,{status:'Pending',verification:'Pending'})];
  useMonitoringResource.mockReturnValue({data:{...saved,reports,evacuationCenters:[]},loading:false,error:null});
  render(<MapMonitoring/>);
  expect(screen.getByText('4 matching Balagtas records · 3 map locations · 0 without coordinates')).toBeInTheDocument();

@@ -32,9 +32,12 @@ test('header combines report identity, severity and status without duplicate bod
  render(<ReportDetails report={{...report,displayId:undefined}} onClose={jest.fn()}/>);
  const header=document.querySelector('.reports-window__header');expect(header).toHaveTextContent('RP-ID-full-report-id');expect(header).toHaveTextContent('High');expect(header).toHaveTextContent('Verified');expect(screen.queryByText('DISPLAY ID')).not.toBeInTheDocument();expect(screen.queryByText('STATUS')).not.toBeInTheDocument();expect(screen.queryByText(/Reports may be verified/)).not.toBeInTheDocument();expect(document.querySelectorAll('.reports-window__metadata-grid article')).toHaveLength(2);
 });
-test('location separates actual coordinates and opens the existing map without editing report content',async()=>{
+test('location separates coordinates and opens the map without directions or an edit',async()=>{
  const original={...report,location:'Wawa (14.818700, 120.905400)',position:[14.8187,120.9054]};render(<ReportDetails report={original} onClose={jest.fn()}/>);
- expect(screen.getByText('Wawa')).toBeInTheDocument();expect(screen.getByText('14.818700, 120.905400')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'View on Map'}));expect(await screen.findByTestId('report-map')).toHaveAttribute('data-position','14.8187,120.9054');expect(original.location).toBe('Wawa (14.818700, 120.905400)');fireEvent.click(screen.getByRole('button',{name:'Hide Map'}));expect(screen.queryByTestId('report-map')).not.toBeInTheDocument();
+ expect(screen.getByText('Wawa')).toBeInTheDocument();expect(screen.getByText('14.818700, 120.905400')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'View on Map'}));expect(await screen.findByTestId('report-map')).toHaveAttribute('data-position','14.8187,120.9054');
+ expect(screen.queryByRole('button',{name:'Get Directions'})).not.toBeInTheDocument();
+ expect(screen.queryByRole('link',{name:'Get Directions'})).not.toBeInTheDocument();
+ expect(original.location).toBe('Wawa (14.818700, 120.905400)');fireEvent.click(screen.getByRole('button',{name:'Hide Map'}));expect(screen.queryByTestId('report-map')).not.toBeInTheDocument();
 });
 test('derived IDs stay unique and case-sensitive while existing display IDs are preserved',()=>{
  expect(reportDetailsIdentifier({id:'aBC'})).not.toBe(reportDetailsIdentifier({id:'AbC'}));expect(reportDetailsIdentifier({id:'abc',displayId:'RP-00007'})).toBe('RP-00007');expect(reportDetailsIdentifier({id:'abc'})).toBe(reportDetailsIdentifier({id:'abc'}));

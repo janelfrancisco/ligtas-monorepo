@@ -33,16 +33,19 @@ test('dashboard road-category link opens Reports Management filtered to roads', 
  expect(screen.getAllByRole('button', {name:'View report'})).toHaveLength(2);
  expect(screen.getByRole('combobox', {name:'Report status'})).toHaveValue('all');
 });
-test('admin retains filters, cards and exports with direct report verification',()=>{
+test('admin retains filters, cards and exports without report verification or directions',()=>{
  render(<Reports/>);fireEvent.change(screen.getByRole('combobox',{name:'Report category'}),{target:{value:'road'}});
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'approved'}});
  expect(screen.getAllByRole('button',{name:'View report'})).toHaveLength(1);
  fireEvent.click(screen.getByRole('button',{name:'Export CSV'}));expect(downloadCsv.mock.calls[0][1][1][0]).toBe('Reference pending');
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'pending'}});
  expect(screen.getByRole('button',{name:'View as list'})).toHaveAttribute('aria-pressed','true');fireEvent.click(screen.getByRole('button',{name:'View as cards'}));expect(screen.getByRole('button',{name:'View as cards'})).toHaveAttribute('aria-pressed','true');expect(screen.getByRole('button',{name:'View as list'})).toHaveAttribute('aria-pressed','false');fireEvent.click(screen.getByRole('button',{name:'View'}));
- expect(screen.queryByRole('button',{name:'Approve Report'})).not.toBeInTheDocument();
+ const details=within(screen.getByRole('dialog'));
+ expect(details.queryByRole('button',{name:/verify|approve/i})).not.toBeInTheDocument();
+ expect(details.queryByText('Manage grouping')).not.toBeInTheDocument();
+ expect(details.queryByRole('button',{name:'Get Directions'})).not.toBeInTheDocument();
+ expect(details.queryByRole('link',{name:'Get Directions'})).not.toBeInTheDocument();
  expect(screen.getByRole('button',{name:'Deny Report'})).toBeInTheDocument();
- expect(screen.getByRole('button',{name:'Verify Report Only'})).toBeInTheDocument();
  expect(save).not.toHaveBeenCalled();
 });
 test('only flood and road categories appear between search and review status, replacing the four tabs',()=>{
@@ -117,7 +120,7 @@ test('reporter filtering composes with search, sorting, status and pagination wi
 });
 
 test('report public references are searchable and exported without exposing internal document IDs',()=>{
- const row={id:'private-firestore-id',displayId:'RPT0007',type:'flood',status:'Pending',reporterName:'Resident',location:'Wawa',description:'Flood observation'};
+ const row={id:'private-firestore-id',reportDisplayId:'RPT0007',type:'flood',status:'Pending',reporterName:'Resident',location:'Wawa',description:'Flood observation'};
  useDatabaseResource.mockImplementation(path=>({data:path==='reports'?[row]:[],request:save,refresh,loading:false,error:null}));render(<Reports/>);
  expect(screen.getAllByText('RP-00007').length).toBeGreaterThan(0);
  fireEvent.change(screen.getByPlaceholderText('Search by name, location, or report ID...'),{target:{value:'RP-00007'}});

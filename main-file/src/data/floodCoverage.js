@@ -3,7 +3,8 @@ const metres = 111320;
 const longitudeMetres = metres * Math.cos(14.82 * Math.PI / 180);
 const epsilon = 0.001; // 1 mm for arithmetic and serialization noise on the same geometry.
 const roadTolerance = 0.75; // Only for near-collinear segments with the same mapped road ID.
-const pointTolerance = 5; // Existing point-marker tolerance, never used to join lines.
+const pointTolerance = 5; // Only on a known matching road.
+const coincidentPinTolerance = 1; // GPS rounding on otherwise unidentified pins.
 export function floodCoordinate(value) {
     const source = value?.locationPoint || value?.coordinates || value;
     const fields = [value?.latitude ?? source?.latitude ?? source?.lat ?? source?._latitude ?? source?.[0],
@@ -13,6 +14,16 @@ export function floodCoordinate(value) {
     const [latitude, longitude] = fields.map(Number);
     return Number.isFinite(latitude) && Number.isFinite(longitude) && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180
         ? [latitude, longitude] : null;
+}
+export function floodRoadName(record) {
+    const explicit = typeof record.roadName === 'string' ? record.roadName.trim() : '';
+    if (explicit)
+        return explicit;
+    const address = record.location ?? record.address;
+    if (typeof address !== 'string')
+        return undefined;
+    const firstPart = address.split(',')[0].trim().replace(/^near\s+/i, '');
+    return /\b(?:street|road|highway|avenue|lane|drive|st\.?|rd\.?)$/i.test(firstPart) ? firstPart : undefined;
 }
 export function savedFloodPaths(record, inside) {
     const raw = record.path ?? record.points ?? record.route ?? record.polyline;
@@ -41,13 +52,13 @@ export function inactiveFloodReport(record) {
 function distance(a, b) {
     return Math.hypot((b[0] - a[0]) * metres, (b[1] - a[1]) * longitudeMetres);
 }
-function edge(start, end, roadId) {
+function edge(start, end, { roadId, roadName } = {}) {
     const dx = (end[1] - start[1]) * longitudeMetres;
     const dy = (end[0] - start[0]) * metres;
-    return { start, end, dx, dy, length: Math.hypot(dx, dy), bounds: bounds([start, end]), roadId };
+    return { start, end, dx, dy, length: Math.hypot(dx, dy), bounds: bounds([start, end]), roadId, roadName };
 }
 function edges(input) {
-    return input.paths.flatMap(path => path.slice(1).map((point, i) => edge(path[i], point, input.roadId)))
+    return input.paths.flatMap(path => path.slice(1).map((point, i) => edge(path[i], point, input)))
         .filter(segment => segment.length > epsilon);
 }
 function bounds(points) {
@@ -72,6 +83,23 @@ function pointAlong(segment, along) {
     const t = along / segment.length;
     return [segment.start[0] + (segment.end[0] - segment.start[0]) * t,
         segment.start[1] + (segment.end[1] - segment.start[1]) * t];
+}
+function projectedDistance(point, segment) {
+    const x = (point[1] - segment.start[1]) * longitudeMetres;
+    const y = (point[0] - segment.start[0]) * metres;
+    return (segment.dx * x + segment.dy * y) / segment.length;
+}
+function onExtent(point, segment, tolerance) {
+    const along = projectedDistance(point, segment);
+    return along >= -epsilon && along <= segment.length + epsilon
+        && distance(point, pointAlong(segment, along)) <= tolerance;
+}
+function compareRoad(a, b) {
+    if (a.roadId && b.roadId)
+        return a.roadId === b.roadId ? 'same' : 'different';
+    if (a.roadName && b.roadName)
+        return a.roadName.toLowerCase() === b.roadName.toLowerCase() ? 'same' : 'different';
+    return 'unknown';
 }
 // Distance interval on a already represented by b. Test lateral separation at both
 // ends of the intersection to exclude crossings and differently aligned roads.
@@ -103,6 +131,13 @@ function connected(a, b) {
         return false;
     if (overlap(a, b))
         return true;
+    const road = compareRoad(a, b);
+    if (road === 'different')
+        return false;
+    if (road === 'same'
+        && ([a.start, a.end].some(point => onExtent(point, b, epsilon))
+            || [b.start, b.end].some(point => onExtent(point, a, epsilon))))
+        return true;
     // Shared saved vertices connect bends or branches, never proximity across a gap.
     return [a.start, a.end].some(point => [b.start, b.end].some(other => distance(point, other) <= epsilon));
 }
@@ -111,24 +146,48 @@ function uniqueCoverage(segments) {
     for (const segment of segments) {
         const intervals = [];
         for (const other of drawn) {
-            const interval = overlap(segment, other);
-            if (interval)
-                intervals.push(interval);
+            const range = overlap(segment, other);
+            if (range)
+                intervals.push({ range, retained: other });
         }
-        intervals.sort((a, b) => a[0] - b[0]);
+        intervals.sort((a, b) => a.range[0] - b.range[0]);
         let cursor = 0;
-        for (const [from, to] of intervals) {
+        let start = segment.start;
+        const seam = (along, retained) => pointAlong(retained, projectedDistance(pointAlong(segment, along), retained));
+        const append = (end) => {
+            if (distance(start, end) > epsilon)
+                drawn.push(edge(start, end, segment));
+        };
+        for (const { range: [from, to], retained } of intervals) {
             if (from - cursor > epsilon)
-                drawn.push(edge(pointAlong(segment, cursor), pointAlong(segment, from), segment.roadId));
-            cursor = Math.max(cursor, to);
+                append(seam(from, retained));
+            if (to > cursor) {
+                cursor = to;
+                start = seam(to, retained);
+            }
         }
         if (segment.length - cursor > epsilon)
-            drawn.push(edge(pointAlong(segment, cursor), segment.end, segment.roadId));
+            append(segment.end);
     }
+    // Split at saved junctions and de-duplication seams so bends and branch endpoints
+    // can share a vertex even when a longer retained segment has no vertex there.
+    const vertices = drawn.flatMap(({ start, end }) => [start, end]);
+    const joined = drawn.flatMap(segment => {
+        const interior = vertices.filter(point => onExtent(point, segment, epsilon))
+            .map(point => ({ point, along: projectedDistance(point, segment) }))
+            .filter(({ along }) => along > epsilon && along < segment.length - epsilon)
+            .sort((a, b) => a.along - b.along);
+        const points = [segment.start];
+        for (const { point } of interior)
+            if (distance(points.at(-1), point) > epsilon)
+                points.push(point);
+        points.push(segment.end);
+        return points.slice(1).map((point, index) => ({ start: points[index], end: point }));
+    });
     // Combine uninterrupted edges for round joins at bends. Keep branches in the same layer.
     const key = (p) => p.map(value => value.toFixed(8)).join(',');
     const nodes = new Map();
-    const endpoints = drawn.map(({ start, end }, index) => [key(start), key(end)].map(node => {
+    const endpoints = joined.map(({ start, end }, index) => [key(start), key(end)].map(node => {
         if (!nodes.has(node))
             nodes.set(node, []);
         nodes.get(node).push(index);
@@ -142,7 +201,7 @@ function uniqueCoverage(segments) {
         while (!visited.has(index)) {
             visited.add(index);
             const reverse = endpoints[index][1] === node;
-            const item = drawn[index];
+            const item = joined[index];
             if (!path.length)
                 path.push(reverse ? item.end : item.start);
             path.push(reverse ? item.start : item.end);
@@ -165,6 +224,28 @@ function uniqueCoverage(segments) {
     return paths;
 }
 const waterLevels = ['Ankle Deep', 'Knee Deep', 'Waist Deep', 'Chest Deep'];
+function samePointArea(a, b) {
+    const road = compareRoad(a, b);
+    return road !== 'different' && distance(a.position, b.position) <= (road === 'same' ? pointTolerance : coincidentPinTolerance);
+}
+function coverageMidpoint(paths) {
+    let longest = [], length = 0;
+    for (const path of paths) {
+        const segments = path.slice(1).map((point, index) => edge(path[index], point));
+        const total = segments.reduce((sum, segment) => sum + segment.length, 0);
+        if (total > length) {
+            longest = segments;
+            length = total;
+        }
+    }
+    let halfway = length / 2;
+    for (const segment of longest) {
+        if (halfway <= segment.length)
+            return pointAlong(segment, halfway);
+        halfway -= segment.length;
+    }
+    return null;
+}
 export function consolidateFloodCoverage(input, includeCoverage = true) {
     const records = [...input].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     const geometry = records.map(record => ({ segments: edges(record), bounds: bounds(record.paths.flat()) }));
@@ -191,27 +272,40 @@ export function consolidateFloodCoverage(input, includeCoverage = true) {
     const groups = new Map();
     const markers = [];
     records.forEach((record, index) => {
-        if (!geometry[index].segments.length && record.position) {
-            const group = markers.find(items => items.every(other => distance(record.position, records[other].position) <= pointTolerance));
-            if (group) {
-                group.push(index);
-                return;
-            }
-            markers.push([index]);
+        if (!geometry[index].segments.length && record.position)
             return;
-        }
         const key = root(index);
         if (!groups.has(key))
             groups.set(key, []);
         groups.get(key).push(index);
     });
-    return [...groups.values(), ...markers].sort((a, b) => a[0] - b[0]).map(indices => {
+    records.forEach((record, index) => {
+        const pin = record.position;
+        if (geometry[index].segments.length || !pin)
+            return;
+        const matches = [...groups.values()].filter(items => items.some(other => geometry[other].segments.some(segment => {
+            const road = compareRoad(record, segment);
+            return road !== 'different' && onExtent(pin, segment, road === 'same' ? roadTolerance : epsilon);
+        })));
+        // A pin can support a single extent. It cannot join roads across an intersection or gap.
+        if (matches.length === 1) {
+            matches[0].push(index);
+            return;
+        }
+        const group = markers.find(items => items.every(other => samePointArea(record, records[other])));
+        if (group)
+            group.push(index);
+        else
+            markers.push([index]);
+    });
+    const orderedGroups = [...groups.values(), ...markers].map(items => items.sort((a, b) => a - b));
+    return orderedGroups.sort((a, b) => a[0] - b[0]).map(indices => {
         const members = indices.map(index => records[index]);
         const rank = members.reduce((highest, { waterLevel }) => {
             const label = typeof waterLevel === 'string' ? waterLevel.trim().toLowerCase() : '';
             return Math.max(highest, waterLevels.findIndex(level => level.toLowerCase() === label));
         }, -1);
-        return { members, paths: !includeCoverage ? [] : members.length === 1 ? members[0].paths : uniqueCoverage(indices.flatMap(index => geometry[index].segments)),
-            highestWaterLevel: waterLevels[rank] ?? null };
+        const paths = !includeCoverage ? [] : members.length === 1 ? members[0].paths : uniqueCoverage(indices.flatMap(index => geometry[index].segments));
+        return { members, paths, position: coverageMidpoint(paths) ?? members[0].position, highestWaterLevel: waterLevels[rank] ?? null };
     });
 }

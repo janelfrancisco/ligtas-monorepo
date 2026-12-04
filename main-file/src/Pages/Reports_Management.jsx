@@ -150,7 +150,7 @@ export const transformReport = (report) => ({
   submittedAt: reportMillis(report.createdAt) ?? reportMillis(report.submittedAt),
   resolvedAt: report.resolvedAt,
   reporterRole: recordedReporterRole(report),
-  displayId: reportDisplayId(report.displayId),
+  displayId: reportDisplayId(report.displayId) || reportDisplayId(report.reportDisplayId),
   attachments: reportAttachments(report),
   name: report.reporterName || report.reporter || 'Unknown',
   location: report.location || 'Not specified',
@@ -313,7 +313,7 @@ const Reports_Management = () => {
         </section>
         <section className="rm-print-records"><h2>{activeGroup.label}</h2><p>{visibleReports.length} matching records · Filter: {status} · Search: {searchTerm || 'All'}</p><table><thead><tr><th>Display ID</th><th>Reporter</th><th>Location</th><th>Status</th><th>Date posted</th><th>Description</th></tr></thead><tbody>{visibleReports.map(row => <tr key={row.id}><td>{reportDisplayLabel(row.displayId)}</td><td>{row.name}</td><td>{row.location}</td><td>{row.status}</td><td>{row.time}</td><td>{row.summary}</td></tr>)}</tbody></table></section>
       </main>
-      {currentSelectedReport && <Reports_Window key={currentSelectedReport.id} report={currentSelectedReport} onClose={() => setSelectedReport(null)} onResolve={canResolve ? resolveReport : undefined} incidentRecords={rawReports} canManageIncidents={canResolve} onOpenRelated={record => setSelectedReport(transformReport(record))} onIncidentSaved={refreshReports} onApprove={canResolve && !currentSelectedReport.incidentId ? async report => { await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: 'Verified' } }); await refreshReports(); } : undefined} onDeny={canResolve && !currentSelectedReport.incidentId ? async report => { await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: 'Rejected' } }); await refreshReports(); } : undefined} />}
+      {currentSelectedReport && <Reports_Window key={currentSelectedReport.id} report={currentSelectedReport} onClose={() => setSelectedReport(null)} onResolve={canResolve ? resolveReport : undefined} incidentRecords={rawReports} canManageIncidents={canResolve} onOpenRelated={record => setSelectedReport(transformReport(record))} onIncidentSaved={refreshReports} onDeny={canResolve && !currentSelectedReport.incidentId ? async report => { await saveReport('/' + encodeURIComponent(report.id), { method: 'PATCH', body: { status: 'Rejected' } }); await refreshReports(); } : undefined} />}
     </div>
   )
 }

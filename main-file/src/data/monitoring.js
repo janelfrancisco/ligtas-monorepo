@@ -1,5 +1,6 @@
 import { reportMillis } from './reportOrder';
 import { isResolvedReport } from './reportTablePresentation';
+import { reportDisplayId } from './reportDisplayId';
 import { approvedRoadIssue } from './approvedRoadIssues';
 import { floodCoordinate, inactiveFloodReport, savedFloodPaths } from './floodCoverage';
 import { isPointInBalagtas } from './balagtasBoundary';
@@ -82,15 +83,18 @@ export function monitoringRecords(data = {}, { hideResolved = false } = {}) {
         Array.isArray(item.facilities) && item.facilities.length ? `Facilities: ${item.facilities.join(', ')}` : null,
         item.contactPerson ? `Contact: ${item.contactPerson}` : null, item.contactNumber].filter(Boolean).join(' · ')
         : issue ? [issue.description, item.cause || item.reason].filter(Boolean).join(' · ') : String(item.description || item.details || item.address || '');
+      const reportId = kind === 'flood'
+        ? reportDisplayId(item.displayId) || reportDisplayId(item.reportDisplayId) || item.id
+        : item.displayId || item.reportDisplayId || item.id;
       return { id: `${kind}:${item.id}`, kind, title: String(item.name || item.centerName || item.roadName || item.location || item.address || (kind === 'center' ? 'Evacuation center' : 'Report')),
-        reportId: item.displayId || item.reportDisplayId || item.id, reporter: item.reporterName || item.submittedByName || 'Not recorded',
+        reportId, reporter: item.reporterName || item.submittedByName || 'Not recorded',
         barangay: item.barangayName || item.barangayId || 'Not recorded', severity: item.waterLevel || item.severityLevel || item.priority || 'Not recorded',
         photos: [item.photoUrl,item.photoURL,item.imageUrl,...(Array.isArray(item.photos)?item.photos:[])].filter(value=>typeof value==='string'&&/^https:\/\//i.test(value)),
         incidentId: item.incidentId || null, incidentReportCount: item.incidentReportCount || 0,
         priority: item.priority || item.severityLevel, createdAt: reportMillis(item.createdAt) ?? reportMillis(item.submittedAt),
         status: issue?.status || status, review, description: item.incidentId ? `Grouped incident #${item.incidentId.slice(0, 6).toUpperCase()} · ${item.incidentReportCount} supporting reports. ${description}` : description, position, savedPosition, locationSource, path, activeIssue,
         ...(kind === 'flood' ? { floodPaths, inactive: inactiveFloodReport(item), roadId: item.matchedRoadId ?? item.selectedRoadId,
-          waterLevel: item.waterLevel ?? item.floodingLevel, location: item.location ?? item.address ?? item.roadName } : {}),
+          waterLevel: item.waterLevel ?? item.floodingLevel, roadName: item.roadName, location: item.location ?? item.address ?? item.roadName } : {}),
         updatedAt: item.updatedAt || item.reviewedAt || item.createdAt || null };
     })
   );

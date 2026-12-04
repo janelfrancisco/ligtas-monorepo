@@ -6,6 +6,7 @@ import { mapIssueColor } from '../data/mapIssueColor';
 import { timestamp } from '../data/monitoring';
 import { BALAGTAS_BOUNDARY, isPointInBalagtas } from '../data/balagtasBoundary';
 import { groupOverlappingFloodReports } from '../data/floodOverlap';
+import { reportLocationLabel } from '../data/reportTablePresentation';
 
 const toMunicipalPoint = point => Array.isArray(point)
   ? { latitude: Number(point[0]), longitude: Number(point[1]) }
@@ -16,34 +17,58 @@ const isInsideBalagtas = point => {
   return location && Number.isFinite(location.latitude) && Number.isFinite(location.longitude)
     && isPointInBalagtas(location);
 };
-function appendFloodDetails(popup,reports) {
-  reports?.forEach(report=>{
-    const section=document.createElement('section'),copy=document.createElement('p');
-    copy.textContent=`${report.reportId||report.id} · ${report.reporter||'Reporter not recorded'} · ${report.barangay||'Barangay not recorded'} · ${report.severity||report.status} · ${report.review||report.status} · ${timestamp(report.createdAt)}`;section.append(copy);
-    const details = document.createElement('p');
-    details.textContent = [report.location || report.title, report.description].filter(Boolean).join(' · ');
-    section.append(details);
-    (report.photos||[]).forEach(url=>{const image=document.createElement('img');image.src=url;image.alt='Report evidence';image.style.maxWidth='180px';image.loading='lazy';section.append(image);});
-    const open=document.createElement('a');open.href='/Reports_Management?search='+encodeURIComponent(report.reportId||report.id.replace(/^flood:/,''));open.textContent='Open report '+(report.reportId||report.id);section.append(open);popup.append(section);
-  });
+const linePaths = record => record.coveragePaths ?? (record.path?.length > 1 ? [record.path] : []);
+const floodPopupOptions = { maxHeight: 240, maxWidth: 320, className: 'live-flood-popup' };
+
+function floodGroupPopup(record) {
+  const popup = document.createElement('div');
+  const header = document.createElement('div');
+  const title = document.createElement('strong');
+  const count = document.createElement('span');
+  const summary = document.createElement('div');
+  const latest = document.createElement('small');
+  const list = document.createElement('ul');
+  header.className = 'map-flood-group-heading';
+  title.textContent = reportLocationLabel(record.title);
+  count.className = 'map-flood-group-count';
+  count.textContent = `${record.overlapReports.length} active reports`;
+  summary.textContent = `Highest reported water level: ${record.highestWaterLevel || 'Not recorded'}`;
+  latest.textContent = 'Latest submission: ' + timestamp(record.createdAt);
+  latest.className = 'map-flood-report-meta';
+  header.append(title, count);
+  list.className = 'map-flood-report-list';
+  list.setAttribute('aria-label', 'Active reports');
+  for (const report of record.overlapReports) {
+    const row = document.createElement('li');
+    const info = document.createElement('div');
+    const link = document.createElement('a');
+    const submitted = document.createElement('small');
+    const waterLevel = document.createElement('span');
+    const id = report.reportId || report.id.replace(/^flood:/, '');
+    link.href = '/Reports_Management?search=' + encodeURIComponent(id);
+    link.textContent = id;
+    link.setAttribute('aria-label', 'Open report ' + id);
+    submitted.className = 'map-flood-report-meta';
+    submitted.textContent = [timestamp(report.createdAt), report.review].filter(Boolean).join(' · ');
+    waterLevel.textContent = report.waterLevel || 'Not recorded';
+    info.append(link, submitted);
+    row.append(info, waterLevel);
+    list.append(row);
+  }
+  popup.append(header, summary, latest, list);
+  return popup;
 }
 
-const linePaths = record => record.coveragePaths ?? (record.path?.length > 1 ? [record.path] : []);
-
 function issuePopup(record) {
+  if (record.overlapReports) return floodGroupPopup(record);
   const popup = document.createElement('div');
   const heading = document.createElement('strong');
-  heading.textContent = record.overlapReports ? `${record.title} · ${record.overlapReports.length} active reports` : record.title;
+  heading.textContent = record.title;
   const detail = document.createElement('p');
-  detail.textContent = record.overlapReports
-    ? `Highest reported water level: ${record.highestWaterLevel || 'Not recorded'} · Latest submission: ${timestamp(record.createdAt)}`
-    : `${record.status}${record.review ? ' · ' + record.review : ''}. ${record.description}`;
+  detail.textContent = `${record.status}${record.review ? ' · ' + record.review : ''}. ${record.description}`;
   popup.append(heading, detail);
-  if (record.overlapReports) appendFloodDetails(popup, record.overlapReports);
-  else {
-    if (record.updatedAt) { const updated = document.createElement('p'); updated.textContent = 'Updated: ' + timestamp(record.updatedAt); popup.append(updated); }
-    if (record.locationSource) { const source = document.createElement('small'); source.textContent = record.locationSource; popup.append(source); }
-  }
+  if (record.updatedAt) { const updated = document.createElement('p'); updated.textContent = 'Updated: ' + timestamp(record.updatedAt); popup.append(updated); }
+  if (record.locationSource) { const source = document.createElement('small'); source.textContent = record.locationSource; popup.append(source); }
   return popup;
 }
 
@@ -202,7 +227,7 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       const label = document.createElement('span'); label.textContent = `${record.title} · ${record.status}`;
       const paths = linePaths(record);
       const road = L.polyline(paths.length === 1 ? paths[0] : paths, { color, weight: record.id === selectedId ? 7 : 4, opacity: record.id === selectedId ? .98 : .62, lineCap: 'round', lineJoin: 'round', ...(record.kind === 'flood' ? { smoothFactor: 0 } : {}) })
-        .bindTooltip(label, { className: 'live-issue-tooltip' }).bindPopup(issuePopup(record), record.overlapReports ? { maxHeight: 280, maxWidth: 320 } : {})
+        .bindTooltip(label, { className: 'live-issue-tooltip' }).bindPopup(issuePopup(record), record.overlapReports ? floodPopupOptions : {})
         .on('click', () => onSelectRef.current?.(record.overlapReports || selectedIdRef.current !== record.id ? record.id : null)).addTo(layer);
       road.on('popupclose', () => {
         if (!suppressPopupClear.current && selectedIdRef.current === record.id) onSelectRef.current?.(null);
@@ -239,14 +264,15 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       const record = group.records[0];
       const color = mapIssueColor(record);
       const isArea = record.kind === 'area';
-      const isCompact = record.kind === 'road' || isArea;
-      const size = isArea ? 36 : isCompact ? 28 : 36;
+      const isFloodGroup = Boolean(record.overlapReports);
+      const isCompact = record.kind === 'road' || isArea || isFloodGroup;
+      const size = record.kind === 'road' ? 28 : 36;
       const markerLabel = record.overlapReports ? record.overlapReports.length : isArea ? (record.markerLabel || 'A') : record.kind === 'center' ? 'C' : record.kind === 'road' ? 'R' : 'F';
-      const markerClass = `${isCompact ? 'live-marker' : 'live-marker live-marker-pin'}${isArea ? ' live-marker-area' : ''}`;
+      const markerClass = `${isCompact ? 'live-marker' : 'live-marker live-marker-pin'}${isArea ? ' live-marker-area' : ''}${isFloodGroup ? ' live-marker-flood-group' : ''}`;
       const icon = L.divIcon({ className: markerClass, html: `<span style="background:${color}">${markerLabel}</span>`, iconSize: [size, isCompact ? size : size + 12], iconAnchor: [size / 2, isCompact ? size / 2 : size + 10], popupAnchor: [0, -20] });
       const title = record.markerTitle || record.title;
-      const marker = L.marker(group.position, { icon, title, alt: title, zIndexOffset: record.id === selectedId ? 1000 : 0 }).bindPopup(issuePopup(record), record.overlapReports ? {maxHeight:280,maxWidth:320} : {}).addTo(layer);
-      marker.getElement()?.setAttribute('aria-label', record.title + (record.kind === 'area' ? (record.selected ? ', selected' : ', not selected') : ''));
+      const marker = L.marker(group.position, { icon, title, alt: title, zIndexOffset: record.id === selectedId ? 1000 : 0 }).bindPopup(issuePopup(record), isFloodGroup ? floodPopupOptions : {}).addTo(layer);
+      marker.getElement()?.setAttribute('aria-label', record.title + (isFloodGroup ? `, ${record.overlapReports.length} active reports` : record.kind === 'area' ? (record.selected ? ', selected' : ', not selected') : ''));
       marker.on('click', () => onSelectRef.current?.(record.overlapReports || selectedIdRef.current !== record.id ? record.id : null));
       marker.on('popupclose', () => {
         if (!suppressPopupClear.current && selectedIdRef.current === record.id) onSelectRef.current?.(null);
@@ -292,7 +318,7 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       (road || marker).openPopup();
     }
     previousSelection.current = selectedId;
-  }, [selectedId, records]);
+  }, [selectedId, records, viewRevision]);
   useEffect(() => {
     if (!fitRecords || !instance.current || selectedId) return;
     const points = records.filter(record => record.position && (!municipalityOnly || isInsideBalagtas(record.position))).map(record => record.position);

@@ -129,13 +129,12 @@ const Map_Monitoring = () => {
             {loading && !visible.length && <p className="mm-record-empty" role="status">Loading location records...</p>}
             {visible.map(item => item.overlapReports ? <div key={item.id}>
               <button type="button" className="map-record" aria-expanded={selection === item.id} onClick={() => setSelectedMarker(selection === item.id ? null : item.id)}>
-                <span className="mm-record-title"><span className="mm-record-symbol" aria-hidden="true">F</span><strong>{displayPlaceName(item.title)}</strong></span>
-                <span className="mm-record-meta">{item.overlapReports.length} active reports</span>
+                <span className="map-flood-group-heading"><span className="mm-record-title"><span className="mm-record-symbol" aria-hidden="true">F</span><strong>{displayPlaceName(item.title)}</strong></span><span className="map-flood-group-count">{item.overlapReports.length} active reports</span></span>
                 <span className="mm-record-description">Highest reported water level: {item.highestWaterLevel || 'Not recorded'}</span>
                 <span className="mm-record-meta">Latest submission: {timestamp(item.createdAt)}</span>
               </button>
-              {selection === item.id && <ul className="mm-group-reports" aria-label="Active reports">
-                {item.overlapReports.map(report => <li key={report.id}><NavLink to={'/Reports_Management?search=' + encodeURIComponent(report.reportId)}>{report.reportId}</NavLink> · {report.review} · {report.waterLevel || 'Water level not recorded'} · {timestamp(report.createdAt)}</li>)}
+              {selection === item.id && <ul className="map-flood-report-list" aria-label="Active reports">
+                {item.overlapReports.map(report => <li key={report.id}><div><NavLink to={'/Reports_Management?search=' + encodeURIComponent(report.reportId)}>{report.reportId}</NavLink><small className="map-flood-report-meta">{timestamp(report.createdAt)} · {report.review}</small></div><span>{report.waterLevel || 'Not recorded'}</span></li>)}
               </ul>}
             </div> : <button type="button" className="map-record" key={item.id} aria-pressed={selection === item.id} onClick={() => setSelectedMarker(selection === item.id ? null : item.id)}>
               <span className="mm-record-title"><span className="mm-record-symbol" aria-hidden="true">{layerSymbol[item.kind]}</span><strong>{displayPlaceName(item.title)}</strong></span>

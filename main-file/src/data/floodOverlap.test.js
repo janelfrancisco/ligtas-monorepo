@@ -5,6 +5,7 @@ test('identical and small GPS differences use one reversible display group, excl
  const before=JSON.stringify(reports),result=group(reports);expect(result).toHaveLength(1);expect(result[0].overlapReports.map(item=>item.id)).toEqual(['a','b']);expect(JSON.stringify(reports)).toBe(before);
 });
 test('five-metre threshold never chains reports into a distant group or combines other marker kinds',()=>{
- const result=group([report('a'),report('b',[14.81873,120.9054]),report('c',[14.81876,120.9054]),report('far',[14.82,120.91]),{...report('center'),kind:'center'}]);
+ const onRoad = row => ({...row, roadId:'osm-a'});
+ const result=group([onRoad(report('a')),onRoad(report('b',[14.81873,120.9054])),onRoad(report('c',[14.81876,120.9054])),report('far',[14.82,120.91]),{...report('center'),kind:'center'}]);
  expect(result).toHaveLength(4);expect(result[0].overlapReports.map(item=>item.id)).toEqual(['a','b']);
 });

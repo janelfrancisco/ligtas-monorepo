@@ -2,19 +2,20 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import ReportIncidentPanel from './ReportIncidentPanel';
 import { apiRequest } from '../api/client';
 jest.mock('../api/client', () => ({ apiRequest: jest.fn() }));
-const report = { id: 'anchor', reportType: 'flood', status: 'pending' };
-const records = [{ id: 'anchor', type: 'flood', status: 'Pending', location: 'Wawa' }, { id: 'related', type: 'flood', status: 'Pending', location: 'Santol', priority: 'Critical', createdAt: '2026-11-21T02:00:00Z', photoUrl: 'https://example.org/photo.jpg' }, { id: 'other-group', type: 'flood', status: 'Verified', incidentId: 'different', location: 'Other group' }, { id: 'road', type: 'road', status: 'Pending', location: 'Road report' }];
-beforeEach(() => { jest.clearAllMocks(); apiRequest.mockResolvedValue([{ id: 'related' }]); });
-test('selecting supporting records retains their exact IDs and verifies only after confirmation', async () => {
-  const saved = jest.fn(); render(<ReportIncidentPanel report={report} records={records} onSaved={saved} />);
+const report = { id: 'anchor', reportType: 'flood', status: 'approved' };
+const records = [{ id: 'anchor', type: 'flood', status: 'Verified', location: 'Wawa' }, { id: 'related', type: 'flood', status: 'Verified', location: 'Santol', priority: 'Critical', createdAt: '2026-11-21T02:00:00Z', photoUrl: 'https://example.org/photo.jpg' }, { id: 'pending', type: 'flood', status: 'Pending', location: 'Pending report' }, { id: 'other-group', type: 'flood', status: 'Verified', incidentId: 'different', location: 'Other group' }, { id: 'road', type: 'road', status: 'Pending', location: 'Road report' }];
+beforeEach(() => { jest.clearAllMocks(); apiRequest.mockResolvedValue([{ id: 'related' }, { id: 'pending' }]); });
+test('grouping requires verified records and sends exact IDs with a server-side review guard', async () => {
+  const saved = jest.fn(); render(<ReportIncidentPanel report={{id:report.id,type:'flood',status:'Verified'}} records={records} onSaved={saved} />);
   await screen.findAllByText(/Potentially related/);fireEvent.click(screen.getByText('Manage grouping'));
   expect(screen.queryByText('Other group')).not.toBeInTheDocument(); expect(screen.queryByText('Road report')).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Verify & Group Reports' })).toBeDisabled();
+  expect(screen.queryByRole('checkbox', { name: /Pending report/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Save Grouping' })).toBeDisabled();
   fireEvent.click(screen.getByRole('checkbox', { name: /Santol/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Verify & Group Reports' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save Grouping' }));
   expect(apiRequest).toHaveBeenCalledTimes(1);
-  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Verify & Group', exact: true }));
-  await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('reports/anchor/incident', { method: 'POST', body: { operation: 'group', reportIds: ['anchor', 'related'] } }));
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Save grouping', exact: true }));
+  await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('reports/anchor/incident', { method: 'POST', body: { operation: 'group', reportIds: ['anchor', 'related'], requireVerified: true } }));
   await waitFor(() => expect(saved).toHaveBeenCalledTimes(1));
 });
 test('ungroup preserves full incident and member IDs and reports backend failures', async () => {
@@ -31,11 +32,24 @@ test('a normal data refresh preserves the unfinished report selection',async()=>
  const saved=jest.fn();const {rerender}=render(<ReportIncidentPanel report={report} records={records} onSaved={saved}/>);
  await screen.findAllByText(/Potentially related/);fireEvent.click(screen.getByText('Manage grouping'));fireEvent.click(screen.getByRole('checkbox',{name:/Santol/}));
  rerender(<ReportIncidentPanel report={{...report,incidentReportIds:[]}} records={[...records]} onSaved={saved}/>);
- expect(screen.getByRole('checkbox',{name:/Santol/})).toBeChecked();expect(screen.getByRole('button',{name:'Verify & Group Reports'})).not.toBeDisabled();
+ expect(screen.getByRole('checkbox',{name:/Santol/})).toBeChecked();expect(screen.getByRole('button',{name:'Save Grouping'})).not.toBeDisabled();
+ rerender(<ReportIncidentPanel report={report} records={records.map(item=>item.id==='related'?{...item,status:'Pending'}:item)} onSaved={saved}/>);
+ expect(screen.queryByRole('checkbox',{name:/Santol/})).not.toBeInTheDocument();
+ expect(screen.getByRole('button',{name:'Save Grouping'})).toBeDisabled();
+});
+
+test('pending reports can be inspected but cannot be grouped from the website', async () => {
+ const open = jest.fn();
+ render(<ReportIncidentPanel report={{...report,status:'pending'}} records={records} onOpenReport={open}/>);
+ const [newestReport] = await screen.findAllByRole('button',{name:'View report'});
+ fireEvent.click(newestReport);
+ expect(open).toHaveBeenCalledWith(records[1]);
+ expect(screen.queryByRole('button',{name:'Save Grouping'})).not.toBeInTheDocument();
+ expect(apiRequest).toHaveBeenCalledTimes(1);
 });
 
 test('confirmed supporting reports remain openable after resolution without exposing management controls',()=>{
- const open=jest.fn();const source={...report,status:'resolved',incidentId:'group',incidentReportCount:2,incidentReportIds:['anchor','related']};
- render(<ReportIncidentPanel report={source} records={records} canManage={false} onOpenReport={open}/>);
+ const open=jest.fn();const source={...report,status:'Resolved',incidentId:'group',incidentReportCount:2,incidentReportIds:['anchor','related']};
+ render(<ReportIncidentPanel report={source} records={records} onOpenReport={open}/>);
  expect(screen.getByText('Confirmed group member')).toBeInTheDocument();fireEvent.click(screen.getByRole('button',{name:'View report'}));expect(open).toHaveBeenCalledWith(records[1]);expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();expect(screen.queryByText('Manage grouping')).not.toBeInTheDocument();expect(apiRequest).not.toHaveBeenCalledWith(expect.anything(),expect.objectContaining({method:'POST'}));
 });

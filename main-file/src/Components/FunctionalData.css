@@ -12,6 +12,7 @@
 .map-fit:focus-visible,.map-clear-selection:focus-visible { outline:3px solid #2459d977; outline-offset:2px; }
 .live-marker span { box-sizing:border-box; display:grid; place-items:center; width:30px; height:30px; border:2px solid white; border-radius:50%; color:white; font-weight:bold; box-shadow:0 2px 5px #3338; }
 .live-marker-area span { width:36px; height:36px; font-size:11px; letter-spacing:-.25px; }
+.live-marker-flood-group span { width:36px; height:36px; border-width:3px; font-size:15px; }
 .live-marker-cluster span { width:38px; height:38px; border:3px solid #fff; background:#163854; font-size:13px; box-shadow:0 2px 8px #122b3d66; }
 .live-cluster-item { display:block; width:100%; margin-top:6px; padding:7px 9px; border:1px solid #d7e2eb; border-radius:6px; background:#f7fbff; color:#18344b; text-align:left; cursor:pointer; }
 .live-cluster-item:hover,.live-cluster-item:focus-visible { background:#e7f1fb; outline:2px solid #2472d4; }
@@ -38,6 +39,15 @@
 .live-marker-pin span { position:relative; z-index:1; }
 
 .live-map-wrap .live-issue-tooltip{max-width:min(240px,calc(100vw - 48px));white-space:normal;overflow-wrap:anywhere;line-height:1.4;}
+.live-flood-popup .leaflet-popup-content { max-width:calc(100vw - 60px); overflow-wrap:anywhere; }
+.map-flood-group-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 10px; }
+.map-flood-group-count { padding:2px 7px; border-radius:20px; background:var(--app-control,#eaf4ff); color:var(--app-text,#174d87); font-size:11px; font-weight:600; white-space:nowrap; }
+.map-flood-report-list { margin:8px 0 0; padding:0; border-top:1px solid var(--app-separator,#dce6f2); list-style:none; font-size:12px; line-height:1.5; }
+.map-flood-report-list > li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto); align-items:baseline; gap:5px 12px; padding:7px 0; }
+.map-flood-report-list > li + li { border-top:1px solid var(--app-separator,#e5edf5); }
+.map-flood-report-list > li > span { text-align:right; }
+.map-flood-report-list a { color:var(--app-focus-ring,#1458a6); font-weight:600; overflow-wrap:anywhere; }
+.map-flood-report-meta { display:block; color:var(--app-muted,#52647a); font-size:11px; }
 
 /* Icon-only map fitting control, shared by every LiveMap instance. */
 button.map-fit.map-fit-icon { display:inline-flex; align-items:center; justify-content:center; width:38px; min-width:38px; height:38px; min-height:38px; padding:0; }
