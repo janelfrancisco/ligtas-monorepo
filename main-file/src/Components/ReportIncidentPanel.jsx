@@ -14,6 +14,7 @@ export default function ReportIncidentPanel({ report, records, onSaved, disabled
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [suggested, setSuggested] = useState([]);
+  const [viewOnly, setViewOnly] = useState([]);
   const [suggestionError, setSuggestionError] = useState('');
   const [loadingSuggestions, setLoadingSuggestions] = useState(true);
   const membershipKey = JSON.stringify(report.incidentReportIds || []);
@@ -21,14 +22,20 @@ export default function ReportIncidentPanel({ report, records, onSaved, disabled
     let active = true;
     const members = JSON.parse(membershipKey);
     setIds(members.length ? members : [report.id]); setError(''); setQuery('');
-    setSuggestionError(''); setSuggested([]); setLoadingSuggestions(true);
-    apiRequest('reports/' + encodeURIComponent(report.id) + '/related').then(items => { if (active) setSuggested(items.map(item => item.id)); })
+    setSuggestionError(''); setSuggested([]); setViewOnly([]); setLoadingSuggestions(true);
+    apiRequest('reports/' + encodeURIComponent(report.id) + '/related').then(items => {
+      if (!active) return;
+      setSuggested(items.map(item => item.id));
+      setViewOnly(items.filter(item => item.canGroup === false).map(item => item.id));
+    })
       .catch(() => { if (active) setSuggestionError('Suggestions unavailable. Review report records below.'); })
       .finally(() => { if (active) setLoadingSuggestions(false); });
     return () => { active = false; };
   }, [report.id, report.incidentId, membershipKey]);
+  const flood = (report.type || report.reportType) === 'flood';
   const candidates = records.filter(item => (item.type || item.reportType) === report.reportType
     && (!item.incidentId || item.incidentId === report.incidentId)
+    && (!flood || item.id === report.id || ids.includes(item.id) || (suggested.includes(item.id) && !viewOnly.includes(item.id)))
     && ['pending', 'verified'].includes(reportReviewStatus(item)))
     .sort(newestReportFirst);
   const visible = candidates.filter(item => `${item.displayId || ''} ${item.location || ''} ${item.barangayName || item.barangayId || ''}`.toLowerCase().includes(query.trim().toLowerCase()));
@@ -44,7 +51,7 @@ export default function ReportIncidentPanel({ report, records, onSaved, disabled
     <header><h3>Related Reports</h3>{report.incidentId && <span title={report.incidentId}>Confirmed group · {report.incidentReportCount} reports</span>}</header>
     <div className="report-incident__list" aria-label="Supporting reports">{supporting.map(item => <article key={item.id}><span><strong title={item.id}>{reportDetailsIdentifier(item)}</strong><small>{item.location || item.barangayName || 'Location not recorded'} · {timestamp(item.createdAt)}</small><small>{report.incidentReportIds?.includes(item.id) ? 'Confirmed group member' : 'Potentially related'}</small></span>{onOpenReport && <button type="button" disabled={disabled || busy} onClick={()=>onOpenReport(item)}>View report</button>}</article>)}{!supporting.length && <p role="status">{loadingSuggestions ? 'Loading related reports...' : suggestionError || (report.incidentId ? 'No other supporting reports are available in your permitted records.' : 'No related reports found.')}</p>}</div>
     {canManage && report.status !== 'resolved' ? <details className="report-incident__management"><summary>Manage grouping</summary>
-      <p>Suggestions use the same type, within 250 m and 6 hours. Administrators may group related reports across barangays.</p>
+      <p>{flood ? 'Flood suggestions use saved coverage or matching point locations.' : 'Suggestions use the same type, within 250 m and 6 hours.'} Administrators may group related reports across barangays.</p>
       {suggestionError && <p role="status">{suggestionError}</p>}
       <input aria-label="Search reports for incident grouping" placeholder="Search related reports" value={query} onChange={event => setQuery(event.target.value)} />
       <div className="report-incident__list">{visible.map(item => <article key={item.id}>

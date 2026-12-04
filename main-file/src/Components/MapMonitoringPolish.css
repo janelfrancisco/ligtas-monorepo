@@ -47,7 +47,8 @@
 .mm-shell .map-records { gap:10px; max-height:820px; padding:2px; overflow:auto; scrollbar-gutter:stable; overscroll-behavior:contain; }
 .mm-shell .map-record { width:100%; min-width:0; padding:13px; gap:8px; border:1px solid #dce6f2; border-radius:10px; background:#fff; color:#34465e; font-size:12px; line-height:1.6; box-shadow:none; transition:border-color .15s,background-color .15s; }
 .mm-shell .map-record:hover { border-color:#8db1e5; background:#f8fbff; }
-.mm-shell .map-record[aria-pressed=true] { border-color:#3574c9; outline:2px solid #3574c933; outline-offset:0; background:#f1f7ff; }
+.mm-shell .map-record[aria-pressed=true], .mm-shell .map-record[aria-expanded=true] { border-color:#3574c9; outline:2px solid #3574c933; outline-offset:0; background:#f1f7ff; }
+.mm-shell .mm-group-reports { margin:6px 0 0; padding:6px 8px 6px 26px; font-size:12px; line-height:1.65; }
 .mm-shell .map-record:focus-visible { outline:3px solid #2459d955; outline-offset:1px; }
 .mm-shell .mm-record-title { display:flex; align-items:flex-start; gap:8px; min-width:0; }
 .mm-shell .mm-record-title strong { min-width:0; color:#26384d; font-size:13px; font-weight:600; line-height:1.6; overflow-wrap:anywhere; }

@@ -20,9 +20,31 @@ function appendFloodDetails(popup,reports) {
   reports?.forEach(report=>{
     const section=document.createElement('section'),copy=document.createElement('p');
     copy.textContent=`${report.reportId||report.id} · ${report.reporter||'Reporter not recorded'} · ${report.barangay||'Barangay not recorded'} · ${report.severity||report.status} · ${report.review||report.status} · ${timestamp(report.createdAt)}`;section.append(copy);
+    const details = document.createElement('p');
+    details.textContent = [report.location || report.title, report.description].filter(Boolean).join(' · ');
+    section.append(details);
     (report.photos||[]).forEach(url=>{const image=document.createElement('img');image.src=url;image.alt='Report evidence';image.style.maxWidth='180px';image.loading='lazy';section.append(image);});
     const open=document.createElement('a');open.href='/Reports_Management?search='+encodeURIComponent(report.reportId||report.id.replace(/^flood:/,''));open.textContent='Open report '+(report.reportId||report.id);section.append(open);popup.append(section);
   });
+}
+
+const linePaths = record => record.coveragePaths ?? (record.path?.length > 1 ? [record.path] : []);
+
+function issuePopup(record) {
+  const popup = document.createElement('div');
+  const heading = document.createElement('strong');
+  heading.textContent = record.overlapReports ? `${record.title} · ${record.overlapReports.length} active reports` : record.title;
+  const detail = document.createElement('p');
+  detail.textContent = record.overlapReports
+    ? `Highest reported water level: ${record.highestWaterLevel || 'Not recorded'} · Latest submission: ${timestamp(record.createdAt)}`
+    : `${record.status}${record.review ? ' · ' + record.review : ''}. ${record.description}`;
+  popup.append(heading, detail);
+  if (record.overlapReports) appendFloodDetails(popup, record.overlapReports);
+  else {
+    if (record.updatedAt) { const updated = document.createElement('p'); updated.textContent = 'Updated: ' + timestamp(record.updatedAt); popup.append(updated); }
+    if (record.locationSource) { const source = document.createElement('small'); source.textContent = record.locationSource; popup.append(source); }
+  }
+  return popup;
 }
 
 function clusterNearbyRecords(map, records, zoom, selectedId) {
@@ -33,7 +55,7 @@ function clusterNearbyRecords(map, records, zoom, selectedId) {
 
   records.filter(record => record.position).forEach(record => {
     const pixel = map.project(record.position, zoom);
-    if (record.id === selectedId || record.overlapReports) {
+    if (record.id === selectedId || record.kind === 'flood') {
       groups.push({ records: [record], pixel, position: record.position });
       return;
     }
@@ -68,7 +90,7 @@ function clusterNearbyRecords(map, records, zoom, selectedId) {
   return groups;
 }
 
-export default function LiveMap({ records, selectedId, onSelect, municipalityOnly = false, fitBoundaryOnResize = false, fitIcon = null, fitRecords = false }) {
+export default function LiveMap({ records, selectedId, onSelect, municipalityOnly = false, fitBoundaryOnResize = false, fitIcon = null, fitRecords = false, consolidated = false }) {
   const container = useRef(null);
   const instance = useRef(null);
   const tileLayer = useRef(null);
@@ -168,22 +190,20 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       ? records.filter(record => record.position && isInsideBalagtas(record.position)).map(record => ({
         ...record,
         path: record.path?.length > 1 && record.path.every(isInsideBalagtas) ? record.path : [],
+        ...(record.coveragePaths ? { coveragePaths: record.coveragePaths.filter(path => path.every(isInsideBalagtas)) } : {}),
+        ...(record.floodPaths ? { floodPaths: record.floodPaths.filter(path => path.every(isInsideBalagtas)) } : {}),
       }))
       : records;
     const mapZoom = map.getZoom();
-    const groups = clusterNearbyRecords(map, groupOverlappingFloodReports(visibleRecords), mapZoom, selectedId);
-    visibleRecords.filter(record => record.path?.length > 1).forEach(record => {
+    const locations = consolidated ? visibleRecords : groupOverlappingFloodReports(visibleRecords);
+    const groups = clusterNearbyRecords(map, locations, mapZoom, selectedId);
+    locations.filter(record => linePaths(record).length).forEach(record => {
       const color = mapIssueColor(record);
-      const popup = document.createElement('div');
-      const heading = document.createElement('strong');
-      heading.textContent = record.title;
-      const detail = document.createElement('p');
-      detail.textContent = `${record.status}${record.review ? ' · ' + record.review : ''}. ${record.description}`;
-      popup.append(heading, detail);
-      if (record.updatedAt) { const updated = document.createElement('p'); updated.textContent = 'Updated: ' + timestamp(record.updatedAt); popup.append(updated); }
-      if (record.locationSource) { const source = document.createElement('small'); source.textContent = record.locationSource; popup.append(source); }
       const label = document.createElement('span'); label.textContent = `${record.title} · ${record.status}`;
-      const road = L.polyline(record.path, { color, weight: record.id === selectedId ? 7 : 4, opacity: record.id === selectedId ? .98 : .62, lineCap: 'round', lineJoin: 'round' }).bindTooltip(label, { className: 'live-issue-tooltip' }).bindPopup(popup.cloneNode(true)).on('click', () => onSelectRef.current?.(selectedIdRef.current === record.id ? null : record.id)).addTo(layer);
+      const paths = linePaths(record);
+      const road = L.polyline(paths.length === 1 ? paths[0] : paths, { color, weight: record.id === selectedId ? 7 : 4, opacity: record.id === selectedId ? .98 : .62, lineCap: 'round', lineJoin: 'round', ...(record.kind === 'flood' ? { smoothFactor: 0 } : {}) })
+        .bindTooltip(label, { className: 'live-issue-tooltip' }).bindPopup(issuePopup(record), record.overlapReports ? { maxHeight: 280, maxWidth: 320 } : {})
+        .on('click', () => onSelectRef.current?.(record.overlapReports || selectedIdRef.current !== record.id ? record.id : null)).addTo(layer);
       road.on('popupclose', () => {
         if (!suppressPopupClear.current && selectedIdRef.current === record.id) onSelectRef.current?.(null);
       });
@@ -224,18 +244,10 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       const markerLabel = record.overlapReports ? record.overlapReports.length : isArea ? (record.markerLabel || 'A') : record.kind === 'center' ? 'C' : record.kind === 'road' ? 'R' : 'F';
       const markerClass = `${isCompact ? 'live-marker' : 'live-marker live-marker-pin'}${isArea ? ' live-marker-area' : ''}`;
       const icon = L.divIcon({ className: markerClass, html: `<span style="background:${color}">${markerLabel}</span>`, iconSize: [size, isCompact ? size : size + 12], iconAnchor: [size / 2, isCompact ? size / 2 : size + 10], popupAnchor: [0, -20] });
-      const popup = document.createElement('div');
-      const heading = document.createElement('strong');
-      heading.textContent = record.title;
-      const detail = document.createElement('p');
-      detail.textContent = `${record.status}${record.review ? ' · ' + record.review : ''}. ${record.description}`;
-      popup.append(heading, detail);
-      if (record.updatedAt) { const updated = document.createElement('p'); updated.textContent = 'Updated: ' + timestamp(record.updatedAt); popup.append(updated); }
-      if (record.locationSource) { const source = document.createElement('small'); source.textContent = record.locationSource; popup.append(source); }
-      const marker = L.marker(group.position, { icon, title: record.title, alt: record.title, zIndexOffset: record.id === selectedId ? 1000 : 0 }).bindPopup(popup, record.overlapReports ? {maxHeight:280,maxWidth:320} : {}).addTo(layer);
-      appendFloodDetails(popup,record.overlapReports);
+      const title = record.markerTitle || record.title;
+      const marker = L.marker(group.position, { icon, title, alt: title, zIndexOffset: record.id === selectedId ? 1000 : 0 }).bindPopup(issuePopup(record), record.overlapReports ? {maxHeight:280,maxWidth:320} : {}).addTo(layer);
       marker.getElement()?.setAttribute('aria-label', record.title + (record.kind === 'area' ? (record.selected ? ', selected' : ', not selected') : ''));
-      marker.on('click', () => onSelectRef.current?.(selectedIdRef.current === record.id ? null : record.id));
+      marker.on('click', () => onSelectRef.current?.(record.overlapReports || selectedIdRef.current !== record.id ? record.id : null));
       marker.on('popupclose', () => {
         if (!suppressPopupClear.current && selectedIdRef.current === record.id) onSelectRef.current?.(null);
       });
@@ -243,7 +255,7 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       record.overlapReports?.forEach(report => activeMarkers.set(report.id,marker));
     });
     if (!framed.current) {
-      const points = visibleRecords.flatMap(record => record.path?.length > 1 ? record.path : record.position ? [record.position] : []);
+      const points = locations.flatMap(record => linePaths(record).length ? linePaths(record).flat() : record.position ? [record.position] : []);
       if (points.length) { map.fitBounds(points, { padding: [40, 40], maxZoom: 15 }); framed.current = true; }
     }
     return () => {
@@ -253,7 +265,7 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       activeMarkers.clear();
       activeRoads.clear();
     };
-  }, [records, selectedId, viewRevision, municipalityOnly]);
+  }, [records, selectedId, viewRevision, municipalityOnly, consolidated]);
   useEffect(() => {
     const map = instance.current;
     if (!map) return;
@@ -295,7 +307,7 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
     const safeRecords = municipalityBounds.current
       ? records.filter(record => record.position && isInsideBalagtas(record.position) && (!record.path?.length || record.path.every(isInsideBalagtas)))
       : records;
-    const points = safeRecords.flatMap(record => record.path?.length > 1 ? record.path : record.position ? [record.position] : []);
+    const points = safeRecords.flatMap(record => linePaths(record).length ? linePaths(record).flat() : record.position ? [record.position] : []);
     map.closePopup();
     onSelectRef.current?.(null);
     previousSelection.current = null;

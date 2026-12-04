@@ -6,7 +6,8 @@ import '../Components/Map_Monitoring.css'
 import Profile_Overlay from './Profile_Overlay.jsx'
 import Notification from './Notification.jsx'
 import LiveMap from '../Components/LiveMap.jsx'
-import { monitoringRecords } from '../data/monitoring.js'
+import { monitoringRecords, timestamp } from '../data/monitoring.js'
+import { groupOverlappingFloodReports, isActiveMapFlood } from '../data/floodOverlap';
 import shield from '../Components/Assets/ligtas-logo-on-dark.png'
 import layout from '../Components/Assets/layoutfluid.png'
 import map from '../Components/Assets/map.png'
@@ -86,11 +87,18 @@ const Map_Monitoring = () => {
   const [review, setReview] = useState('all')
   const records = useMemo(() => monitoringRecords(data, { hideResolved: true }).sort(newestReportFirst), [data])
   const balagtasRecords = useMemo(() => records.filter(item => {
+    if (item.kind === 'flood' && !isActiveMapFlood(item)) return false;
     if (!item.position) return true
     return isPointInBalagtas({ latitude: item.position[0], longitude: item.position[1] })
   }), [records])
   React.useEffect(() => { if (incomingSearch) setQuery(incomingSearch) }, [incomingSearch])
-  const visible = useMemo(() => balagtasRecords.filter(item => (kind === 'all' || kind === item.kind) && (review === 'all' || item.review.toLowerCase() === review || item.kind === 'center') && (item.title + ' ' + item.description).toLowerCase().includes(query.toLowerCase().trim())), [balagtasRecords, kind, review, query])
+  const locations = useMemo(() => groupOverlappingFloodReports(balagtasRecords.filter(item =>
+    (kind === 'all' || kind === item.kind) && (review === 'all' || item.review.toLowerCase() === review || item.kind === 'center'))), [balagtasRecords, kind, review]);
+  const search = query.trim().toLowerCase();
+  const visible = useMemo(() => locations.filter(item => (item.overlapReports || [item]).some(report =>
+    `${report.title} ${report.description} ${report.reportId || ''}`.toLowerCase().includes(search))), [locations, search]);
+  const selection = visible.find(item => item.id === selectedMarker || item.overlapReports?.some(report => report.id === selectedMarker))?.id ?? null;
+  const recordCount = visible.reduce((count, item) => count + (item.overlapReports?.length ?? 1), 0);
 
   return (
     <div ref={shellRef} className={"mm-shell" + (isFullscreen ? " mm-fullscreen" : "") + (locationsOpen ? " mm-locations-open" : "")}>
@@ -107,11 +115,11 @@ const Map_Monitoring = () => {
           <select aria-label="Verification" value={review} onChange={e => setReview(e.target.value)}><option value="all">All review statuses</option><option value="verified">Verified</option><option value="pending">Pending</option></select>
           </div>
           {error && <p className="data-error" role="alert">{error.message} Previously loaded records may be out of date.</p>}
-          <div className="mm-sync-row"><p className="data-status">{visible.length} matching Balagtas records · {visible.filter(item => item.position).length} mapped · {visible.filter(item => !item.position).length} without coordinates</p></div>
+          <div className="mm-sync-row"><p className="data-status">{recordCount} matching Balagtas records · {visible.filter(item => item.position).length} map locations · {visible.filter(item => !item.position).length} without coordinates</p></div>
         </section>
         <section className="mm-map-panel"><div className="mm-map-card">
           <div className="mm-map-heading"><h2>Balagtas situation map</h2></div>
-          <div className="mm-live-canvas"><LiveMap records={visible} selectedId={selectedMarker} onSelect={setSelectedMarker} municipalityOnly /><div className="mm-map-view-controls"><button ref={fullscreenButtonRef} type="button" className="mm-map-fullscreen-button" onClick={toggleFullscreen} aria-pressed={isFullscreen} aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={isFullscreen ? 'Exit fullscreen (Esc)' : 'Enter fullscreen'}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{isFullscreen ? <path d="M3 8h5V3M16 3v5h5M21 16h-5v5M8 21v-5H3" /> : <path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5" />}</svg></button></div></div>
+          <div className="mm-live-canvas"><LiveMap records={visible} selectedId={selection} onSelect={setSelectedMarker} municipalityOnly consolidated /><div className="mm-map-view-controls"><button ref={fullscreenButtonRef} type="button" className="mm-map-fullscreen-button" onClick={toggleFullscreen} aria-pressed={isFullscreen} aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} title={isFullscreen ? 'Exit fullscreen (Esc)' : 'Enter fullscreen'}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{isFullscreen ? <path d="M3 8h5V3M16 3v5h5M21 16h-5v5M8 21v-5H3" /> : <path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5" />}</svg></button></div></div>
           <details className="mm-map-legend" open={legendOpen} onToggle={event => setLegendOpen(event.currentTarget.open)}><summary>Map legend</summary><MapMonitoringLegend /></details>
         </div></section>
         <aside id="mm-location-records" className="mm-feed mm-record-panel" aria-label="Location records" hidden={isFullscreen && !locationsOpen}>
@@ -119,7 +127,17 @@ const Map_Monitoring = () => {
           <div className="map-records">
             {!visible.length && !loading && <p className="mm-record-empty">No locations match the filters.</p>}
             {loading && !visible.length && <p className="mm-record-empty" role="status">Loading location records...</p>}
-            {visible.map(item => <button type="button" className="map-record" key={item.id} aria-pressed={selectedMarker === item.id} onClick={() => setSelectedMarker(current => current === item.id ? null : item.id)}>
+            {visible.map(item => item.overlapReports ? <div key={item.id}>
+              <button type="button" className="map-record" aria-expanded={selection === item.id} onClick={() => setSelectedMarker(selection === item.id ? null : item.id)}>
+                <span className="mm-record-title"><span className="mm-record-symbol" aria-hidden="true">F</span><strong>{displayPlaceName(item.title)}</strong></span>
+                <span className="mm-record-meta">{item.overlapReports.length} active reports</span>
+                <span className="mm-record-description">Highest reported water level: {item.highestWaterLevel || 'Not recorded'}</span>
+                <span className="mm-record-meta">Latest submission: {timestamp(item.createdAt)}</span>
+              </button>
+              {selection === item.id && <ul className="mm-group-reports" aria-label="Active reports">
+                {item.overlapReports.map(report => <li key={report.id}><NavLink to={'/Reports_Management?search=' + encodeURIComponent(report.reportId)}>{report.reportId}</NavLink> · {report.review} · {report.waterLevel || 'Water level not recorded'} · {timestamp(report.createdAt)}</li>)}
+              </ul>}
+            </div> : <button type="button" className="map-record" key={item.id} aria-pressed={selection === item.id} onClick={() => setSelectedMarker(selection === item.id ? null : item.id)}>
               <span className="mm-record-title"><span className="mm-record-symbol" aria-hidden="true">{layerSymbol[item.kind]}</span><strong>{displayPlaceName(item.title)}</strong></span>
               <span className="mm-record-badges"><span className={'mm-record-status mm-status-' + mapBadgeTone(item)}><i style={{background:mapIssueColor(item)}} aria-hidden="true" />{readableMapLabel(item.status)}</span>{item.review && <span className={'mm-record-review mm-status-' + reviewBadgeTone(item.review)} title="Review status">{readableMapLabel(item.review)}</span>}</span>
               <span className="mm-record-meta">{layerLabel[item.kind] || item.kind}</span>

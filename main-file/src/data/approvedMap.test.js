@@ -25,10 +25,10 @@ test.each(['Pending', 'Rejected', 'Resolved'])('%s reports remove active highlig
   expect(mapIssueColor(row)).toBe('#64748b');
 });
 
-test('flood approvals show blue road lines and water level without claiming a closure', () => {
+test('point-only flood approvals show a blue marker and water level without inventing coverage', () => {
   const [row] = monitoringRecords({ reports: [{ ...report, type: 'flood', waterLevel: 'Ankle Deep' }], floodReports: [{ id: report.id, status: 'Pending' }] });
   expect(row.status).toBe('FLOODED');
-  expect(row.path.length).toBeGreaterThan(1);
+  expect(row.path).toEqual([]);
   expect(row.description).toContain('Ankle Deep');
   expect(mapIssueColor(row)).toBe('#0284c7');
 });

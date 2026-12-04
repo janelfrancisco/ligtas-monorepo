@@ -18,7 +18,7 @@ test('BO approval and withdrawal refresh both web maps through the existing APIs
     await act(async () => { jest.advanceTimersByTime(15000); });
     expect(monitoringRecords(result.current.data)[0].status).toBe('FLOODED');
     status = 'Rejected';
-    await act(async () => { window.dispatchEvent(new Event('ligtas:resource-changed')); });
+    await act(async () => { window.dispatchEvent(new Event('online')); });
     expect(monitoringRecords(result.current.data)[0].activeIssue).toBe(false);
   } finally {
     unmount();

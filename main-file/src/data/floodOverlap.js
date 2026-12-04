@@ -1,14 +1,26 @@
-import { newestReportFirst } from './reportOrder';
-// Five metres absorbs GPS precision differences without merging neighbouring streets.
-// Every pair must be within the threshold: a chain of reports cannot bridge distant places.
+import { newestReportFirst, reportSubmissionMillis } from './reportOrder';
+import { consolidateFloodCoverage, inactiveFloodReport } from './floodCoverage';
+
+export function isActiveMapFlood(record) {
+  return !record.inactive && !inactiveFloodReport({ status: record.status, verification: record.review });
+}
+
 export function groupOverlappingFloodReports(records) {
-  const groups=[];
-  const distance=(a,b)=>Math.hypot((a[0]-b[0])*111320,(a[1]-b[1])*111320*Math.cos((a[0]+b[0])*Math.PI/360));
-  for(const record of [...records].sort(newestReportFirst)){
-    const active=record.kind==='flood'&&Array.isArray(record.position)&&!['resolved','rejected','denied','invalid','cancelled','deactivated','expired'].includes(String(record.review||record.status||'').trim().toLowerCase());
-    if(record.kind==='flood'&&!active)continue;
-    const group=active?groups.find(items=>items[0].kind==='flood'&&items.every(item=>distance(item.position,record.position)<=5)):null;
-    if(group)group.push(record);else groups.push([record]);
-  }
-  return groups.map(items=>items.length===1?items[0]:{...items[0],title:`${items.length} overlapping flood reports`,overlapReports:items});
+  const plain = records.filter(record => record.kind !== 'flood' || (!record.position && isActiveMapFlood(record)));
+  const candidates = records.filter(record => record.kind === 'flood' && record.position && isActiveMapFlood(record));
+  const input = candidates.map(record => ({ ...record, record, createdAt: reportSubmissionMillis(record),
+    paths: record.floodPaths ?? (record.path?.length > 1 ? [record.path] : []), waterLevel: record.waterLevel ?? record.severity }));
+  // Staff can see Pending pins. Their extents never expand or join approved coverage.
+  const approvedOrPoint = input.filter(record => record.activeIssue || !record.paths.length);
+  const unapprovedExtents = input.filter(record => !record.activeIssue && record.paths.length);
+  const groups = [...consolidateFloodCoverage(approvedOrPoint), ...consolidateFloodCoverage(unapprovedExtents, false)];
+  const locations = groups.map(({ members, paths, highestWaterLevel }) => {
+    const reports = members.map(member => member.record);
+    const first = reports[0];
+    if (reports.length === 1) return { ...first, coveragePaths: paths };
+    const activeIssue = reports.some(report => report.activeIssue);
+    return { ...first, path: [], coveragePaths: paths, activeIssue, status: activeIssue ? 'FLOODED' : first.status,
+      markerTitle: `${reports.length} overlapping flood reports`, overlapReports: reports, highestWaterLevel };
+  });
+  return [...plain, ...locations].sort(newestReportFirst);
 }

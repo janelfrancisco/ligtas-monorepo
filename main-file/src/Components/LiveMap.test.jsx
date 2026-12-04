@@ -68,3 +68,27 @@ test('one overlapping marker opens all active report details, evidence and indiv
   expect(screen.getAllByTitle('2 overlapping flood reports')).toHaveLength(1);unmount();
  } finally {global.ResizeObserver=observer;L.Browser.svg=svg;}
 });
+
+test('overlapping saved coverage is rendered once and clicking the line opens the group popup', () => {
+ const observer=global.ResizeObserver;global.ResizeObserver=class{observe(){}disconnect(){}};
+ const svg=L.Browser.svg;L.Browser.svg=true;
+ const polyline=jest.spyOn(L,'polyline');
+ const base={type:'flood',status:'Verified',verification:'Verified',location:'Tennessee Street',longitude:120.9054};
+ const reports=[{...base,id:'a',displayId:'RP-00001',latitude:14.8187,path:[[14.8187,120.9054],[14.8189,120.9054]]},
+  {...base,id:'b',displayId:'RP-00002',latitude:14.8188,waterLevel:'Chest Deep',path:[[14.819,120.9054],[14.8188,120.9054]]}];
+ const select=jest.fn();
+ try {
+  const {unmount}=render(<LiveMap records={monitoringRecords({reports})} onSelect={select} municipalityOnly/>);
+  expect(polyline).toHaveBeenCalledTimes(1);
+  const [path,options]=polyline.mock.calls[0];
+  expect(options.color).toBe('#0284c7');
+  expect(path.map(vertex=>vertex[0]).sort((a,b)=>a-b).at(-1)).toBe(14.819);
+  const line=polyline.mock.results[0].value;
+  act(()=>line.fire('click',{latlng:L.latLng(14.8188,120.9054)}));
+  expect(select).toHaveBeenCalledWith('flood:a');
+  expect(screen.getByText(/Highest reported water level: Chest Deep/)).toBeInTheDocument();
+  expect(screen.getByRole('link',{name:'Open report RP-00001'})).toBeInTheDocument();
+  expect(screen.getByRole('link',{name:'Open report RP-00002'})).toBeInTheDocument();
+  unmount();
+ } finally {polyline.mockRestore();global.ResizeObserver=observer;L.Browser.svg=svg;}
+});

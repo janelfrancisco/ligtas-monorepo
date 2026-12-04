@@ -1,6 +1,8 @@
 import { reportMillis } from './reportOrder';
 import { isResolvedReport } from './reportTablePresentation';
 import { approvedRoadIssue } from './approvedRoadIssues';
+import { floodCoordinate, inactiveFloodReport, savedFloodPaths } from './floodCoverage';
+import { isPointInBalagtas } from './balagtasBoundary';
 
 export function coordinate(record) {
   if (!record || typeof record !== 'object') return null;
@@ -67,10 +69,12 @@ export function monitoringRecords(data = {}, { hideResolved = false } = {}) {
       const parsedPath = Array.isArray(rawPath) ? rawPath.map(coordinate) : [];
       // Never bridge across invalid coordinates with a made-up straight segment.
       const storedPath = parsedPath.every(Boolean) ? parsedPath : [];
-      const savedPosition = coordinate(item);
+      const savedPosition = kind === 'flood' ? floodCoordinate(item) : coordinate(item);
+      const floodPaths = kind === 'flood' ? savedFloodPaths(item, isPointInBalagtas) : null;
       const issue = kind === 'center' ? null : approvedRoadIssue(item.id, { ...item, ...(savedPosition ? { latitude: savedPosition[0], longitude: savedPosition[1] } : {}), type: kind, path: storedPath.map(([latitude, longitude]) => ({ latitude, longitude })) }, '');
-      const path = issue?.path?.map(point => [point.latitude, point.longitude]) || [];
-      const position = savedPosition || (path.length > 1 ? roadMidpoint(path) : null);
+      const activeIssue = Boolean(issue) && !(kind === 'flood' && inactiveFloodReport(item));
+      const path = kind === 'flood' ? activeIssue ? floodPaths[0] || [] : [] : issue?.path?.map(point => [point.latitude, point.longitude]) || [];
+      const position = savedPosition || (kind === 'flood' ? floodPaths[0]?.[0] ?? null : path.length > 1 ? roadMidpoint(path) : null);
       const locationSource = savedPosition ? (issue && !path.length ? 'Recorded incident pin · no nearby road geometry' : 'Recorded incident pin') : position ? 'Saved road path · coordinates not recorded' : 'Coordinates not recorded';
       const description = kind === 'center' ? [item.address || item.location || item.locationText,
         `Occupancy: ${item.occupied ?? item.currentOccupancy ?? item.occupancyCount ?? 0}/${item.capacity ?? item.maxCapacity ?? 'Unknown'}`,
@@ -84,7 +88,9 @@ export function monitoringRecords(data = {}, { hideResolved = false } = {}) {
         photos: [item.photoUrl,item.photoURL,item.imageUrl,...(Array.isArray(item.photos)?item.photos:[])].filter(value=>typeof value==='string'&&/^https:\/\//i.test(value)),
         incidentId: item.incidentId || null, incidentReportCount: item.incidentReportCount || 0,
         priority: item.priority || item.severityLevel, createdAt: reportMillis(item.createdAt) ?? reportMillis(item.submittedAt),
-        status: issue?.status || status, review, description: item.incidentId ? `Grouped incident #${item.incidentId.slice(0, 6).toUpperCase()} · ${item.incidentReportCount} supporting reports. ${description}` : description, position, savedPosition, locationSource, path, activeIssue: Boolean(issue),
+        status: issue?.status || status, review, description: item.incidentId ? `Grouped incident #${item.incidentId.slice(0, 6).toUpperCase()} · ${item.incidentReportCount} supporting reports. ${description}` : description, position, savedPosition, locationSource, path, activeIssue,
+        ...(kind === 'flood' ? { floodPaths, inactive: inactiveFloodReport(item), roadId: item.matchedRoadId ?? item.selectedRoadId,
+          waterLevel: item.waterLevel ?? item.floodingLevel, location: item.location ?? item.address ?? item.roadName } : {}),
         updatedAt: item.updatedAt || item.reviewedAt || item.createdAt || null };
     })
   );

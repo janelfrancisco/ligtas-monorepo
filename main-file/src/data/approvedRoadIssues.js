@@ -82,5 +82,5 @@ export function approvedRoadIssue(id, data, lastUpdated) {
     const detail = String(data.description ?? data.details ?? '');
     return { id, name: String(data.roadName ?? data.name ?? data.location ?? (flood ? 'Flood report' : 'Road report')), description: [condition, detail].filter(Boolean).join(' · '), status,
         reason: String(data.cause ?? data.reason ?? (flood ? 'Verified flood report' : 'Verified road update')), lastUpdated, location: String(data.location ?? data.address ?? data.roadName ?? 'Location not recorded'),
-        latitude: valid(data) ? data.latitude : undefined, longitude: valid(data) ? data.longitude : undefined, path: incidentRoadPath(data) };
+        latitude: valid(data) ? data.latitude : undefined, longitude: valid(data) ? data.longitude : undefined, path: flood ? undefined : incidentRoadPath(data) };
 }
