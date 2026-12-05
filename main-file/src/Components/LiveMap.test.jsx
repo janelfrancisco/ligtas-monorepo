@@ -1,3 +1,4 @@
+import { ROAD_NETWORK } from '../data/roadNetworkData';
 import React from 'react';
 import { render, act, fireEvent, screen, within } from '@testing-library/react';
 import L from 'leaflet';
@@ -81,25 +82,32 @@ test('overlapping saved coverage is rendered once and clicking the line opens th
  const observer=global.ResizeObserver;global.ResizeObserver=class{observe(){}disconnect(){}};
  const svg=L.Browser.svg;L.Browser.svg=true;
  const polyline=jest.spyOn(L,'polyline');
- const base={type:'flood',status:'Verified',verification:'Verified',location:'Tennessee Street',longitude:120.9054};
- const reports=[{...base,id:'a',displayId:'RP-00001',latitude:14.8187,path:[[14.8187,120.9054],[14.8189,120.9054]]},
-  {...base,id:'b',displayId:'RP-00002',latitude:14.8188,waterLevel:'Chest Deep',path:[[14.819,120.9054],[14.8188,120.9054]]}];
+ const road=ROAD_NETWORK.find(item=>item.id==='way/47677450');
+ const points=road.coordinates;
+ const base={type:'flood',status:'Verified',verification:'Verified',location:road.name,selectedRoadId:road.id};
+ const extent=(id, displayId, from, to, createdAt)=>({...base,id,displayId,...points[from],affectedStart:points[from],affectedEnd:points[to],createdAt});
+ const reports=[
+  {...extent('a','RP-00001',0,3,'2026-12-01T01:00:00Z'),path:points.slice(0,4)},
+  {...extent('b','RP-00002',2,6,'2026-12-02T01:00:00Z'),waterLevel:'Chest Deep'},
+  extent('c','RP-00003',5,8,'2026-12-04T01:00:00Z'),
+ ];
  const select=jest.fn();
  try {
   const {unmount}=render(<LiveMap records={monitoringRecords({reports})} onSelect={select} municipalityOnly/>);
   expect(polyline).toHaveBeenCalledTimes(1);
   const [path,options]=polyline.mock.calls[0];
   expect(options.color).toBe('#0284c7');
-  expect(path.map(vertex=>vertex[0]).sort((a,b)=>a-b).at(-1)).toBe(14.819);
+  expect(path).toEqual(points.slice(0,9).reverse().map(point=>[point.latitude,point.longitude]));
   const line=polyline.mock.results[0].value;
-  act(()=>line.fire('click',{latlng:L.latLng(14.8188,120.9054)}));
-  expect(select).toHaveBeenCalledWith('flood:a');
+  act(()=>line.fire('click',{latlng:L.latLng(points[2].latitude,points[2].longitude)}));
+  expect(select).toHaveBeenCalledWith('flood:c');
   expect(screen.getByText(/Highest reported water level: Chest Deep/)).toBeInTheDocument();
   const linkedReports=()=>within(screen.getByRole('list',{name:'Active reports'})).getAllByRole('link').map(link=>link.getAttribute('href'));
-  expect(linkedReports()).toEqual(['/Reports_Management?search=RP-00001','/Reports_Management?search=RP-00002']);
-  fireEvent.click(screen.getByTitle('2 overlapping flood reports'));
-  expect(select).toHaveBeenLastCalledWith('flood:a');
-  expect(linkedReports()).toEqual(['/Reports_Management?search=RP-00001','/Reports_Management?search=RP-00002']);
+  expect(linkedReports()).toEqual(['/Reports_Management?search=RP-00003','/Reports_Management?search=RP-00002','/Reports_Management?search=RP-00001']);
+  expect(screen.getAllByTitle('3 overlapping flood reports')).toHaveLength(1);
+  fireEvent.click(screen.getByTitle('3 overlapping flood reports'));
+  expect(select).toHaveBeenLastCalledWith('flood:c');
+  expect(linkedReports()).toEqual(['/Reports_Management?search=RP-00003','/Reports_Management?search=RP-00002','/Reports_Management?search=RP-00001']);
   unmount();
  } finally {polyline.mockRestore();global.ResizeObserver=observer;L.Browser.svg=svg;}
 });

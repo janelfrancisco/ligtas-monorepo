@@ -73,7 +73,7 @@ export default function ReportIncidentPanel({ report, records, onSaved, disabled
         {item.photoUrl && /^https?:\/\//.test(item.photoUrl) && <a href={item.photoUrl} target="_blank" rel="noreferrer" title="View supporting evidence"><img src={item.photoUrl} alt="Supporting evidence" /></a>}
       </article>)}{!visible.length && <p>No matching reports.</p>}</div>
       </>}
-      <div className="report-incident__actions">{canGroup && <button type="button" disabled={busy || disabled || !canSaveGroup} onClick={() => save('group')}>{busy ? 'Saving...' : 'Save Grouping'}</button>}{canUngroup && <button type="button" disabled={busy || disabled} onClick={() => save('ungroup')}>Ungroup Incident</button>}</div>
+      <div className="report-incident__actions">{canGroup && <button type="button" disabled={busy || disabled || !canSaveGroup} onClick={() => save('group')}>{busy ? 'Saving...' : 'Group Reports'}</button>}{canUngroup && <button type="button" disabled={busy || disabled} onClick={() => save('ungroup')}>Ungroup Incident</button>}</div>
     </details>}
     {error && <p role="alert" className="report-incident__error">{error}</p>}
   </section>;

@@ -28,3 +28,18 @@ test.each([
  setSessionUser({ id: 'staff', role: input });
  expect(getSessionUser().role).toBe(expected);
 });
+
+test('Web sends only denial, resolution and verified-only grouping for reports', async () => {
+ global.fetch=jest.fn().mockResolvedValue({ok:true,status:200,text:async()=>JSON.stringify({data:{}})});
+ const patch = body => apiRequest('reports/example',{method:'PATCH',body});
+ const group = body => apiRequest('reports/example/incident',{method:'POST',body});
+ for (const body of [{status:'Verified'},{status:'Pending'},{status:'Rejected',verifiedBy:'other'}]) {
+   await expect(patch(body)).rejects.toMatchObject({status:403});
+ }
+ await expect(group({operation:'group',reportIds:['example','related']})).rejects.toMatchObject({status:403});
+ expect(fetch).not.toHaveBeenCalled();
+ await patch({status:'Rejected'});
+ await patch({status:'Resolved'});
+ await group({operation:'group',reportIds:['example','related'],requireVerified:true});
+ expect(fetch).toHaveBeenCalledTimes(3);
+});

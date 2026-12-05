@@ -146,6 +146,7 @@ const reportAttachments = (report) => {
 export const transformReport = (report) => ({
   id: report.id,
   position: coordinate(report),
+  incidentBarangayName: report.incidentBarangayName,
   incidentId: report.incidentId, incidentReportCount: report.incidentReportCount, incidentReportIds: report.incidentReportIds, reportType: report.type || report.reportType,
   submittedAt: reportMillis(report.createdAt) ?? reportMillis(report.submittedAt),
   resolvedAt: report.resolvedAt,

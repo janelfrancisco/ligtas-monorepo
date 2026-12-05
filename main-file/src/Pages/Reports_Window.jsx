@@ -1,8 +1,7 @@
-import { coordinate } from '../data/monitoring';
+import { coordinate, monitoringRecords, timestamp } from '../data/monitoring';
 import { reportLocationLabel } from '../data/reportTablePresentation';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import ReportIncidentPanel from '../Components/ReportIncidentPanel';
-import { timestamp } from '../data/monitoring';
 import useConfirmation from '../hooks/useConfirmation';
 import { reportStatusLabel } from '../data/reportTablePresentation';
 import { reportDetailsIdentifier } from '../data/reportDisplayId';
@@ -71,6 +70,10 @@ const attachmentSlots = []
 export default function Reports_Window({ report, onClose, onDeny, onResolve, incidentRecords, onIncidentSaved, onOpenRelated, canManageIncidents = true }) {
   const [mapVisible, setMapVisible] = useState(false)
   const position = report.position || coordinate(report)
+  const sourceReport = incidentRecords?.find(record => record.id === report.id)
+  const floodMapRecord = useMemo(() => sourceReport && /flood/i.test(sourceReport.type || sourceReport.reportType || '')
+    && report.status === 'approved' ? monitoringRecords({ reports: [sourceReport] })[0] : null, [sourceReport, report.status])
+  const mapPosition = floodMapRecord?.position || position
   const identifier = reportDetailsIdentifier(report)
   const [confirm, confirmationDialog] = useConfirmation()
   const [photoIndex, setPhotoIndex] = useState(null)
@@ -144,8 +147,18 @@ export default function Reports_Window({ report, onClose, onDeny, onResolve, inc
               <article><i className="purple"><WindowIcon name="user" /></i><span><small>SUBMITTED BY</small><span className="reporter-name-with-role"><b data-no-translate>{report.name}</b><ReporterRoleBadge role={report.reporterRole} /></span></span></article>
               <article><i className="amber"><WindowIcon name="calendar" /></i><span><small>DATE &amp; TIME</small><b data-no-translate>{report.time}</b></span></article>
             </div>
-            <article><i className="rose"><WindowIcon name="pin" /></i><span><small>LOCATION</small><b data-no-translate>{reportLocationLabel(report.location)}</b><small className="reports-window__coordinates">{position ? position[0].toFixed(6)+', '+position[1].toFixed(6) : 'Coordinates not recorded'}</small>{position && <button type="button" className="reports-window__map-link" aria-expanded={mapVisible} onClick={()=>setMapVisible(value=>!value)}>{mapVisible?'Hide Map':'View on Map'}</button>}</span></article>
-            {mapVisible && position && <section className="reports-window__map" aria-label="Report map"><Suspense fallback={<p role="status">Loading map...</p>}><ReportMap records={[{id:report.id,kind:report.reportType==='road'?'road':'flood',title:reportLocationLabel(report.location),status:reportStatusLabel(report.status),review:reportStatusLabel(report.status),description:report.summary||'',position}]} fitRecords municipalityOnly /></Suspense></section>}
+            <article><i className="rose"><WindowIcon name="pin" /></i><span><small>LOCATION</small><b data-no-translate>{reportLocationLabel(report.location)}</b><small className="reports-window__coordinates">{position ? position[0].toFixed(6)+', '+position[1].toFixed(6) : 'Coordinates not recorded'}</small>{mapPosition && <button type="button" className="reports-window__map-link" aria-expanded={mapVisible} onClick={()=>setMapVisible(value=>!value)}>{mapVisible?'Hide Map':'View on Map'}</button>}</span></article>
+            {report.status === 'pending' && report.incidentBarangayName !== undefined && <article>
+              <i className="rose"><WindowIcon name="pin" /></i><span><small>INCIDENT BARANGAY</small>
+                <b>{report.incidentBarangayName || 'Needs location review / Unassigned'}</b></span>
+            </article>}
+            {mapVisible && mapPosition && <section className="reports-window__map" aria-label="Report map">
+              <Suspense fallback={<p role="status">Loading map...</p>}>
+                <ReportMap records={[floodMapRecord || { id: report.id, kind: report.reportType === 'road' ? 'road' : 'flood',
+                  title: reportLocationLabel(report.location), status: reportStatusLabel(report.status), review: reportStatusLabel(report.status),
+                  description: report.summary || '', position: mapPosition }]} fitRecords municipalityOnly />
+              </Suspense>
+            </section>}
             <article><i className="cyan"><WindowIcon name="drop" /></i><span><small>{metric.label}</small><b data-no-translate>{metric.value}</b></span></article>
           </section>
 

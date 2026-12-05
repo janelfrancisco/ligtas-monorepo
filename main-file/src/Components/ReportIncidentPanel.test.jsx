@@ -10,9 +10,9 @@ test('grouping requires verified records and sends exact IDs with a server-side 
   await screen.findAllByText(/Potentially related/);fireEvent.click(screen.getByText('Manage grouping'));
   expect(screen.queryByText('Other group')).not.toBeInTheDocument(); expect(screen.queryByText('Road report')).not.toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: /Pending report/ })).not.toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Save Grouping' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Group Reports' })).toBeDisabled();
   fireEvent.click(screen.getByRole('checkbox', { name: /Santol/ }));
-  fireEvent.click(screen.getByRole('button', { name: 'Save Grouping' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Group Reports' }));
   expect(apiRequest).toHaveBeenCalledTimes(1);
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Save grouping', exact: true }));
   await waitFor(() => expect(apiRequest).toHaveBeenCalledWith('reports/anchor/incident', { method: 'POST', body: { operation: 'group', reportIds: ['anchor', 'related'], requireVerified: true } }));
@@ -32,10 +32,10 @@ test('a normal data refresh preserves the unfinished report selection',async()=>
  const saved=jest.fn();const {rerender}=render(<ReportIncidentPanel report={report} records={records} onSaved={saved}/>);
  await screen.findAllByText(/Potentially related/);fireEvent.click(screen.getByText('Manage grouping'));fireEvent.click(screen.getByRole('checkbox',{name:/Santol/}));
  rerender(<ReportIncidentPanel report={{...report,incidentReportIds:[]}} records={[...records]} onSaved={saved}/>);
- expect(screen.getByRole('checkbox',{name:/Santol/})).toBeChecked();expect(screen.getByRole('button',{name:'Save Grouping'})).not.toBeDisabled();
+ expect(screen.getByRole('checkbox',{name:/Santol/})).toBeChecked();expect(screen.getByRole('button',{name:'Group Reports'})).not.toBeDisabled();
  rerender(<ReportIncidentPanel report={report} records={records.map(item=>item.id==='related'?{...item,status:'Pending'}:item)} onSaved={saved}/>);
  expect(screen.queryByRole('checkbox',{name:/Santol/})).not.toBeInTheDocument();
- expect(screen.getByRole('button',{name:'Save Grouping'})).toBeDisabled();
+ expect(screen.getByRole('button',{name:'Group Reports'})).toBeDisabled();
 });
 
 test('pending reports can be inspected but cannot be grouped from the website', async () => {
@@ -44,7 +44,7 @@ test('pending reports can be inspected but cannot be grouped from the website', 
  const [newestReport] = await screen.findAllByRole('button',{name:'View report'});
  fireEvent.click(newestReport);
  expect(open).toHaveBeenCalledWith(records[1]);
- expect(screen.queryByRole('button',{name:'Save Grouping'})).not.toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:'Group Reports'})).not.toBeInTheDocument();
  expect(apiRequest).toHaveBeenCalledTimes(1);
 });
 

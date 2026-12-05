@@ -26,24 +26,30 @@ export function floodRoadName(record) {
     return /\b(?:street|road|highway|avenue|lane|drive|st\.?|rd\.?)$/i.test(firstPart) ? firstPart : undefined;
 }
 export function savedFloodPaths(record, inside) {
-    const raw = record.path ?? record.points ?? record.route ?? record.polyline;
+    const raw = [record.path, record.points, record.route, record.polyline]
+        .find(value => Array.isArray(value) && value.length);
     const paths = [];
-    let path = [];
-    if (!Array.isArray(raw))
-        return paths;
-    for (const value of raw) {
-        const point = floodCoordinate(value);
-        if (point && inside({ latitude: point[0], longitude: point[1] })) {
-            path.push(point);
-        }
-        else {
+    const addPath = (values) => {
+        let path = [];
+        const flush = () => {
             if (path.length > 1)
                 paths.push(path);
             path = [];
+        };
+        for (const value of values) {
+            const point = floodCoordinate(value);
+            if (point && inside({ latitude: point[0], longitude: point[1] }))
+                path.push(point);
+            else {
+                flush();
+                if (Array.isArray(value))
+                    addPath(value);
+            }
         }
-    }
-    if (path.length > 1)
-        paths.push(path);
+        flush();
+    };
+    if (raw)
+        addPath(raw);
     return paths.filter(points => points.some(point => distance(points[0], point) > epsilon));
 }
 export function inactiveFloodReport(record) {
@@ -95,10 +101,16 @@ function onExtent(point, segment, tolerance) {
         && distance(point, pointAlong(segment, along)) <= tolerance;
 }
 function compareRoad(a, b) {
+    if (a.roadId && a.roadId === b.roadId)
+        return 'same';
+    if (a.roadName && b.roadName) {
+        const normalize = (name) => name.trim().toLowerCase().replace(/mcarthur/g, 'macarthur');
+        if (normalize(a.roadName) === normalize(b.roadName) && !/walang pangalan/i.test(a.roadName))
+            return 'same';
+        return 'different';
+    }
     if (a.roadId && b.roadId)
-        return a.roadId === b.roadId ? 'same' : 'different';
-    if (a.roadName && b.roadName)
-        return a.roadName.toLowerCase() === b.roadName.toLowerCase() ? 'same' : 'different';
+        return 'different';
     return 'unknown';
 }
 // Distance interval on a already represented by b. Test lateral separation at both
@@ -129,11 +141,11 @@ function overlap(a, b) {
 function connected(a, b) {
     if (!touchesBounds(a.bounds, b.bounds, roadTolerance))
         return false;
-    if (overlap(a, b))
-        return true;
     const road = compareRoad(a, b);
     if (road === 'different')
         return false;
+    if (overlap(a, b))
+        return true;
     if (road === 'same'
         && ([a.start, a.end].some(point => onExtent(point, b, epsilon))
             || [b.start, b.end].some(point => onExtent(point, a, epsilon))))

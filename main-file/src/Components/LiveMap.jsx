@@ -221,7 +221,8 @@ export default function LiveMap({ records, selectedId, onSelect, municipalityOnl
       : records;
     const mapZoom = map.getZoom();
     const locations = consolidated ? visibleRecords : groupOverlappingFloodReports(visibleRecords);
-    const groups = clusterNearbyRecords(map, locations, mapZoom, selectedId);
+    const groups = clusterNearbyRecords(map, locations.filter(record =>
+      record.kind !== 'flood' || record.overlapReports || !linePaths(record).length), mapZoom, selectedId);
     locations.filter(record => linePaths(record).length).forEach(record => {
       const color = mapIssueColor(record);
       const label = document.createElement('span'); label.textContent = `${record.title} · ${record.status}`;

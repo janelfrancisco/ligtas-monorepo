@@ -1,5 +1,5 @@
 import { reportDetailsIdentifier } from '../data/reportDisplayId';
-jest.mock('../Components/LiveMap',()=>({__esModule:true,default:({records})=><div data-testid='report-map' data-position={records[0].position.join(',')}/> }));
+jest.mock('../Components/LiveMap',()=>({__esModule:true,default:({records})=><div data-testid='report-map' data-position={records[0].position.join(',')} data-path={JSON.stringify(records[0].floodPaths)}/> }));
 import React from 'react';
 import {fireEvent,render,screen,within,waitFor} from '@testing-library/react';
 import ReportDetails from './Reports_Window';
@@ -41,4 +41,12 @@ test('location separates coordinates and opens the map without directions or an 
 });
 test('derived IDs stay unique and case-sensitive while existing display IDs are preserved',()=>{
  expect(reportDetailsIdentifier({id:'aBC'})).not.toBe(reportDetailsIdentifier({id:'AbC'}));expect(reportDetailsIdentifier({id:'abc',displayId:'RP-00007'})).toBe('RP-00007');expect(reportDetailsIdentifier({id:'abc'})).toBe(reportDetailsIdentifier({id:'abc'}));
+});
+
+test('verified flood detail previews show the saved road geometry', async () => {
+ const path=[[14.81859,120.901319],[14.818561,120.901201],[14.818529,120.901032]];
+ const source={id:report.id,type:'flood',status:'Verified',verification:'Verified',path};
+ render(<ReportDetails report={report} incidentRecords={[source]} onClose={jest.fn()}/>);
+ fireEvent.click(screen.getByRole('button',{name:'View on Map'}));
+ expect(await screen.findByTestId('report-map')).toHaveAttribute('data-path',JSON.stringify([path]));
 });
