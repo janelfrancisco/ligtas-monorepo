@@ -55,7 +55,7 @@ export async function apiRequest(path, { method = 'GET', body, query, signal, ti
   const reportPath = path.replace(/^\/+|\/+$/g, '');
   if ((reportPath === 'reports' || reportPath.startsWith('reports/')) && method.toUpperCase() !== 'GET') {
     const lifecycle = /^reports\/[^/]+$/.test(reportPath) && method.toUpperCase() === 'PATCH'
-      && ['Rejected', 'Resolved'].includes(body?.status) && Object.keys(body).length === 1;
+      && body?.status === 'Resolved' && Object.keys(body).length === 1;
     const incident = /^reports\/[^/]+\/incident$/.test(reportPath) && method.toUpperCase() === 'POST'
       && (['resolve', 'ungroup'].includes(body?.operation) || (body?.operation === 'group' && body.requireVerified === true))
       && Object.keys(body).every(key => ['operation', 'reportIds', 'requireVerified'].includes(key));

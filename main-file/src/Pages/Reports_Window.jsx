@@ -24,7 +24,6 @@ const WindowIcon = ({ name }) => {
     drop: <path d="M12 3.5S7.2 9 7.2 13a4.8 4.8 0 0 0 9.6 0c0-4-4.8-9.5-4.8-9.5Z" />,
     warning: <><path d="m12 4.2 7.7 13.4H4.3L12 4.2Z" /><path d="M12 9v4M12 15.6v.1" /></>,
     check: <><circle cx="12" cy="12" r="8" /><path d="m8.5 12 2.3 2.3 4.8-5" /></>,
-    deny: <><circle cx="12" cy="12" r="8" /><path d="m9.3 9.3 5.4 5.4m0-5.4-5.4 5.4" /></>,
   }
   return <svg viewBox="0 0 24 24" aria-hidden="true">{paths[name]}</svg>
 }
@@ -67,7 +66,7 @@ function ReportPhotoViewer({ attachment, index, onClose }) {
 
 const attachmentSlots = []
 
-export default function Reports_Window({ report, onClose, onDeny, onResolve, incidentRecords, onIncidentSaved, onOpenRelated, canManageIncidents = true }) {
+export default function Reports_Window({ report, onClose, onResolve, incidentRecords, onIncidentSaved, onOpenRelated, canManageIncidents = true }) {
   const [mapVisible, setMapVisible] = useState(false)
   const position = report.position || coordinate(report)
   const sourceReport = incidentRecords?.find(record => record.id === report.id)
@@ -94,7 +93,7 @@ export default function Reports_Window({ report, onClose, onDeny, onResolve, inc
   const closeButtonRef = useRef(null)
   const metric = splitReportMetric(report.metric)
   const attachments = report.attachments || attachmentSlots
-  const canReview = !report.readOnly && Boolean(onDeny || onResolve)
+  const canReview = !report.readOnly && Boolean(onResolve)
 
   useEffect(() => {
     const closeOnEscape = (event) => {
@@ -120,7 +119,6 @@ export default function Reports_Window({ report, onClose, onDeny, onResolve, inc
     if (saving || !await confirm({ title: label + ' report?', message: 'Confirm this report status change.', confirmLabel: label + ' report' })) return
     await perform(callback)
   }
-  const deny = () => confirmAction('Reject', onDeny)
   const resolve = async () => {
     if (!report.incidentId) return confirmAction('Resolve', onResolve)
     if (saving || !await confirm({ title: 'Resolve incident?', message: 'Mark all ' + report.incidentReportCount + ' supporting reports as resolved?', confirmLabel: 'Resolve incident' })) return
@@ -169,7 +167,6 @@ export default function Reports_Window({ report, onClose, onDeny, onResolve, inc
 
         <footer className="reports-window__footer">{report.readOnly && <p>Read-only. Manage alerts in Alerts Management.</p>}
           {canReview && <>
-          {onDeny && <button type="button" className="reports-window__deny" disabled={saving || ['denied','resolved'].includes(report.status)} onClick={deny}><WindowIcon name="deny" />Deny Report</button>}
           {report.status === 'approved' && onResolve && <button type="button" className="reports-window__approve" disabled={saving || report.readOnly} onClick={resolve} title="Mark resolved after the reported issue has actually been addressed"><WindowIcon name="check" />{report.incidentId ? 'Resolve Incident' : 'Mark Resolved'}</button>}
           </>}
         </footer>

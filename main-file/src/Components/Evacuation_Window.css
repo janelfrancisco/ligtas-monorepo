@@ -146,6 +146,14 @@
 .evacuation-window__member-history > summary { display:list-item; cursor:pointer; color:#2459a7; padding:6px 0; }
 .evacuation-window__member-history > div { display:grid; gap:3px; margin:6px 0; padding:6px 10px; border-left:2px solid #dbe5f0; }
 .evacuation-window__member-history small { display:block; }
+.evacuation-window__household-card > details { padding: 0 12px 8px; }
+.evacuation-window__household-card > details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; cursor: pointer; }
+.evacuation-window__household-card > details > summary::before { content: '›'; color: #2563eb; font-size: 20px; }
+.evacuation-window__household-card > details[open] > summary::before { transform: rotate(90deg); }
+.evacuation-window__household-card > details > summary > span { flex: 1; display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.evacuation-window__household-checkout { display: block; width: calc(100% - 24px); min-height: 38px; margin: 0 12px 12px; border: 1px solid #bfdbfe; border-radius: 6px; background: var(--app-surface, #fff); color: var(--app-primary, #2563eb); font: inherit; cursor: pointer; }
+.evacuation-window__household-checkout:disabled { opacity: .5; cursor: default; }
+.evacuation-window__checkout-member { display: block; margin-top: 6px; overflow-wrap: anywhere; }
 .evacuation-window .evacuation-window__occupant-person > span { flex:1; min-width:0; text-align:left; }
 .evacuation-window .evacuation-window__occupant-person small { max-width:none; text-align:left; overflow-wrap:anywhere; }
 .evacuation-window .evacuation-window__reconciliation { padding:8px 10px; font-size:11px; line-height:1.5; }

@@ -7,6 +7,7 @@ beforeEach(()=>apiRequest.mockReset());
 test('review, explicit alert selection and a second confirmation precede ending; attendance is never checked out',async()=>{
  apiRequest.mockResolvedValueOnce(summary);const close=jest.fn(),ended=jest.fn();render(<EndEmergencyDialog onClose={close} onEnded={ended}/>);
  await screen.findByText(/3 active flood reports/);expect(screen.getByText(/Evacuated members will remain checked in/)).toBeInTheDocument();
+ expect(screen.queryByRole('link', {name:/review reports|review evacuation attendance/i})).not.toBeInTheDocument();
  fireEvent.click(screen.getByLabelText(/Flood warning/));fireEvent.click(screen.getByRole('button',{name:'End Emergency'}));expect(apiRequest).toHaveBeenCalledTimes(1);
  apiRequest.mockResolvedValueOnce({active:false,revision:3});fireEvent.click(screen.getByRole('button',{name:'Confirm End Emergency'}));
  await waitFor(()=>expect(ended).toHaveBeenCalledTimes(1));expect(apiRequest).toHaveBeenLastCalledWith('emergency-mode/end',{method:'POST',body:{expectedRevision:2,reviewToken:summary.reviewToken,alertIds:['one']}});expect(close).toHaveBeenCalledTimes(1);

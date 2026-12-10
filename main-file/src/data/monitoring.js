@@ -42,6 +42,7 @@ export function roadMidpoint(path) {
 export function centerStatus(item) {
   const status = String(item.status || '').toUpperCase();
   if (['CLOSED', 'DEACTIVATED', 'INACTIVE', 'UNAVAILABLE', 'MAINTENANCE'].includes(status)) return 'CLOSED';
+  if (item.occupancySummary && item.occupancySummary.state !== 'matched') return 'CAPACITY UNKNOWN';
   const capacity = Number(item.capacity ?? item.maxCapacity ?? 0);
   const occupied = Number(item.occupied ?? item.currentOccupancy ?? item.occupancyCount ?? 0);
   if (!Number.isFinite(capacity) || capacity <= 0) return status === 'FULL' ? 'FULL' : 'CAPACITY UNKNOWN';
@@ -82,7 +83,9 @@ export function monitoringRecords(data = {}, { hideResolved = false } = {}) {
         : savedPosition || (path.length > 1 ? roadMidpoint(path) : null);
       const locationSource = savedPosition ? (issue && !path.length ? 'Recorded incident pin · no nearby road geometry' : 'Recorded incident pin') : position ? 'Saved road path · coordinates not recorded' : 'Coordinates not recorded';
       const description = kind === 'center' ? [item.address || item.location || item.locationText,
-        `Occupancy: ${item.occupied ?? item.currentOccupancy ?? item.occupancyCount ?? 0}/${item.capacity ?? item.maxCapacity ?? 'Unknown'}`,
+        item.occupancySummary?.state && item.occupancySummary.state !== 'matched'
+          ? `Confirmed checked-in members: ${item.occupancySummary.confirmed ?? 'Unknown'} · Availability needs review`
+          : `Occupancy: ${item.occupied ?? item.currentOccupancy ?? item.occupancyCount ?? 0}/${item.capacity ?? item.maxCapacity ?? 'Unknown'}`,
         item.description || item.notes,
         Array.isArray(item.facilities) && item.facilities.length ? `Facilities: ${item.facilities.join(', ')}` : null,
         item.contactPerson ? `Contact: ${item.contactPerson}` : null, item.contactNumber].filter(Boolean).join(' · ')

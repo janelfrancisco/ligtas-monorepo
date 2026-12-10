@@ -1,5 +1,4 @@
 import useConfirmation from '../hooks/useConfirmation';
-import { asDate } from '../data/monitoring';
 import { timestamp, centerStatus } from '../data/monitoring';
 import { centerInformation } from '../Functions/centerDirectory';
 import PhoneInput from '../Components/PhoneInput';
@@ -11,7 +10,7 @@ import {
   isEscapeKey,
 } from '../Functions/Evacuation_Window.js';
 import { centerEditInitialValues, centerEditPayload, validateCenterEdit } from '../Functions/Evacuation_Center_Edit.js';
-import { barangayOptions } from '../data/barangays.js';
+import { barangayOptions, formatBarangay } from '../data/barangays.js';
 
 const iconPaths = {
   building: (
@@ -47,6 +46,7 @@ const WindowIcon = ({ name, className = '' }) => (
 
 const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, startInEditMode = false, confirmClose, onViewMap, canManageAttendance = canEdit }) => {
   const closeButtonRef = useRef(null);
+  const checkoutPending = useRef(false);
   const [attendanceSnapshot, setAttendanceSnapshot] = useState(null);
   const [confirmCheckout, checkoutDialog] = useConfirmation();
   const [checkoutBusy,setCheckoutBusy] = useState(false);
@@ -55,17 +55,21 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
   const liveCenter = [...center];
   if (attendanceSnapshot?.center?.id === center[8]) {
     const source = attendanceSnapshot.center;
+    const state = attendanceSnapshot.reconciliation.state;
+    const occupancySummary = attendanceSnapshot.occupancy ?? (state === 'matched'
+      ? center[10]?.occupancySummary
+      : { confirmed: attendanceSnapshot.activeOccupancy ?? null, available: null, state });
     liveCenter[0] = source.name || center[0]; liveCenter[1] = source.address || center[1];
     liveCenter[2] = source.capacity ?? source.maxCapacity;
-    liveCenter[3] = attendanceSnapshot.activeOccupancy ?? source.occupied ?? source.currentOccupancy ?? source.occupancyCount;
-    liveCenter[4]=centerStatus(source);liveCenter[5]=({AVAILABLE:'available',FULL:'full','NEARLY FULL':'nearly-full',CLOSED:'closed'})[liveCenter[4]]||'closed';
+    liveCenter[3] = source.occupied ?? source.currentOccupancy ?? source.occupancyCount;
+    liveCenter[10] = {...source, occupancySummary};
+    liveCenter[4]=centerStatus(liveCenter[10]);liveCenter[5]=({AVAILABLE:'available',FULL:'full','NEARLY FULL':'nearly-full',CLOSED:'closed'})[liveCenter[4]]||'unknown';
     liveCenter[6]=source.facilities||[];liveCenter[7]={person:source.contactPerson||'Not recorded',phone:source.contactNumber||'Not recorded'};liveCenter[9]=source.displayId||center[9];
-    liveCenter[10] = {...source,...(attendanceSnapshot.activeOccupancy!=null?{occupied:attendanceSnapshot.activeOccupancy,currentOccupancy:attendanceSnapshot.activeOccupancy,occupancyCount:attendanceSnapshot.activeOccupancy}:{})};
   }
   const details = getEvacuationWindowData(liveCenter);
   const info = centerInformation(liveCenter);
-  const capacityStatus=info.capacity>0&&info.occupied!==null?({AVAILABLE:'Available','NEARLY FULL':'Nearly Full',FULL:'Full'})[centerStatus({status:'OPEN',capacity:info.capacity,occupied:info.occupied})]:'Unknown';
-  const occupancyRate=info.capacity>0&&info.occupied!==null?Math.round(info.occupied/info.capacity*100):null;
+  const capacityStatus=info.availability;
+  const occupancyRate=info.percent;
   const [occupants, setOccupants] = useState([]);
   const [occupantsLoading, setOccupantsLoading] = useState(Boolean(details.id));
   const [occupantsError, setOccupantsError] = useState('');
@@ -78,24 +82,59 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
 
   const households = Object.values(occupants.reduce((groups,record)=>{
     const key=record.householdId||record.id;
-    if(!groups[key])groups[key]={id:key,name:record.household,displayId:record.householdDisplayId||record.householdId||record.id,members:[],recorders:[],checkedInAt:record.checkedInAt};
+    if(!groups[key])groups[key]={id:key,householdId:record.householdId,name:record.household,displayId:record.householdDisplayId||record.householdId||record.id,members:[],recorders:[]};
     const group=groups[key];
     if(record.recordedByName&&!group.recorders.includes(record.recordedByName))group.recorders.push(record.recordedByName);
-    if(asDate(record.checkedInAt)&&(!asDate(group.checkedInAt)||asDate(record.checkedInAt)<asDate(group.checkedInAt)))group.checkedInAt=record.checkedInAt;
-    (record.members||[]).forEach((member,index)=>{const id=member.id||record.id+':'+index;if(!group.members.some(item=>item.key===id))group.members.push({...member,key:id,recordId:record.id,checkedInAt:record.checkedInAt});});
+    (record.members||[]).forEach((member,index)=>{const id=member.id||record.id+':'+index;if(!group.members.some(item=>item.key===id))group.members.push({...member,key:id,centerId:details.id,recordId:record.id,checkedInAt:record.checkedInAt});});
     return groups;
   },Object.create(null)));
   const activeCount=households.reduce((total,household)=>total+household.members.length,0);
-  const checkoutMember=async member=>{
-    if(!canManageAttendance||checkoutBusy||saving||!member.id)return;
-    if(!await confirmCheckout({title:'Check out evacuee?',message:'Check out '+member.name+' only? Other household members will remain checked in.',confirmLabel:'Check out'}))return;
-    setCheckoutBusy(true);setCheckoutError('');
+  const checkout = async operation => {
+    if (!canManageAttendance || checkoutPending.current || saving || occupantsLoading) return;
+    checkoutPending.current = true;
+    setCheckoutBusy(true);
+    setCheckoutError('');
     try {
-      await apiRequest('evacuation-centers/'+encodeURIComponent(details.id)+'/attendance/'+encodeURIComponent(member.recordId)+'/checkout',{method:'POST',body:{memberIds:[member.id]}});
-      try {const result=await apiRequest('evacuation-centers/'+encodeURIComponent(details.id)+'/occupants?summary=1');if(!result?.center||!Array.isArray(result.records)||!result.reconciliation)throw new Error('Invalid attendance response');setAttendanceSnapshot(result);setOccupants(result.records);setOccupantsError('');}
-      catch {setCheckoutError('Checkout saved. Refresh the records to see current attendance.');}
-    }catch(error){setCheckoutError(error.message||'Unable to check out this evacuee.');}
-    finally{setCheckoutBusy(false);}
+      if (await operation()) {
+        setOccupantsLoading(true);
+        setRefreshToken(value => value + 1);
+        window.dispatchEvent(new Event('ligtas:resource-changed'));
+      }
+    } catch (error) {
+      setCheckoutError(error.message || 'Unable to complete checkout.');
+      if (error.status === 409) setRefreshToken(value => value + 1);
+    } finally {
+      checkoutPending.current = false;
+      setCheckoutBusy(false);
+    }
+  };
+  const checkoutMember = member => checkout(async () => {
+    if (!member?.id || !member.recordId || !member.centerId) return false;
+    if (!await confirmCheckout({ title: 'Check out evacuee?', message: 'Check out only ' + member.name + '? Other household members will remain checked in.', confirmLabel: 'Check out' })) return false;
+    await apiRequest('evacuation-centers/' + encodeURIComponent(member.centerId) + '/attendance/' + encodeURIComponent(member.recordId) + '/checkout',
+      { method: 'POST', body: { memberIds: [member.id] } });
+    return true;
+  });
+  const checkoutHousehold = household => checkout(async () => {
+    const path = 'evacuation-centers/' + encodeURIComponent(details.id) + '/attendance/households/' + encodeURIComponent(household.householdId) + '/checkout';
+    const preview = await apiRequest(path);
+    if (preview?.householdId !== household.householdId || typeof preview.confirmation !== 'string' || !preview.members?.length) {
+      throw new Error('The active household attendance could not be confirmed. Refresh before trying again.');
+    }
+    const accepted = await confirmCheckout({ title: 'Check out household?', confirmLabel: 'Check out household',
+      message: <>Review the currently checked-in members. Attendance history will be kept.
+        {preview.members.map(member => <span className="evacuation-window__checkout-member" key={member.memberId}>{member.name} · {member.centerName}</span>)}</> });
+    if (!accepted) return false;
+    const result = await apiRequest(path, { method: 'POST', body: { confirmation: preview.confirmation } });
+    if (!['checked_out', 'already_processed'].includes(result?.status)) throw new Error('Checkout was not confirmed. Refresh before trying again.');
+    return true;
+  });
+  const memberCheckoutTarget = (household, member) => {
+    if (!canManageAttendance || member.requiresReview || member.status !== 'Checked In') return null;
+    const here = household.members.find(active => active.id === member.id);
+    if (here || !canEdit) return here;
+    const stay = member.history?.find(item => item.active);
+    return stay && { id: member.id, name: member.name, recordId: stay.recordId, centerId: stay.centerId };
   };
 
   const startEditing = () => {
@@ -223,8 +262,8 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
                   <span>Capacity</span>
                 </div>
                 <div className="evacuation-window__metric">
-                  <strong>{info.occupied ?? 'Not recorded'}</strong>
-                  <span>Occupied</span>
+                  <strong>{info.occupied ?? 'Unknown'}</strong>
+                  <span>{info.needsReview ? 'Confirmed checked in' : 'Occupied'}</span>
                 </div>
                 <div className="evacuation-window__metric">
                   <strong className="evacuation-window__metric--available">
@@ -257,21 +296,45 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
             {occupantsLoading&&<p className="evacuation-window__occupant-note" role="status">Loading active check-ins...</p>}
             {occupantsError&&<p role="alert" className="evacuation-window__occupant-note">{occupantsError}{attendanceSnapshot?' Showing the last successfully retrieved records.':''}</p>}
             {!occupantsLoading&&!occupantsError&&!occupants.length&&<p className="evacuation-window__occupant-note">No active household check-ins recorded.</p>}
-            {attendanceSnapshot?.reconciliation.state==='legacy_or_unlinked'&&<p role="status" className="evacuation-window__reconciliation">Saved occupancy has no linked active check-in records. It may include legacy or unlinked occupants. The saved count is preserved pending reconciliation.</p>}
+            {attendanceSnapshot?.reconciliation.state==='legacy_or_unlinked'&&<p role="status" className="evacuation-window__reconciliation">Saved occupancy of {attendanceSnapshot.reconciliation.savedOccupancy} has no linked active check-in records. It may include legacy or unlinked occupants. The saved count is preserved pending reconciliation.</p>}
             {attendanceSnapshot&&['review_required','unknown'].includes(attendanceSnapshot.reconciliation.state)&&<p role="status" className="evacuation-window__reconciliation">Occupancy and attendance require review. {attendanceSnapshot.reconciliation.aliasMismatch?'Saved occupancy totals differ. ':''}Saved occupancy: {attendanceSnapshot.reconciliation.savedOccupancy??'Not recorded'}; recorded members: {attendanceSnapshot.reconciliation.recordedMembers}; active household members: {attendanceSnapshot.reconciliation.activeMembers}. No counts have been changed.</p>}
-            <div className="evacuation-window__occupant-list">{households.map(household=><details className="evacuation-window__household-card" key={household.id} data-no-translate>
-              <summary><span><strong>{household.name}</strong><small title={household.id}>{household.displayId}</small></span><span><b>{household.members.length} active {household.members.length===1?'member':'members'}</b><small>{household.checkedInAt?timestamp(household.checkedInAt):'Check-in time not recorded'}</small></span></summary>
-              {attendanceSnapshot?.households?.filter(roster=>roster.id===household.id).map(roster=><div key={roster.id}>
-                <div className="evacuation-window__household-meta"><span>{roster.head ? 'Head: ' + roster.head : 'Household head not recorded'}</span><span>{roster.displayId || household.displayId} · {roster.barangayId || 'Barangay not recorded'}</span><span>{roster.totalMembers} total members · {household.members.length} at this center · {roster.checkedInCount} checked in across all centers</span></div>
-                {roster.members.map(member=><div key={member.id} className="evacuation-window__member">
-                  <div className="evacuation-window__occupant-person"><span><strong>{member.name}</strong><small>{member.status}{member.centerName?' · '+member.centerName:''}</small><small>{member.checkedInAt!=null?'Check-in: '+timestamp(member.checkedInAt):''}{member.checkedOutAt!=null?' · Check-out: '+timestamp(member.checkedOutAt):''}</small>{member.requiresReview&&<small role="status">Attendance needs administrator review.</small>}</span>
-                  {canManageAttendance&&household.members.some(active=>active.id===member.id)&&<button type="button" disabled={checkoutBusy||saving} aria-label={'Check out '+member.name} onClick={()=>checkoutMember(household.members.find(active=>active.id===member.id))}>Check out</button>}</div>
-                  {member.history?.length>0&&<details className="evacuation-window__member-history"><summary>{'Attendance history for '+member.name}</summary>{member.history.map(stay=><div key={stay.recordId+':'+stay.centerId}><strong>{stay.centerName}</strong><small>Check-in: {timestamp(stay.checkedInAt)}</small><small>{stay.active?'Currently checked in':'Check-out: '+timestamp(stay.checkedOutAt)}</small></div>)}</details>}
-                </div>)}
-
-              </div>)}
-              <div><small>Checked in by: {household.recorders.join(', ')||'Not recorded'}</small>{household.members.filter(member=>!attendanceSnapshot?.households?.some(roster=>roster.id===household.id&&roster.members.some(item=>item.id===member.id))).map(member=><div className="evacuation-window__occupant-person" key={member.key}><span>{member.name}{member.relationship&&<small>{member.relationship}</small>}<small>Checked In · {details.name} · {timestamp(member.checkedInAt)}</small></span>{canManageAttendance&&member.id&&<button type="button" disabled={checkoutBusy||saving} aria-label={'Check out '+member.name} onClick={()=>checkoutMember(member)}>Check out</button>}</div>)}</div>
-            </details>)}</div>
+            <div className="evacuation-window__occupant-list">{households.map(household => {
+              const roster = attendanceSnapshot?.households?.find(item => item.id === household.id);
+              const barangay = roster?.barangayId ? formatBarangay(roster.barangayId) : '';
+              const disabled = checkoutBusy || saving || occupantsLoading || Boolean(occupantsError);
+              return <div className="evacuation-window__household-card" key={household.id} data-no-translate>
+                <details>
+                  <summary><span><strong>{roster?.name || household.name}</strong><small title={household.id}>{roster?.displayId || household.displayId}{barangay ? ' · ' + barangay : ''}</small></span>
+                    <b>{household.members.length} at this center</b></summary>
+                  {roster && <>
+                    <div className="evacuation-window__household-meta"><span>{roster.head ? 'Household head: ' + roster.head : 'Household head not recorded'}</span>
+                      <span>{roster.checkedInCount} of {roster.totalMembers} members checked in across all centers</span></div>
+                    {roster.members.map(member => {
+                      const target = memberCheckoutTarget(household, member);
+                      return <div key={member.id} className="evacuation-window__member">
+                        <div className="evacuation-window__occupant-person"><span><strong>{member.name}</strong><small>{member.status}</small>
+                          {member.centerName && <small>{member.status === 'Checked In' ? 'Current center: ' : 'Previous center: '}{member.centerName}</small>}
+                          <small>{member.checkedInAt != null ? 'Check-in: ' + timestamp(member.checkedInAt) : ''}{member.checkedOutAt != null ? ' · Check-out: ' + timestamp(member.checkedOutAt) : ''}</small>
+                          {member.requiresReview && <small role="status">Attendance needs administrator review.</small>}</span>
+                          {target && <button type="button" disabled={disabled} aria-label={'Check out '+member.name} onClick={() => checkoutMember(target)}>Check out</button>}
+                        </div>
+                        {member.history?.length > 0 && <details className="evacuation-window__member-history"><summary>{'Attendance history for ' + member.name}</summary>
+                          {member.history.map(stay => <div key={stay.recordId + ':' + stay.centerId}><strong>{stay.centerName}</strong><small>Check-in: {timestamp(stay.checkedInAt)}</small>
+                            <small>{stay.active ? 'Currently checked in' : 'Check-out: ' + timestamp(stay.checkedOutAt)}</small></div>)}</details>}
+                      </div>;
+                    })}
+                  </>}
+                  {household.members.filter(member => !roster?.members.some(item => item.id === member.id)).map(member =>
+                    <div className="evacuation-window__occupant-person" key={member.key}><span>{member.name}{member.relationship && <small>{member.relationship}</small>}
+                      <small>Checked In · Current center: {details.name}</small><small>Check-in: {timestamp(member.checkedInAt)}</small></span>
+                      {canManageAttendance && member.id && <button type="button" disabled={disabled} aria-label={'Check out ' + member.name} onClick={() => checkoutMember(member)}>Check out</button>}
+                    </div>)}
+                  {household.recorders.length > 0 && <small>Checked in by: {household.recorders.join(', ')}</small>}
+                </details>
+                {canEdit && canManageAttendance && household.householdId && household.members.some(member => member.id) &&
+                  <button type="button" className="evacuation-window__household-checkout" disabled={disabled} aria-label={'Check out household ' + household.name} onClick={() => checkoutHousehold(household)}>Check Out Household</button>}
+              </div>;
+            })}</div>
             <details className="evacuation-window__checkout-history">
               <summary>Check-out history</summary>
               {attendanceSnapshot?.checkoutHistory?.map(stay=><div className="evacuation-window__occupant-person" key={stay.recordId+':'+stay.memberId} data-no-translate><span>{stay.name}<small>{stay.household} · {stay.centerName}</small><small>Checked Out · Check-in: {timestamp(stay.checkedInAt)} · Check-out: {timestamp(stay.checkedOutAt)}</small></span></div>)}

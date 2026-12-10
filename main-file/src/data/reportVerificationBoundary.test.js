@@ -10,7 +10,7 @@ function sources(directory) {
 }
 
 test('all Web production source including legacy report components lacks verification actions', () => {
-  const forbidden = /Verify\s*(?:&|and|&amp;)\s*Group|Verify Report Only|Approve Report|\b(?:onApprove|onVerify|approveReport|verifyReport|verifiedBy)\s*[:=(]|\bstatus\s*:\s*['"]Verified['"]|\baction\s*:\s*['"]report_verified['"]/i;
+  const forbidden = /Verify\s*(?:&|and|&amp;)\s*Group|Verify Report Only|Approve Report|Deny Report|Reject Report|\b(?:onApprove|onVerify|onDeny|approveReport|verifyReport|rejectReport|denyReport|verifiedBy)\s*[:=(]|\bstatus\s*:\s*['"]Verified['"]|\baction\s*:\s*['"]report_(?:verified|rejected)['"]/i;
   const files = [...sources(join(process.cwd(), 'src')), ...sources(join(process.cwd(), 'public'))];
   const found = files.filter(file => forbidden.test(readFileSync(file, 'utf8')));
   expect(found).toEqual([]);

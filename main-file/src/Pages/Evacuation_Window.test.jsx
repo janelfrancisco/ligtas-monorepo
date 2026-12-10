@@ -44,14 +44,14 @@ test('saving a center sends configured capacity and expected update version with
 
 test('legacy occupancy remains visible with a reconciliation notice and header metadata moves into the body',async()=>{
  apiRequest.mockResolvedValue({center:{...rawCenter,occupied:12,currentOccupancy:12,occupancyCount:12},records:[],reconciliation:{state:'legacy_or_unlinked',savedOccupancy:12,recordedMembers:0,activeMembers:0}});
- render(<EvacuationWindow center={center} onClose={jest.fn()}/>);expect(await screen.findByText(/saved count is preserved pending reconciliation/)).toBeInTheDocument();const header=document.querySelector('.evacuation-window__header');expect(header).toHaveTextContent('Balagtas Gym');expect(header).toHaveTextContent('Open');expect(header).not.toHaveTextContent('Town Plaza');expect(document.querySelector('.evacuation-window__location-info')).toHaveTextContent('Town Plaza');expect(screen.queryByText(/Currently inside/)).not.toBeInTheDocument();expect(document.querySelector('.evacuation-window__metrics')).toHaveTextContent('12');expect(screen.getByRole('heading',{name:/Active Evacuees/})).toBeInTheDocument();
+ render(<EvacuationWindow center={center} onClose={jest.fn()}/>);expect(await screen.findByText(/saved occupancy of 12/i)).toHaveTextContent(/saved count is preserved pending reconciliation/);const header=document.querySelector('.evacuation-window__header');expect(header).toHaveTextContent('Balagtas Gym');expect(header).toHaveTextContent('Open');expect(header).not.toHaveTextContent('Town Plaza');expect(document.querySelector('.evacuation-window__location-info')).toHaveTextContent('Town Plaza');expect(screen.queryByText(/Currently inside/)).not.toBeInTheDocument();expect(document.querySelector('.evacuation-window__metrics')).toHaveTextContent('Unknown');expect(screen.getByRole('heading',{name:/Active Evacuees/})).toBeInTheDocument();
 });
 test('active records show actual household details and View Records reveals the roster without mutation',async()=>{
  apiRequest.mockResolvedValue({center:{...rawCenter,occupied:1},records:[{id:'record-original',household:'Recorded Household',householdDisplayId:'HH-00001',peopleCount:1,checkedInAt:'2026-11-21T01:00:00Z',recordedByName:'Recorded Official',members:[{id:'member',name:'Recorded Member',relationship:'Head'}]}],reconciliation:{state:'matched',savedOccupancy:1,recordedMembers:1,activeMembers:1}});
  render(<EvacuationWindow center={center} onClose={jest.fn()}/>);await screen.findByText('Recorded Household');expect(screen.getByText('Recorded Member').closest('details')).not.toHaveAttribute('open');fireEvent.click(screen.getByText('Recorded Household').closest('summary'));expect(screen.getByText('Recorded Member')).toBeInTheDocument();expect(screen.getByText('Checked in by: Recorded Official')).toBeInTheDocument();expect(screen.getByText('HH-00001')).toBeInTheDocument();expect(apiRequest.mock.calls.every(([,options])=>!options.method)).toBe(true);
 });
 test('open modal polls attendance and refreshes displayed occupancy without resetting source records',async()=>{
- jest.useFakeTimers();try{apiRequest.mockResolvedValueOnce({center:rawCenter,records:[],reconciliation:{state:'matched',savedOccupancy:0,recordedMembers:0,activeMembers:0}}).mockResolvedValue({center:{...rawCenter,occupied:2},records:[],reconciliation:{state:'legacy_or_unlinked',savedOccupancy:2,recordedMembers:0,activeMembers:0}});render(<EvacuationWindow center={center} onClose={jest.fn()}/>);await screen.findByText('No active household check-ins recorded.');await require('@testing-library/react').act(async()=>{jest.advanceTimersByTime(15000);});expect(apiRequest).toHaveBeenCalledTimes(2);expect(document.querySelector('.evacuation-window__metrics')).toHaveTextContent('2');expect(rawCenter.occupied).toBe(0);}finally{jest.useRealTimers();}
+ jest.useFakeTimers();try{apiRequest.mockResolvedValueOnce({center:rawCenter,records:[],reconciliation:{state:'matched',savedOccupancy:0,recordedMembers:0,activeMembers:0}}).mockResolvedValue({center:{...rawCenter,occupied:2},records:[],reconciliation:{state:'legacy_or_unlinked',savedOccupancy:2,recordedMembers:0,activeMembers:0}});render(<EvacuationWindow center={center} onClose={jest.fn()}/>);await screen.findByText('No active household check-ins recorded.');await require('@testing-library/react').act(async()=>{jest.advanceTimersByTime(15000);});expect(apiRequest).toHaveBeenCalledTimes(2);expect(screen.getByText(/saved occupancy of 2/i)).toBeInTheDocument();expect(document.querySelector('.evacuation-window__metrics')).toHaveTextContent('Unknown');expect(rawCenter.occupied).toBe(0);}finally{jest.useRealTimers();}
 });
 
 test('attendance polling does not replace the edit version captured when editing began',async()=>{
@@ -68,7 +68,7 @@ test('household cards combine partial check-ins and check out only the chosen me
  const initial={center:{...rawCenter,occupied:3},activeOccupancy:3,records:[first,second],reconciliation:{state:'matched',recordedMembers:3,activeMembers:3}};
  apiRequest.mockImplementation((path,options)=>options?.method==='POST'?Promise.resolve({status:'partially_checked_out'}):Promise.resolve(initial));
  render(<EvacuationWindow center={center} onClose={jest.fn()} canManageAttendance/>);
- await screen.findByText('Example household');expect(document.querySelectorAll('.evacuation-window__household-card')).toHaveLength(1);expect(screen.getByText('3 active members')).toBeInTheDocument();
+ await screen.findByText('Example household');expect(document.querySelectorAll('.evacuation-window__household-card')).toHaveLength(1);expect(screen.getByText('3 at this center')).toBeInTheDocument();
  fireEvent.click(screen.getByText('Example household').closest('summary'));fireEvent.click(screen.getByRole('button',{name:'Check out Member One'}));
  const dialog=await screen.findByRole('alertdialog');fireEvent.click(require('@testing-library/react').within(dialog).getByRole('button',{name:'Check out',exact:true}));
  await waitFor(()=>expect(apiRequest).toHaveBeenCalledWith('evacuation-centers/center-1/attendance/record-one/checkout',{method:'POST',body:{memberIds:['one']}}));expect(first.members).toHaveLength(2);
@@ -99,5 +99,35 @@ test('one independently expandable history belongs to each member and never repe
  expect(history.closest('details')).toHaveTextContent('Maria previous center');expect(history.closest('details')).not.toHaveTextContent('Juan previous center');
  expect(screen.getByText('Attendance history for Juan').closest('details')).toHaveTextContent('Juan previous center');
  expect(screen.getAllByRole('button',{name:'Check out Maria'})).toHaveLength(1);expect(screen.queryByRole('button',{name:'Check out Juan'})).not.toBeInTheDocument();
- expect(screen.getByText(/2 total members/)).toBeInTheDocument();expect(screen.getByText(/Head: Household Head/)).toBeInTheDocument();
+ expect(screen.getByText(/2 of 2 members checked in/)).toBeInTheDocument();expect(screen.getByText(/Household head: Household Head/)).toBeInTheDocument();
+});
+
+test('whole-household checkout previews members at each center and only sends the confirmation after approval', async () => {
+ const household = {id:'H-ABCDE', name:'Example Household', head:'Ari', displayId:'HH-00001', barangayId:'barangay_borol_2nd',
+   totalMembers:3, checkedInCount:2, members:[
+     {id:'a', name:'Ari', status:'Checked In', centerName:'Balagtas Gym', history:[{recordId:'stay-a',centerId:'center-1',active:true}]},
+     {id:'b', name:'Bo', status:'Checked In', centerName:'Second Center', history:[{recordId:'stay-b',centerId:'center-2',active:true}]},
+     {id:'c', name:'Cal', status:'Checked Out', centerName:'Old Center', history:[]},
+   ]};
+ const path = 'evacuation-centers/center-1/attendance/households/H-ABCDE/checkout';
+ const preview = {householdId:household.id, confirmation:'server-confirmation',
+   members:[{memberId:'a',name:'Ari',centerName:'Balagtas Gym'},{memberId:'b',name:'Bo',centerName:'Second Center'}]};
+ const snapshot = {center:{...rawCenter,occupied:51}, records:[{id:'stay-a',householdId:household.id,household:household.name,members:[household.members[0]]}],
+   households:[household], occupancy:{confirmed:1,available:null,state:'review_required'},
+   reconciliation:{state:'review_required',savedOccupancy:51,recordedMembers:1,activeMembers:1}};
+ apiRequest.mockImplementation(async (request, options) => request === path ? options?.method === 'POST' ? {status:'checked_out'} : preview : snapshot);
+ render(<EvacuationWindow center={center} onClose={jest.fn()} canEdit/>);
+ expect(await screen.findByText(/Current center: Second Center/)).toBeInTheDocument();
+ expect(screen.getByText(/Previous center: Old Center/)).toBeInTheDocument();
+ expect(screen.getByText(/Barangay Borol 2nd/)).toBeInTheDocument();
+ expect(document.querySelector('.evacuation-window__metrics')).toHaveTextContent('1Confirmed checked in');
+ expect(document.querySelector('.evacuation-window__metrics')).toHaveTextContent('UnknownAvailable');
+ fireEvent.click(screen.getByRole('button',{name:'Check out household Example Household'}));
+ expect(await screen.findByText('Ari · Balagtas Gym')).toBeInTheDocument();
+ expect(screen.getByText('Bo · Second Center')).toBeInTheDocument();
+ expect(screen.queryByText('Cal · Old Center')).not.toBeInTheDocument();
+ expect(apiRequest.mock.calls.every(([, options])=>options?.method !== 'POST')).toBe(true);
+ fireEvent.click(screen.getByRole('button',{name:'Check out household',exact:true}));
+ await waitFor(()=>expect(apiRequest).toHaveBeenCalledWith(path,{method:'POST',body:{confirmation:'server-confirmation'}}));
+ expect(apiRequest.mock.calls.filter(([request,options])=>request===path&&options?.method==='POST')).toHaveLength(1);
 });

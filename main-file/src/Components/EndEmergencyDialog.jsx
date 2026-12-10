@@ -33,8 +33,11 @@ export default function EndEmergencyDialog({ onClose, onEnded }) {
     {!summary&&!error&&<p role="status">Verifying emergency operations…</p>}
     {summary&&<>
       <p>{summary.activeFloodReports} active flood reports · {summary.activeAlertCount} active alerts · {summary.checkedInMembers} checked-in members</p>
-      <p><a href="/Reports_Management" target="_blank" rel="noreferrer">Review reports</a> · <a href="/Evacuation_Centers" target="_blank" rel="noreferrer">Review evacuation attendance</a></p>
-      <ul className="end-emergency__centers">{summary.centers.map(center=><li key={center.id}>{center.name}: {center.checkedInMembers} active members; saved occupancy {center.savedOccupancy??'not recorded'}</li>)}</ul>
+      <ul className="end-emergency__centers">{summary.centers.map(center=><li key={center.id}>
+        {center.name} · {center.confirmedOccupancy ?? center.checkedInMembers} {center.confirmedOccupancy == null ? 'recorded' : 'confirmed'} checked in
+        {center.available != null ? ' · ' + center.available + ' available' : ''}
+        {center.occupancyState && center.occupancyState !== 'matched' ? ' · occupancy needs review (saved ' + (center.savedOccupancy ?? 'unknown') + ')' : ''}
+      </li>)}</ul>
       <fieldset disabled={busy||confirming}><legend>Choose active alerts to close (optional)</legend>
         <div className="end-emergency__alerts">{summary.alerts.map(alert=><label key={alert.id} className="end-emergency__alert"><input type="checkbox" checked={selected.includes(alert.id)} onChange={event=>setSelected(current=>event.target.checked?[...current,alert.id]:current.filter(id=>id!==alert.id))}/><span>{alert.displayId||alert.id} · {alert.title}</span></label>)}</div>
       </fieldset>

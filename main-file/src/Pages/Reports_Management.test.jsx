@@ -45,7 +45,7 @@ test('admin retains filters, cards and exports without report verification or di
  expect(details.queryByText('Manage grouping')).not.toBeInTheDocument();
  expect(details.queryByRole('button',{name:'Get Directions'})).not.toBeInTheDocument();
  expect(details.queryByRole('link',{name:'Get Directions'})).not.toBeInTheDocument();
- expect(screen.getByRole('button',{name:'Deny Report'})).toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:'Deny Report'})).not.toBeInTheDocument();
  expect(save).not.toHaveBeenCalled();
 });
 test('only flood and road categories appear between search and review status, replacing the four tabs',()=>{
@@ -75,7 +75,7 @@ test('LGU can resolve approved reports without approving or rejecting them',asyn
  fireEvent.change(screen.getByRole('combobox',{name:'Report status'}),{target:{value:'approved'}});
  fireEvent.click(screen.getByRole('button',{name:'View report'}));
  expect(screen.queryByRole('button',{name:'Approve Report'})).not.toBeInTheDocument();
- expect(screen.getByRole('button',{name:'Deny Report'})).toBeInTheDocument();
+ expect(screen.queryByRole('button',{name:'Deny Report'})).not.toBeInTheDocument();
  fireEvent.click(screen.getByRole('button',{name:'Mark Resolved'}));fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Resolve report',exact:true}));
  await waitFor(()=>expect(save).toHaveBeenCalledWith('/road-1',{method:'PATCH',body:{status:'Resolved'}}));
  await waitFor(()=>expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
