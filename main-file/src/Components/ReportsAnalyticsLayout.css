@@ -113,3 +113,32 @@
 @media (max-width:560px) { .ra-page.ra-analytics-page .ra-titlebar h1 { font-size:22px; } .ra-page.ra-analytics-page .ra-title-actions { align-self:flex-start; } .ra-page.ra-analytics-page .ra-panel { padding:14px!important; } .ra-page.ra-analytics-page .ra-rank-row > b { font-size:11px; } }
 
 .ra-global-filters{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-bottom:18px}.ra-global-filters label{display:flex;flex-direction:column;gap:6px;font-size:12px;flex:1;min-width:145px}.ra-global-filters :is(input,select,button),.ra-global-filters>button{min-height:38px;padding:8px;border:1px solid #cbd5e1;border-radius:7px;background:var(--app-surface,#fff);color:inherit;font:inherit;font-size:12px}.ra-response-values{display:flex;flex-wrap:wrap;gap:20px}.ra-response-values p{font-size:12px;flex:1;min-width:140px}.ra-response-values strong{display:block;margin-top:8px;font-size:21px;font-weight:600}.ra-response-performance,.ra-incident-analytics{margin-bottom:16px}.ra-response-performance h2,.ra-incident-analytics h2{font-size:14px}.ra-incident-analytics>p{font-size:11px;color:#64748b;line-height:1.7}.ra-status-donut>div{display:flex;flex-direction:column;align-items:center;justify-content:center}.ra-status-donut strong{font-size:26px}.ra-status-donut small{font-size:11px}.ra-page.ra-analytics-page .ra-month-chart text{font-size:12px;fill:var(--app-text,#475569)}.ra-page.ra-analytics-page .ra-month-chart{min-width:640px}
+
+/* Equal ranking panels with independent keyboard-accessible lists. */
+body #root .ra-page.ra-analytics-page .ra-ranking-grid { align-items: stretch; }
+body #root .ra-page.ra-analytics-page :is(.ra-barangay-panel, .ra-roads-panel) {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  box-sizing: border-box;
+  height: 410px;
+  min-height: 0;
+}
+body #root .ra-page.ra-analytics-page :is(.ra-barangay-list, .ra-road-list) {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  align-content: start;
+  padding-right: 6px;
+  scrollbar-gutter: stable;
+}
+body #root .ra-page.ra-analytics-page .ra-rank-footer { flex-shrink: 0; margin-top: 12px; }
+body #root .ra-page.ra-analytics-page :is(.ra-barangay-list, .ra-road-list):focus-visible { outline: 2px solid var(--app-focus-ring, #3574c9); outline-offset: 2px; border-radius: 6px; }
+@media (max-width: 640px) {
+  body #root .ra-page.ra-analytics-page :is(.ra-barangay-panel, .ra-roads-panel) { height: 360px; }
+}
+@media print {
+  body #root .ra-page.ra-analytics-page :is(.ra-barangay-panel, .ra-roads-panel) { height: auto; }
+  body #root .ra-page.ra-analytics-page :is(.ra-barangay-list, .ra-road-list) { overflow: visible; flex: none; }
+}

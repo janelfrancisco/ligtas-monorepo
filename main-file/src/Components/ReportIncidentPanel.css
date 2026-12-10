@@ -1,7 +1,39 @@
-.report-incident{margin-top:18px;padding-top:16px;border-top:1px solid #e2e8f0;font-family:Lexend,sans-serif;color:#1e293b}
-.report-incident header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.report-incident h3{font-size:14px;margin:0;font-weight:600}.report-incident header>span,.report-incident p{font-size:12px;line-height:1.6;color:#64748b}.report-incident>input{box-sizing:border-box;width:100%;padding:9px 12px;border:1px solid #dbe3ee;border-radius:7px;font:inherit;font-size:12px}
-.report-incident__list{max-height:250px;overflow-y:auto;margin:8px 0}.report-incident__list article{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #edf2f7}.report-incident__list label{display:flex;gap:10px;align-items:flex-start;flex:1;min-width:0}.report-incident__list label>span{display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere}.report-incident__list strong{font-size:12px;font-weight:500}.report-incident__list small{font-size:11px;color:#64748b;line-height:1.5}.report-incident__list img{width:48px;height:44px;object-fit:cover;border-radius:5px}.report-incident__list input{accent-color:#2563eb}
-.report-incident__actions{display:flex;gap:8px;flex-wrap:wrap}.report-incident__actions button{font:inherit;font-size:12px;min-height:36px;padding:8px 12px;border:1px solid #bfdbfe;border-radius:7px;background:#eff6ff;color:#1d4ed8}.report-incident__actions button:first-child{background:#2563eb;color:white;border-color:#2563eb}.report-incident button:disabled{opacity:.5;cursor:default}.report-incident .report-incident__error{color:#b91c1c}
-.rm-incident-badge{display:block;margin-top:5px;font-size:10px;line-height:1.5;color:#1d4ed8;font-weight:500;white-space:normal}
-
-.report-incident__management{margin-top:12px}.report-incident__management summary{font-size:12px;font-weight:500;color:#1d4ed8;cursor:pointer;padding:8px 0}.report-incident__management>input{box-sizing:border-box;width:100%;padding:8px;border:1px solid #dbe3ee;border-radius:7px;font:inherit;font-size:12px}
+/* Scoped to report details so grouping follows the LigTAS controls and surfaces. */
+.report-incident {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--app-border, #dbe5f0);
+  font-family: Lexend, sans-serif;
+  color: var(--app-text, #1e293b);
+}
+.report-incident > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.reports-window__body .report-incident h3 { margin: 0; color: var(--app-heading, #26384d); font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.report-incident > header > span { padding: 4px 8px; border-radius: 6px; background: var(--app-raised, #eff6ff); color: var(--app-text, #2055a1); font-size: 11px; line-height: 1.5; }
+.report-incident p { color: var(--app-muted, #64748b); font-size: 12px; line-height: 1.6; }
+.report-incident__list { display: grid; align-content: start; gap: 8px; max-height: 300px; overflow-y: auto; margin: 12px 0; padding-right: 4px; scrollbar-gutter: stable; }
+.report-incident__list article { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px; border: 1px solid var(--app-border, #dbe5f0); border-radius: 10px; background: var(--app-surface, #fff); }
+.report-incident__list .report-incident__selected { border-color: var(--app-focus-ring, #93b8ee); background: var(--app-raised, #f5f9ff); }
+.report-incident__list label { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; cursor: pointer; }
+.report-incident__list .report-incident__copy { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
+.report-incident__list strong { color: var(--app-heading, #26384d); font-size: 12px; line-height: 1.6; font-weight: 500; }
+.report-incident__list small { color: var(--app-muted, #64748b); font-size: 11px; line-height: 1.6; }
+.report-incident__list label > input[type='checkbox'] { flex: 0 0 18px; width: 18px; height: 18px; min-height: 18px; margin: 2px 0 0; padding: 0; accent-color: #2563eb; }
+.report-incident__list a { display: block; flex: 0 0 56px; width: 56px; height: 56px; border-radius: 8px; overflow: hidden; }
+.report-incident__list img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.report-incident button { min-height: 38px; padding: 8px 12px; border: 1px solid var(--app-border, #cbdcf0); border-radius: 8px; color: var(--app-text, #2055a1); background: var(--app-surface, #fff); font: inherit; font-size: 12px; line-height: 1.5; cursor: pointer; }
+.report-incident__list button { flex-shrink: 0; }
+.report-incident button:disabled { opacity: .5; cursor: default; }
+.report-incident__management { margin-top: 12px; border: 1px solid var(--app-border, #dbe5f0); border-radius: 10px; padding: 0 12px 12px; background: var(--app-control, #f8fafc); }
+.report-incident__management:not([open]) { padding-bottom: 0; }
+.report-incident__management summary { min-height: 44px; box-sizing: border-box; padding: 12px 0; font-size: 12px; font-weight: 500; line-height: 20px; color: var(--app-text, #2055a1); cursor: pointer; }
+.report-incident__management > input { box-sizing: border-box; width: 100%; min-height: 40px; padding: 9px 12px; border: 1px solid var(--app-border, #cbdcf0); border-radius: 8px; background: var(--app-surface, #fff); color: var(--app-text, #26384d); font: inherit; font-size: 12px; }
+.report-incident__actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+.report-incident__actions button:first-child { background: #2563eb; color: #fff; border-color: #2563eb; }
+.report-incident .report-incident__error { color: #b91c1c; }
+.rm-incident-badge { display: block; margin-top: 5px; font-size: 10px; line-height: 1.5; color: #1d4ed8; font-weight: 500; white-space: normal; }
+@media (max-width: 480px) {
+  .report-incident__list article { flex-wrap: wrap; padding: 10px; gap: 8px; }
+  .report-incident__list article > .report-incident__copy { flex-basis: 100%; }
+  .report-incident__list article > button { margin-left: auto; }
+  .report-incident__actions button { flex: 1; }
+}

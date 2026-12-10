@@ -135,7 +135,7 @@ const Reports_Analytics = () => {
         </article></section>
       <section className='ra-ranking-grid' aria-label='Location analytics'><article className='ra-panel ra-barangay-panel'>
           <header className='ra-panel-heading'><div><h2><Pin />Reports by Barangay</h2></div></header>
-          {!barangays.length&&<p className='ra-analytics-empty'>No reports in this period.</p>}<div className='ra-barangay-list'>{barangays.map(([name, count], index) => <div className='ra-rank-row' key={`${name}-${index}`}><span className={index === 0 ? 'active' : ''}>{index + 1}</span><b>{name}</b><i><em style={{ width: `${getPercentage(count, view?.barangayMaximum || 1)}%` }} /></i><strong>{count}</strong></div>)}</div>
+          {!barangays.length&&<p className='ra-analytics-empty'>No reports in this period.</p>}<div className='ra-barangay-list' tabIndex={barangays.length ? 0 : undefined} role="region" aria-label="Reports by barangay ranking">{barangays.map(([name, count], index) => <div className='ra-rank-row' key={`${name}-${index}`}><span className={index === 0 ? 'active' : ''}>{index + 1}</span><b>{name}</b><i><em style={{ width: `${getPercentage(count, view?.barangayMaximum || 1)}%` }} /></i><strong>{count}</strong></div>)}</div>
           <footer className='ra-rank-footer'><span>Total: <b>{view?.total ?? '—'} reports</b> across {barangays.length} saved barangay groups</span><b>{view?.barangayLeader || ''}</b></footer>
         </article><article className='ra-panel ra-roads-panel'>
           <header className='ra-panel-heading'><div><h2><Alert />Most Reported Roads</h2></div></header>
@@ -143,7 +143,7 @@ const Reports_Analytics = () => {
           {!roads.length && <p className='ra-analytics-empty'>No named road reports loaded.</p>}
         </article></section>
       <section className="ra-panel ra-response-performance" aria-label="Response Performance"><h2>Response Performance</h2><div className="ra-response-values"><p>Average Verification Time<strong>{current?.verification?.count ? duration(current.verification.averageMinutes) : current ? 'No reliable verification timestamps' : 'Unavailable'}</strong></p>{current?.resolution?.count>0&&<p>Average Resolution Time<strong>{duration(current.resolution.averageMinutes)}</strong></p>}</div></section>
-      <section className="ra-panel ra-incident-analytics" aria-label="Incident Analytics"><h2>Incident Analytics</h2>{view?.incidents?<><div className="ra-response-values">{[['Confirmed incidents','confirmedIncidents'],['Grouped incidents','groupedIncidents'],['Supporting reports','supportingReports'],['Individual reports','individualReports']].map(([label,key])=><p key={key}>{label}<strong>{view.incidents[key].toLocaleString('en-PH')}</strong></p>)}</div><p>Confirmed incidents count each verified group once and each ungrouped verified report once, including resolved records. Supporting reports count original reports linked to groups within the selected filters.</p></>:<p>Incident analytics are unavailable.</p>}</section>
+      <section className="ra-panel ra-incident-analytics" aria-label="Incident Analytics"><h2>Incident Analytics</h2>{view?.incidents?<><div className="ra-response-values">{[['Confirmed incidents','confirmedIncidents'],['Grouped incidents','groupedIncidents'],['Supporting reports','supportingReports'],['Individual reports','individualReports']].map(([label,key])=><p key={key}>{label}<strong>{view.incidents[key].toLocaleString('en-PH')}</strong></p>)}</div></>:<p>Incident analytics are unavailable.</p>}</section>
     </main>
   </div>
 }

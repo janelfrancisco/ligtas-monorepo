@@ -8,6 +8,8 @@ beforeEach(() => { jest.clearAllMocks(); apiRequest.mockResolvedValue([{ id: 're
 test('grouping requires verified records and sends exact IDs with a server-side review guard', async () => {
   const saved = jest.fn(); render(<ReportIncidentPanel report={{id:report.id,type:'flood',status:'Verified'}} records={records} onSaved={saved} />);
   await screen.findAllByText(/Potentially related/);fireEvent.click(screen.getByText('Manage grouping'));
+  expect(screen.queryByText(/suggestions use/i)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Administrators may group verified reports across barangays/)).not.toBeInTheDocument();
   expect(screen.queryByText('Other group')).not.toBeInTheDocument(); expect(screen.queryByText('Road report')).not.toBeInTheDocument();
   expect(screen.queryByRole('checkbox', { name: /Pending report/ })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Group Reports' })).toBeDisabled();
