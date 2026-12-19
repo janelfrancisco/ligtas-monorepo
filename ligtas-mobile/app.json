@@ -1,0 +1,89 @@
+{
+  "expo": {
+    "name": "LigTAS",
+    "slug": "ligtas-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/ligtas-logo-blue-transparent.png",
+    "scheme": "ligtasmobile",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "icon": "./assets/images/ligtas-logo-blue-transparent.png"
+    },
+    "android": {
+      "versionCode": 33,
+      "softwareKeyboardLayoutMode": "resize",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/ligtas-logo-blue-transparent.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.anonymous.ligtasmobile",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.VIBRATE"
+      ],
+      "icon": "./assets/images/ligtas-logo-blue-transparent.png"
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/ligtas-logo-white.jpg"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow LigTAS to show your current location and find nearby evacuation centers while you use the map."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow LigTAS to scan household QR codes for evacuation attendance.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/ligtas-logo-white.jpg",
+          "imageWidth": 280,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#ffffff"
+          }
+        }
+      ],
+      "expo-font",
+      "expo-image",
+      "expo-web-browser",
+      "expo-status-bar",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "Allow LigTAS to save your household QR image to your photos.",
+          "granularPermissions": [
+            "photo"
+          ],
+          "isAccessMediaLocationEnabled": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "703e2915-bc5a-4992-baf3-2dabe38792a1"
+      }
+    },
+    "owner": "ligtass-team"
+  }
+}

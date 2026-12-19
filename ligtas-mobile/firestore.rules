@@ -1,0 +1,209 @@
+// Report routing: only the backend creates reports and road mirrors, after resolving the incident pin.
+// reports.barangayId and roadConditions.barangayId are the incident barangay, never the reporter home.
+// Existing client review updates cannot change the incident coordinates or assigned barangay.
+// Household membership model: households contain stable member IDs, optional userId links,
+// and memberUids for access. users.householdId/householdMemberId identify the approved link.
+// householdRequests contain requester name, selected memberId, requestType and decision.
+// Membership writes and household creation use authenticated backend transactions.
+// Residents read only their own requests, and heads read requests for their household.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Disabled profiles must lose private access even while an issued ID token is valid.
+    function authenticated() { return request.auth != null; }
+    function signedIn() { return authenticated()
+      && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+      && profile().get('disabled', false) != true; }
+    function owner(id) { return signedIn() && request.auth.uid == id; }
+    function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function admin() { return signedIn() && profile().role in ['LGU_ADMIN', 'lgu_mdrrmo', 'lguAdmin', 'mdrrmo']; }
+    function official() { return admin() || (signedIn() && profile().role in ['BARANGAY_OFFICIAL', 'barangay_official', 'barangayOfficial']); }
+    function resident() { return signedIn() && profile().role in ['RESIDENT', 'resident']; }
+    function inArea(data) { return admin() || (official() && profile().barangayId != null && data.barangayId == profile().barangayId); }
+    function head(id) { return signedIn() && get(/databases/$(database)/documents/households/$(id)).data.createdBy == request.auth.uid; }
+    function member(id, data) { return signedIn() && (data.get('createdBy', '') == request.auth.uid || request.auth.uid in data.get('memberUids', []) || profile().get('householdId', null) == id); }
+    function published(data) {
+      // Lifecycle writes are backend-only. Legacy active statuses remain compatible.
+      // Expiration is not evidence of publication: expired drafts must stay private.
+      return data.get('status', '') in ['active', 'published', 'monitoring', 'Active', 'Published', 'Monitoring']
+        || (data.get('status', '') in ['expired', 'Expired'] && data.get('publishedAt', null) != null);
+    }
+    function ownProfileChange() {
+      let fields = request.resource.data.diff(resource.data).affectedKeys();
+      return fields.hasOnly(['name', 'displayName', 'phone', 'address', 'barangayId',
+        'notificationPreferences', 'readNotifications', 'language', 'preparednessChecklist', 'updatedAt'])
+        && (request.resource.data.get('barangayId', null) == resource.data.get('barangayId', null)
+          || (resident() && exists(/databases/$(database)/documents/barangays/$(request.resource.data.barangayId))));
+    }
+    match /users/{id} {
+      allow get: if (resource == null && authenticated() && request.auth.uid == id) || owner(id) || admin() || (official() && inArea(resource.data));
+      allow list: if admin() || (official() && inArea(resource.data));
+      allow create: if (authenticated() && request.auth.uid == id && request.resource.data.role == 'RESIDENT'
+        && request.resource.data.get('householdId', null) == null
+        && request.resource.data.get('householdMemberId', null) == null
+        && request.resource.data.get('pendingHouseholdId', null) == null
+        && request.resource.data.get('pendingHouseholdRequestId', null) == null
+        && ((request.resource.data.email is string && request.resource.data.email.size() > 0
+              && request.resource.data.email == request.auth.token.get('email', null))
+          || (request.resource.data.email == '' && request.auth.token.get('phone_number', null) is string
+              && request.resource.data.phone == request.auth.token.phone_number))
+        && exists(/databases/$(database)/documents/barangays/$(request.resource.data.barangayId)));
+      // Account roles/status and administrative account management use the backend,
+      // including its Super Admin authorization and last-active-admin safeguards.
+      allow update: if owner(id) && ownProfileChange();
+      allow delete: if false;
+      match /devices/{deviceId} {
+        // Optional channel capability; legacy registrations remain valid.
+        function validDeviceRegistration() {
+          return request.resource.data.keys().hasOnly(['token', 'enabled', 'platform', 'updatedAt', 'notificationChannelVersion'])
+            && request.resource.data.enabled is bool && request.resource.data.token is string
+            && request.resource.data.get('notificationChannelVersion', 0) is int
+            && request.resource.data.get('notificationChannelVersion', 0) in [0, 1];
+        }
+        allow read, delete: if owner(id);
+        allow create, update: if owner(id) && validDeviceRegistration();
+      }
+    }
+    match /barangays/{id} { allow read: if true; allow write: if admin(); }
+    match /alerts/{id} {
+      allow read: if official() || published(resource.data);
+      // Backend Admin SDK enforces lifecycle, permissions, server time and atomic audit logs.
+      allow create, update, delete: if false;
+    }
+    function attendanceOccupancyChange(centerId) {
+      let fields = request.resource.data.diff(resource.data).affectedKeys();
+      let recordId = request.resource.data.lastAttendanceId;
+      let record = getAfter(/databases/$(database)/documents/evacuationRecords/$(recordId)).data;
+      let oldCount = resource.data.get('occupied', resource.data.get('currentOccupancy', 0));
+      let newCount = request.resource.data.occupied;
+      let capacity = resource.data.get('capacity', resource.data.get('maxCapacity', 0));
+      return official() && inArea(record) && record.evacuationCenterId == centerId
+        && fields.hasOnly(['occupied', 'currentOccupancy', 'occupancyCount', 'lastAttendanceId', 'updatedAt'])
+        && newCount >= 0 && request.resource.data.currentOccupancy == newCount && request.resource.data.occupancyCount == newCount
+        && ((!exists(/databases/$(database)/documents/evacuationRecords/$(recordId)) && record.recordedBy == request.auth.uid
+             && record.status == 'checked_in' && newCount == oldCount + record.peopleCount
+             && resource.data.get('status', 'OPEN') in ['OPEN', 'NEARLY FULL', 'FULL'] && (capacity == 0 || newCount <= capacity))
+          || (exists(/databases/$(database)/documents/evacuationRecords/$(recordId))
+             && get(/databases/$(database)/documents/evacuationRecords/$(recordId)).data.status == 'checked_in'
+             && record.status == 'checked_out' && record.checkedOutBy == request.auth.uid && newCount == oldCount - record.peopleCount));
+    }
+    match /evacuationCenters/{id} {
+      allow read: if true;
+      // Operational changes use backend validation, occupancy checks and audit logs.
+      allow create, delete: if false;
+      allow update: if attendanceOccupancyChange(id);
+    }
+    match /reports/{id} {
+      allow get: if resource == null && signedIn();
+      allow read: if resource.data.verification in ['Verified', 'Resolved'] || (signedIn() && resource.data.reporterId == request.auth.uid) || inArea(resource.data);
+      // Only the authenticated backend can assign incident coordinates to a barangay.
+      allow create: if false;
+      // Report review must use the backend's incident-polygon check.
+      allow update: if false;
+      allow delete: if admin() && resource.data.get('incidentId', null) == null;
+    }
+    // incidents: server-managed reportIds, barangayIds, status and audit metadata.
+    // Access is through authenticated report endpoints; no direct client writes.
+    match /incidents/{id} { allow read, write: if false; }
+    match /roadConditions/{id} {
+      // A road mirror has the same privacy boundary as its source report.
+      // Filtering after download does not protect pending report data.
+      allow read: if resource.data.get('verification', '') in ['Verified', 'Resolved']
+        || (signedIn() && resource.data.get('reporterId', '') == request.auth.uid)
+        || inArea(resource.data);
+      allow create: if false; // The backend creates report mirrors atomically.
+      allow update: if false; // Review is atomic with the canonical report in the backend.
+      allow delete: if admin() && resource.data.get('incidentId', null) == null;
+    }
+    function validHouseholdDetails() {
+      let next = request.resource.data;
+      return next.name is string && next.name.size() > 0 && next.name.size() <= 120
+        && next.street is string && next.street.size() > 0 && next.street.size() <= 250
+        && next.contact is string && next.contact.matches('9[0-9]{9}')
+        && next.updatedAt == request.time;
+    }
+    match /households/{id} {
+      allow read: if member(id, resource.data) || inArea(resource.data);
+      // Admin SDK creates households and performs all member/link changes.
+      allow create, delete: if admin();
+      allow update: if admin() || (head(id) && validHouseholdDetails()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'street', 'contact', 'updatedAt']));
+    }
+    function noActiveEvacuation(id) {
+      let path = /databases/$(database)/documents/activeEvacuations/$(id);
+      return !exists(path)
+        || (get(path).data.memberIds is list && get(path).data.memberIds.size() == 0);
+    }
+    match /householdRequests/{id} {
+      allow read: if owner(resource.data.userId) || head(resource.data.householdId);
+      allow write: if false;
+    }
+    match /activeEvacuations/{id} {
+      allow get: if signedIn() && (
+        resource == null
+        || inArea(resource.data)
+        || (resource.data.householdId == id && head(id))
+      );
+      allow list: if inArea(resource.data);
+      allow create, update: if inArea(request.resource.data) && request.resource.data.householdId == id
+        && (resource == null || resource.data.get('attendanceVersion', 2) < 3)
+        && request.resource.data.get('attendanceVersion', 2) < 3
+        && !request.resource.data.keys().hasAny(['memberStays', 'centerIds'])
+        && request.resource.data.memberIds is list && request.resource.data.memberIds.size() <= 100
+        && validActiveChange(id);
+    }
+    function validActiveChange(id) {
+      let next = request.resource.data;
+      let recordPath = /databases/$(database)/documents/evacuationRecords/$(next.lastAttendanceId);
+      let record = getAfter(recordPath).data;
+      let before = resource == null ? [] : resource.data.memberIds;
+      let after = next.memberIds;
+      return record.householdId == id && record.evacuationCenterId == next.evacuationCenterId
+        && record.barangayId == next.barangayId && after.size() == after.toSet().size()
+        && ((!exists(recordPath) && record.status == 'checked_in' && record.recordedBy == request.auth.uid
+          && (before.size() == 0 || resource.data.evacuationCenterId == next.evacuationCenterId)
+          && !before.hasAny(record.memberIds) && after.toSet() == before.toSet().union(record.memberIds.toSet()))
+        || (exists(recordPath) && get(recordPath).data.status == 'checked_in'
+          && record.status == 'checked_out' && record.checkedOutBy == request.auth.uid
+          && before.hasAll(record.memberIds) && after.toSet() == before.toSet().difference(record.memberIds.toSet())));
+    }
+    match /evacuationRecords/{id} {
+      allow get: if signedIn() && resource == null;
+      allow read: if inArea(resource.data);
+      allow create: if inArea(request.resource.data) && request.resource.data.recordedBy == request.auth.uid
+        && request.resource.data.get('attendanceVersion', 2) < 3
+        && !('memberCheckouts' in request.resource.data) // Individual checkout metadata is server-owned.
+        && validAttendanceSource(request.resource.data)
+        && request.resource.data.status == 'checked_in' && request.resource.data.peopleCount > 0
+        && request.resource.data.peopleCount is int && request.resource.data.peopleCount <= 100
+        && request.resource.data.peopleCount == request.resource.data.memberIds.size()
+        && request.resource.data.memberIds.size() == request.resource.data.memberIds.toSet().size()
+        && getAfter(/databases/$(database)/documents/activeEvacuations/$(request.resource.data.householdId)).data.lastAttendanceId == id
+        && getAfter(/databases/$(database)/documents/evacuationCenters/$(request.resource.data.evacuationCenterId)).data.lastAttendanceId == id;
+      allow update: if inArea(resource.data) && resource.data.status == 'checked_in'
+        && resource.data.get('attendanceVersion', 2) < 3
+        && resource.data.get('memberCheckouts', {}).size() == 0 // Partial attendance uses the backend transaction.
+        && request.resource.data.status == 'checked_out' && request.resource.data.checkedOutBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'checkedOutAt', 'checkedOutBy', 'updatedAt'])
+        && getAfter(/databases/$(database)/documents/activeEvacuations/$(resource.data.householdId)).data.memberIds.toSet()
+          == get(/databases/$(database)/documents/activeEvacuations/$(resource.data.householdId)).data.memberIds.toSet().difference(resource.data.memberIds.toSet())
+        && getAfter(/databases/$(database)/documents/evacuationCenters/$(resource.data.evacuationCenterId)).data.lastAttendanceId == id;
+      allow delete: if admin();
+    }
+    function validAttendanceSource(data) {
+      let path = /databases/$(database)/documents/households/$(data.householdId);
+      return (data.get('manual', false) == false && exists(path)
+          && get(path).data.barangayId == data.barangayId)
+        || (data.get('manual', false) == true && data.householdId.matches('MANUAL-[A-Za-z0-9-]+')
+          && !exists(path) && data.barangayId == profile().barangayId);
+    }
+    match /emergencyContacts/{id} { allow read: if true; allow write: if admin(); }
+    match /systemSettings/emergencyMode {
+      allow get: if signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+      allow list, create, update, delete: if false;
+    }
+    match /reportTypes/{id} { allow read: if true; allow write: if admin(); }
+    match /severities/{id} { allow read: if true; allow write: if admin(); }
+    match /notificationDeliveries/{id} { allow read, write: if false; }
+  }
+}
