@@ -65,6 +65,7 @@ router.get('/:id/attendance/clear', (req: AuthenticatedRequest, res) => {
 });
 router.post('/:id/attendance/clear', (req: AuthenticatedRequest, res) => attendanceOperation(res, async () => {
   const result = await clearEvacuationCenter(db, req.user!.uid, String(req.params.id), req.body?.confirmation);
+  invalidateOccupancy();
   invalidateFirestoreReadCache('auditLogs:');
   return result;
 }));
