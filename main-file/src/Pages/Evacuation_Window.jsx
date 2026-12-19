@@ -19,6 +19,7 @@ const iconPaths = {
   pin: (
     <path d="M12 20.2s6-5.3 6-11a6 6 0 1 0-12 0c0 5.7 6 11 6 11Zm0-8.2a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4Z" />
   ),
+  clear: <path d="M4 5h10v14H4zM8 12h13m-4-4 4 4-4 4" />,
   close: <path d="m7 7 10 10M17 7 7 17" />,
   person: (
     <>
@@ -51,6 +52,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
   const [confirmCheckout, checkoutDialog] = useConfirmation();
   const [checkoutBusy,setCheckoutBusy] = useState(false);
   const [checkoutError,setCheckoutError] = useState('');
+  const [checkoutNotice, setCheckoutNotice] = useState('');
   const [refreshToken, setRefreshToken] = useState(0);
   const liveCenter = [...center];
   if (attendanceSnapshot?.center?.id === center[8]) {
@@ -94,6 +96,7 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
     checkoutPending.current = true;
     setCheckoutBusy(true);
     setCheckoutError('');
+    setCheckoutNotice('');
     try {
       if (await operation()) {
         setOccupantsLoading(true);
@@ -129,6 +132,44 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
     if (!['checked_out', 'already_processed'].includes(result?.status)) throw new Error('Checkout was not confirmed. Refresh before trying again.');
     return true;
   });
+  const reliableAttendance = attendanceSnapshot?.center?.id === details.id
+    && attendanceSnapshot.reconciliation.state === 'matched'
+    && !info.needsReview
+    && (attendanceSnapshot.occupancy?.confirmed ?? attendanceSnapshot.activeOccupancy) === activeCount
+    && attendanceSnapshot.reconciliation.recordedMembers === activeCount
+    && attendanceSnapshot.reconciliation.activeMembers === activeCount;
+  const canClearCenter = canManageAttendance && activeCount > 0 && reliableAttendance
+    && !occupantsLoading && !occupantsError && !checkoutBusy && !saving;
+  const clearCenter = () => {
+    if (!canClearCenter) return;
+    return checkout(async () => {
+      const path = 'evacuation-centers/' + encodeURIComponent(details.id) + '/attendance/clear';
+      const preview = await apiRequest(path);
+      if (preview?.centerId !== details.id || typeof preview.centerName !== 'string'
+        || !Number.isSafeInteger(preview.householdCount) || preview.householdCount < 1
+        || !Number.isSafeInteger(preview.memberCount) || preview.memberCount < 1
+        || typeof preview.confirmation !== 'string' || !/^[0-9a-f]{64}$/.test(preview.confirmation)) {
+        throw new Error('Active attendance could not be confirmed. Refresh the center before trying again.');
+      }
+      const accepted = await confirmCheckout({
+        title: 'Clear Evacuation Center?', confirmLabel: 'Confirm Clear',
+        message: <span className="evacuation-window__clear-preview">
+          <strong data-no-translate>{preview.centerName}</strong>
+          <span>Affected households: <b>{preview.householdCount}</b></span>
+          <span>Members to check out: <b>{preview.memberCount}</b></span>
+          <span>Household information and attendance history will be preserved.</span>
+        </span>,
+      });
+      if (!accepted) return false;
+      const result = await apiRequest(path, { method: 'POST', body: { confirmation: preview.confirmation } });
+      if (!['checked_out', 'already_processed'].includes(result?.status)
+        || result.checkedOutCount !== preview.memberCount || result.householdCount !== preview.householdCount) {
+        throw new Error('The server did not confirm the center checkout. Refresh and retry.');
+      }
+      setCheckoutNotice('Evacuation center cleared. ' + result.checkedOutCount + ' members checked out.');
+      return true;
+    });
+  };
   const memberCheckoutTarget = (household, member) => {
     if (!canManageAttendance || member.requiresReview || member.status !== 'Checked In') return null;
     const here = household.members.find(active => active.id === member.id);
@@ -291,7 +332,12 @@ const Evacuation_Window = ({ center, onClose, canEdit = false, onSaveCenter, sta
           </section>
 
           <section className="evacuation-window__section" aria-label="Active Evacuees">
-            <div className="evacuation-window__records-heading"><h3>Active Evacuees {attendanceSnapshot&&<span className="evacuation-window__occupant-count">{activeCount}</span>}</h3><small>{households.length} {households.length===1?'household':'households'}</small></div>
+            <div className="evacuation-window__records-heading"><h3>Active Evacuees {attendanceSnapshot&&<span className="evacuation-window__occupant-count">{activeCount}</span>}</h3><div className="evacuation-window__records-actions"><small>{households.length} {households.length===1?'household':'households'}</small>
+              {canManageAttendance && activeCount > 0 && <button type="button" className="evacuation-window__clear-center" disabled={!canClearCenter}
+                title={reliableAttendance ? 'Check out all active members at this center' : 'Attendance and occupancy must be confirmed before clearing this center'}
+                onClick={clearCenter}><WindowIcon name="clear" />Clear Evacuation</button>}
+            </div></div>
+            {checkoutNotice && <p role="status" className="evacuation-window__occupant-note">{checkoutNotice}</p>}
             {checkoutError&&<p role="alert" className="evacuation-window__occupant-note">{checkoutError}</p>}
             {occupantsLoading&&<p className="evacuation-window__occupant-note" role="status">Loading active check-ins...</p>}
             {occupantsError&&<p role="alert" className="evacuation-window__occupant-note">{occupantsError}{attendanceSnapshot?' Showing the last successfully retrieved records.':''}</p>}
