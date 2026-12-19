@@ -3,7 +3,8 @@ services:
     name: ligtas-backend
     runtime: node
     plan: free
-    branch: balagtas-monitoring
+    branch: main
+    rootDir: ligtas-backend
     # Render may set NODE_ENV=production during install; TypeScript declarations
     # are required at build time even though they are not runtime dependencies.
     buildCommand: npm ci --include=dev && npm run build
