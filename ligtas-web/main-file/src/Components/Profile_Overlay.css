@@ -1,0 +1,189 @@
+.profile-overlay {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  font-family: 'Lexend', sans-serif;
+}
+
+.profile-overlay__trigger {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-overlay__trigger > div,
+.profile-overlay__trigger > span {
+  margin-left: 0 !important;
+}
+
+.profile-overlay__trigger:focus-visible {
+  outline: 2px solid #1762d8;
+  outline-offset: 3px;
+}
+
+.profile-overlay__panel {
+  position: absolute;
+  z-index: 100;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 286px;
+  overflow: hidden;
+  border: 1px solid #d4dfe9;
+  border-radius: 11px;
+  color: #414b5a;
+  background: #fff;
+  box-shadow: 0 7px 16px rgba(27, 66, 104, .18);
+}
+
+.profile-overlay__details {
+  padding: 23px 22px 20px;
+}
+
+.profile-overlay__identity {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.profile-overlay__identity > img {
+  width: 50px;
+  height: 50px;
+  border: 1px solid #bed8ef;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-overlay__identity > span {
+  display: grid;
+  gap: 3px;
+}
+
+.profile-overlay__identity b {
+  color: #354052;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.profile-overlay__identity small {
+  color: #5e6878;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.profile-overlay__contact-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 17px;
+}
+
+.profile-overlay__contact-list p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: #4c5665;
+  font-size: 12px;
+  line-height: 1.28;
+}
+
+.profile-overlay__icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.profile-overlay__contact-list .profile-overlay__icon {
+  width: 15px;
+  height: 15px;
+  margin-top: 1px;
+  color: #5c6775;
+}
+
+.profile-overlay__actions {
+  display: grid;
+  gap: 1px;
+  padding: 11px 20px 13px;
+  border-top: 1px solid #e0e6eb;
+}
+
+.profile-overlay__actions button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 33px;
+  padding: 5px 5px;
+  border: 0;
+  border-radius: 6px;
+  color: #434d5c;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.profile-overlay__actions button:hover,
+.profile-overlay__actions button:focus-visible {
+  background: #f2f7fc;
+}
+
+.profile-overlay__actions button:focus-visible {
+  outline: 2px solid #1762d8;
+  outline-offset: 1px;
+}
+
+.profile-overlay__actions .profile-overlay__logout {
+  color: #c62d3d;
+}
+
+.profile-overlay__actions .profile-overlay__logout:hover,
+.profile-overlay__actions .profile-overlay__logout:focus-visible {
+  background: #fff1f2;
+}
+
+@media (max-width: 560px) {
+  .profile-overlay__panel {
+    width: min(286px, calc(100vw - 24px));
+  }
+}
+/* Keep the header avatar compact across page-specific header styles. */
+.profile-overlay .profile-overlay__trigger > img {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  flex: 0 0 30px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+/* Compact profile dropdown with readable, consistent account details. */
+.profile-overlay .profile-overlay__panel { border-color:#dbe5f0; border-radius:12px; box-shadow:0 8px 24px #183c651f; }
+.profile-overlay .profile-overlay__details { padding:18px; }
+.profile-overlay .profile-overlay__identity { gap:11px; align-items:center; }
+.profile-overlay .profile-overlay__identity > img { flex:0 0 40px; width:40px; height:40px; border-color:#dbe5f0; }
+.profile-overlay .profile-overlay__identity > span { min-width:0; gap:4px; }
+.profile-overlay .profile-overlay__identity b { color:#26384d; font-size:14px; font-weight:500; line-height:1.5; overflow-wrap:anywhere; }
+.profile-overlay .profile-overlay__identity small { color:#64748b; font-size:11px; line-height:1.5; }
+.profile-overlay .profile-overlay__contact-list { gap:11px; margin-top:16px; }
+.profile-overlay .profile-overlay__contact-list p { gap:9px; color:#52647a; font-size:12px; line-height:1.6; }
+.profile-overlay .profile-overlay__contact-list p > span { min-width:0; overflow-wrap:anywhere; }
+.profile-overlay .profile-overlay__contact-list .profile-overlay__icon { margin-top:3px; color:#71849a; }
+.profile-overlay .profile-overlay__actions { padding:10px 13px; border-color:#e9eff6; }
+.profile-overlay .profile-overlay__actions button { min-height:36px; padding:8px; color:#2055a1; font-size:12px; font-weight:500; }

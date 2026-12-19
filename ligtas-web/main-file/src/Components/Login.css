@@ -1,0 +1,523 @@
+/* This is the base style*/
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body{
+    background-color: #DBEAFE;
+    color: #0a2a4a;
+}
+.Login-page{
+    min-height: 100vh;
+    background-color: #DBEAFE;
+}
+/* This is the style for the navigation bar*/
+.navbar{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+    background-color: #ffffff;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+.logo{
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: #004474;
+    text-decoration: none;
+}
+.nav-icons img{
+    width: 22px;
+    margin-left: 1rem;
+    cursor: pointer;
+}
+/* This is the style for the whole login card*/
+.login-container{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: calc(100vh - 80px);
+    padding: 2rem;
+}
+.login-card{
+    display: flex;
+    width:80%;
+    max-width: 1100px;
+    background-color: #fff;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+}
+/* This is the style for the left side of the login card*/
+.login-left{
+    flex: 1.1;
+    background-size: cover;
+    background-position: center;
+    position: relative;
+}
+.overlay{
+    background-color: rgba(10, 42, 74, 0.8);
+    color: #fff;
+    padding: 3rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.overlay h2{
+    font-size: 1.9rem;
+    font-weight: 700;
+    margin-bottom: 1rem;
+    line-height: 1.3;
+}
+.overlay p{
+    font-size: 1rem;
+    line-height: 1.5;
+    opacity: 0.95;
+}
+/* This is the style for the right side of the login card*/
+.login-right{
+    flex: 1;
+    padding: 3.5rem 3rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+.login-right h2{
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+}
+.subtext{
+    color: #5a6b7b;
+    margin-bottom: 2rem;
+    font-size: 0.9rem;
+    letter-spacing: 0.5px;
+    font-variant: small-caps;
+}
+/*This is the style for the form inside the login card*/
+.input-group{
+    position: relative;
+    margin-bottom: 1rem;
+}
+.input-icon{
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    opacity: 0.7;
+}
+.eye-toggle{
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    cursor: pointer;
+    opacity: 0.7;
+    transition: opacity 0.2s ease;
+}
+.eye-toggle:hover{
+    opacity: 1;
+}
+input{
+    width: 100%;
+    padding: 0.85rem 3.2rem;
+    border: 1px solid #d0d7de;
+    border-radius: 10px;
+    font-size: 0.95rem;
+}
+input[type="text"], input[type="password"]{
+    padding-right: 2.8rem;
+    padding-left: 2.8rem;
+}
+input:focus{
+    outline: none;
+    border-color: #0a2a4a;
+    box-shadow: 0 0 5px rgba(10, 42, 74, 0.1);
+}
+.forgot{
+    display: block;
+    text-align: right;
+    font-size: 0.8rem;
+    color: #007bff;
+    text-decoration: none;
+    margin-bottom: 1.5rem;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    cursor: pointer;
+}
+.forgot-password-panel{margin:-.6rem 0 1rem;padding:1rem;border:1px solid #dce6f0;border-radius:10px;background:#f7fbff;color:#25415b;font-size:.84rem}
+.forgot-password-panel>p{margin:.1rem 0 .8rem;line-height:1.45}
+.forgot-password-panel label{display:block;margin-bottom:.35rem;font-size:.72rem;font-weight:700;letter-spacing:.04em}
+.forgot-password-panel input{box-sizing:border-box;width:100%;padding:.7rem .8rem;border:1px solid #cad7e3;border-radius:8px;font:inherit}
+.forgot-password-panel form>button[type="submit"]{width:100%;margin-top:.65rem;padding:.72rem;border:0;border-radius:8px;background:#0a2a4a;color:white;font-weight:700;cursor:pointer}
+.forgot-password-panel form>button:disabled{opacity:.65;cursor:wait}
+.forgot-password-panel .forgot-back{display:block;margin:.65rem auto 0;padding:0;border:0;background:transparent;color:#007bff;font:inherit;cursor:pointer}
+.forgot-password-panel .forgot-error,.forgot-password-panel .forgot-success{margin:.65rem 0 0;line-height:1.4}
+.forgot-password-panel .forgot-error{color:#b42318}
+.forgot-password-panel .forgot-success{color:#176b42}
+.forgot-password-panel {
+  padding:16px;
+  border-color:#d6e4ef;
+  border-radius:10px;
+  color:#34465e;
+  background:#f6faff;
+  font-size:13px;
+  line-height:1.6;
+}
+.forgot-password-panel > p { font-size:13px; line-height:1.6; }
+.forgot-password-panel label { color:#34465e; font-size:12px; line-height:1.5; }
+.forgot-password-panel input { min-height:42px; color:#172233; font-size:13px; }
+.forgot-password-panel form > button[type="submit"] { min-height:42px; background:#0a2a4a; font-size:13px; }
+.forgot-password-panel form > button[type="submit"]:hover:not(:disabled) { background:#0d3a6b; }
+.forgot-password-panel .forgot-back { font-size:12px; }
+.forgot-password-panel .forgot-error,.forgot-password-panel .forgot-success { font-size:12px; }
+
+.Login-page .login-container {
+  height: auto;
+  min-height: calc(100dvh - 104px);
+}
+.Login-page .subtext {
+  margin: 8px 0 28px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.7;
+  letter-spacing: 0;
+  font-variant: normal;
+}
+.Login-page .login-signin-form > label {
+  display: block;
+  margin-bottom: 8px;
+  color: #34465e;
+  font-size: 12px;
+  font-weight: 500;
+}
+.Login-page .login-signin-form .input-group {
+  margin-bottom: 20px;
+}
+.Login-page .login-signin-form input {
+  min-height: 46px;
+  padding: 12px 14px;
+  border: 1px solid #cad7e3;
+  border-radius: 8px;
+  color: #172233;
+  font-family: inherit;
+  font-size: 13px;
+}
+.Login-page .login-signin-form #password {
+  padding-right: 42px;
+}
+.Login-page .login-signin-form input:focus {
+  border-color: #2459d9;
+  box-shadow: 0 0 0 3px #2459d912;
+}
+.Login-page .login-signin-form .forgot {
+  margin-bottom: 20px;
+  color: #2055a1;
+  font-size: 12px;
+}
+.Login-page .login-signin-form .login-button {
+  min-height: 44px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #0a2a4a;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant: normal;
+  box-shadow: none;
+}
+.Login-page .login-signin-form .login-button:hover:not(:disabled) {
+  background: #0d3a6b;
+  transform: none;
+}
+.Login-page .login-signin-form .login-form-error {
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  color: #b42318;
+  background: #fff1f1;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.Login-page .request-access {
+  margin-top: 20px;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.Login-page .navbar {
+  flex-direction: row;
+  align-items: center;
+}
+.Login-page .nav-icons { margin: 0; }
+.Login-page .login-help-trigger {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 10px;
+  border: 1px solid #d5e1ee;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+.Login-page .login-help-trigger img { width: 20px; height: 20px; margin: 0; }
+.Login-page .login-help-trigger:hover { background: #f2f7ff; }
+.Login-page .login-help-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #10233a66;
+}
+.Login-page .login-help-dialog {
+  width: 100%;
+  max-width: 500px;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding: 28px;
+  border: 1px solid #dbe5f0;
+  border-radius: 14px;
+  color: #34465e;
+  background: #fff;
+  box-shadow: 0 20px 60px #10233a33;
+  font-family: Lexend, Arial, sans-serif;
+}
+.Login-page .login-help-dialog h2 {
+  margin: 0 0 24px;
+  color: #172b46;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.Login-page .login-help-dialog section + section { margin-top: 20px; }
+.Login-page .login-help-dialog h3 {
+  margin: 0 0 6px;
+  color: #24374d;
+  font-size: 13px;
+  font-weight: 600;
+}
+.Login-page .login-help-dialog p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.Login-page .login-help-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+.Login-page .login-help-dialog button {
+  min-width: 90px;
+  min-height: 42px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: #0a2a4a;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.Login-page .login-help-dialog button:hover { background: #0d3a6b; }
+.Login-page :is(.login-help-trigger, .login-help-dialog button):focus-visible {
+  outline: 2px solid #2459d9;
+  outline-offset: 3px;
+}
+@media (max-width: 480px) {
+  .Login-page .login-help-backdrop { padding: 16px; }
+  .Login-page .login-help-dialog { padding: 22px; max-height: calc(100dvh - 32px); }
+}
+.Login-page .reset-intro {
+  margin: 8px 0 28px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.Login-page .forgot-password-panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.Login-page .forgot-password-panel label {
+  margin-bottom: 8px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.Login-page .forgot-password-panel input {
+  min-height: 46px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-family: inherit;
+}
+.Login-page .forgot-password-panel input:focus {
+  border-color: #2459d9;
+  box-shadow: 0 0 0 3px #2459d912;
+}
+.Login-page .forgot-password-panel form > button[type="submit"] {
+  min-height: 44px;
+  margin-top: 20px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-weight: 500;
+}
+.Login-page .forgot-password-panel .forgot-back {
+  width: 100%;
+  min-height: 40px;
+  margin-top: 10px;
+  border: 1px solid #d2dfed;
+  border-radius: 8px;
+  color: #2055a1;
+  background: #fff;
+}
+.Login-page .forgot-password-panel .forgot-back:hover {
+  background: #f2f7ff;
+}
+.Login-page .forgot-password-panel :is(.forgot-error, .forgot-success) {
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.Login-page .forgot-password-panel .forgot-error { background: #fff1f1; }
+.Login-page .forgot-password-panel .forgot-success { background: #edf9f2; }
+.Login-page .forgot-password-panel button:focus-visible {
+  outline: 2px solid #2459d9;
+  outline-offset: 3px;
+}
+/* This is the style for the login button*/
+.login-button{
+    width: 100%;
+    padding: 0.9rem 1.5rem;
+    gap: 10px;
+    background-color: #0a2a4a;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    font-variant: small-caps;
+}
+.login-button img{
+    width: 16px;
+    height: 16px;
+    filter: brightness(0) invert(1);
+    margin-right: 8px;
+}
+.login-button:hover{
+    background-color: #0d3a6b;
+    transform: translateY(-1px);
+}
+.request-access{
+    text-align: center;
+    margin-top: 1rem;
+    font-size: 0.85rem;
+}
+.request-access a,
+.request-access-trigger{
+    color: #007bff;
+    text-decoration: none;
+}
+.request-access-trigger{
+    padding: 0;
+    background: transparent;
+    border: none;
+    font: inherit;
+    cursor: pointer;
+}
+.request-access-trigger:hover,
+.request-access-trigger:focus-visible{
+    color: #005fa3;
+    text-decoration: underline;
+}
+
+/* This is the style for different screen sizes*/
+
+/*Screen size for tablets*/
+@media(max-width: 992px){
+    .login-card{
+        flex-direction: column;
+        width: 90%;
+    }
+    .login-left{
+        height: 300px;
+    }
+    .overlay{
+        padding: 2rem;
+        text-align: center;
+    }
+    .overlay h2{
+        font-size: 1.5rem;
+    }
+    .overlay p{
+        font-size: 0.9rem;
+    }
+    .login-right{
+        padding: 2rem;
+    }
+}
+
+/*Screen size for mobile*/
+@media(max-width: 600px){
+    .navbar{
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    .nav-icons{
+        margin-top: 0.5rem;
+    }
+    .login-card{
+        width: 95%;
+        margin: 1rem;
+    }
+    .overlay{
+        padding: 1.5rem;
+    }
+    .overlay h2{
+        font-size: 1.3rem;
+    }
+    .overlay p{
+        font-size: 0.85rem;
+    }
+    .login-right{
+        padding: 1.5rem;
+    }
+    input{
+        padding: 0.7rem 2rem;
+    }
+    .login-button{
+        padding: 0.8rem;
+        font-size: 0.9rem;
+    }
+    .login-button img{
+        width: 16px;
+    }
+    .request-access{
+        font-size: 0.8rem;
+    }
+}
+
+.login-signin-form input[type="password"]::-ms-reveal,.login-signin-form input[type="password"]::-ms-clear{display:none}
+
+.login-signin-form .eye-toggle{border:0;padding:0;background:transparent;display:grid;place-items:center}.login-signin-form .eye-toggle img{width:100%;height:100%;object-fit:contain}.login-signin-form #password::-ms-reveal{display:none}.login-signin-form #password::-ms-clear{display:none}
+
+body #root .Login-page input[aria-invalid="true"]{border-color:#c53745;box-shadow:0 0 0 1px #c53745;background-color:#fff8f8}
+body #root .Login-page .login-field-error{margin:5px 0 12px;color:#b42334;font-size:12px;line-height:1.5;text-align:left}

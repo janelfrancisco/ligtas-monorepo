@@ -1,0 +1,16 @@
+{
+  "short_name": "LigTAS",
+  "name": "LigTAS Admin",
+  "icons": [
+    {
+      "src": "LigTAS_Logo.png",
+      "sizes": "500x500",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#2459d9",
+  "background_color": "#F7FAFC"
+}

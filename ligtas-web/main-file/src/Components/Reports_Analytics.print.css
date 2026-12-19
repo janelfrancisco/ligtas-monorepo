@@ -1,0 +1,8 @@
+/* Print-only adjustments; the original on-screen stylesheet is unchanged. */
+@media print {
+  @page { size: A4 landscape; margin: 10mm; }
+  .ra-page { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .ra-page .ra-sidebar, .ra-page .ra-header, .ra-page .ra-title-actions { display: none !important; }
+  .ra-page .ra-main { margin: 0 !important; padding: 0 !important; }
+  .ra-page .ra-panel, .ra-page .ra-metric-card { break-inside: avoid; }
+}

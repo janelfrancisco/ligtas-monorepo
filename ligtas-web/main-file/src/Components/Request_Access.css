@@ -1,0 +1,309 @@
+.request-access-overlay {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgba(25, 32, 39, 0.49);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.request-access-modal {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: min(468px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+  padding: 29px 22px 22px;
+  color: #173e51;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 18px 38px rgba(11, 35, 48, 0.24);
+}
+
+.request-access-form { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+.request-access-modal,
+.request-access-modal button,
+.request-access-modal input,
+.request-access-modal select,
+.request-access-modal textarea {
+  font-family: 'Lexend', sans-serif !important;
+}
+
+.request-access-close {
+  position: absolute;
+  top: 15px;
+  right: 16px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  place-items: center;
+  color: #9ca7ad;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  font-size: 19px !important;
+  font-weight: 300;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.request-access-close:hover,
+.request-access-close:focus-visible {
+  color: #355968;
+  background: #f1f5f6;
+  outline: none;
+}
+
+.request-access-heading {
+  margin-bottom: 34px;
+}
+
+.request-access-heading h2 {
+  margin: 0 32px 4px 0;
+  color: #07547b;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.request-access-heading p {
+  margin: 0;
+  color: #71828b;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.request-access-form > label,
+.request-access-grid label {
+  display: block;
+  margin: 0 0 5px;
+  color: #42575f;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.request-access-input-wrap {
+  position: relative;
+  margin-bottom: 17px;
+}
+
+.request-access-field-icon {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 11px;
+  width: 13px;
+  height: 13px;
+  color: #a9b3b8;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.request-access-modal input,
+.request-access-modal select,
+.request-access-modal textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  color: #31515d;
+  background: #fbfcfc;
+  border: 1px solid #e2e8ea;
+  border-radius: 9px;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 1.2;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.request-access-modal input,
+.request-access-modal select {
+  height: 43px;
+  padding: 0 11px 0 31px;
+}
+
+.request-access-modal .request-access-input-wrap input {
+  height: 43px;
+  padding: 0 11px 0 31px;
+}
+
+.request-access-modal input::placeholder,
+.request-access-modal textarea::placeholder {
+  color: #a8b4b9;
+  opacity: 1;
+}
+
+.request-access-modal input:focus,
+.request-access-modal select:focus,
+.request-access-modal textarea:focus {
+  border-color: #63a2bd;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(63, 135, 166, 0.12);
+}
+
+.request-access-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.request-access-grid .request-access-input-wrap {
+  margin-bottom: 17px;
+}
+
+.request-access-select-wrap select {
+  padding-left: 31px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, #9fadb2 50%), linear-gradient(135deg, #9fadb2 50%, transparent 50%);
+  background-position: calc(100% - 13px) 13px, calc(100% - 9px) 13px;
+  background-repeat: no-repeat;
+  background-size: 4px 4px, 4px 4px;
+}
+
+.request-access-grid > div:nth-child(2) select {
+  padding-left: 11px;
+}
+
+.request-access-role-wrap select { padding-left: 11px; }
+
+.request-access-textarea-wrap {
+  margin-bottom: 17px;
+}
+
+.request-access-textarea-wrap .request-access-field-icon {
+  top: 11px;
+  transform: none;
+}
+
+.request-access-modal textarea {
+  height: 74px;
+  padding: 10px 11px 9px 31px;
+  resize: vertical;
+}
+
+.request-access-submit {
+  display: block;
+  width: 100%;
+  height: 43px;
+  padding: 0 16px;
+  color: #ffffff;
+  background: #075a85;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: 0 3px 6px rgba(11, 79, 112, 0.2);
+  font-family: inherit;
+  font-size: 10px !important;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.request-access-submit:hover {
+  background: #064b70;
+  transform: translateY(-1px);
+}
+
+.request-access-submit:focus-visible {
+  outline: 3px solid rgba(75, 157, 194, 0.35);
+  outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .request-access-overlay {
+    align-items: start;
+    overflow-y: auto;
+    padding: 16px;
+  }
+
+  .request-access-modal {
+    margin: 8px 0;
+    padding: 23px 18px 18px;
+  }
+}
+
+@media (max-width: 350px) {
+  .request-access-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+/* Match the shared LigTAS form and dialog scale. */
+.request-access-modal {
+  width: min(520px, 100%);
+  padding: 30px 28px 26px;
+  color: #172233;
+  border: 1px solid #d6e4ef;
+  border-radius: 14px;
+  box-shadow: 0 20px 55px rgba(21, 42, 68, .2);
+}
+.request-access-heading { margin-bottom: 24px; }
+.request-access-heading h2 { color: #172233; font-size: 21px; font-weight: 600; line-height: 1.35; }
+.request-access-heading p { color: #607084; font-size: 12px; line-height: 1.6; }
+.request-access-form > label,
+.request-access-grid label { margin-bottom: 6px; color: #34465e; font-size: 12px; font-weight: 500; line-height: 1.5; }
+.request-access-input-wrap,
+.request-access-grid .request-access-input-wrap,
+.request-access-textarea-wrap { margin-bottom: 16px; }
+.request-access-field-icon { width: 16px; height: 16px; color: #71839a; }
+.request-access-modal input,
+.request-access-modal select,
+.request-access-modal textarea {
+  color: #172233;
+  background: #fff;
+  border-color: #cfdceb;
+  border-radius: 9px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.request-access-modal input,
+.request-access-modal select,
+.request-access-modal .request-access-input-wrap input { height: 44px; }
+.request-access-modal input:focus,
+.request-access-modal select:focus,
+.request-access-modal textarea:focus { border-color: #2459d9; box-shadow: 0 0 0 3px rgba(36, 89, 217, .12); }
+.request-access-modal input::placeholder,
+.request-access-modal textarea::placeholder { color: #8190a2; }
+.request-access-modal textarea { min-height: 92px; height: auto; }
+.request-access-submit { height: 44px; background: #2459d9; border-radius: 9px; font-size: 13px !important; }
+.request-access-submit:hover { background: #1e4cba; }
+.request-access-close { top: 17px; right: 18px; width: 32px; height: 32px; color: #607084; font-size: 22px !important; }
+.request-access-close:hover,
+.request-access-close:focus-visible { color: #172233; background: #edf4fb; }
+.request-access-submit:disabled { opacity: .68; cursor: wait; transform: none; }
+.request-access-state { margin: 0 0 16px; padding: 12px 14px; border-radius: 9px; color: #34465e; background: #f1f6fb; font-size: 13px; line-height: 1.55; }
+.request-access-state h3 { margin: 0 0 5px; color: #14532d; font-size: 16px; }
+.request-access-state p { margin: 0; }
+.request-access-state.is-success { color: #14532d; background: #edf8f0; }
+.request-access-state.is-error { color: #8b1d1d; background: #fff1f0; }
+.request-access-state.is-error button { margin-top: 8px; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 10px; color: #172233; background: #fff; cursor: pointer; }
+.request-access-reference { margin-top: 10px !important; }
+@media (max-width: 520px) {
+  .request-access-modal { padding: 25px 18px 20px; }
+  .request-access-heading h2 { font-size: 19px; }
+}
+
+/* Municipal staff have no barangay assignment; keep the disabled label readable. */
+.request-access-modal select.request-access-municipal:disabled { padding-left:11px; padding-right:11px; color:#607084; background-color:#f4f7fb; background-image:none; cursor:not-allowed; }
+.request-access-modal select.request-access-municipal::picker-icon { display:none; }
+
+body #root .request-access-modal #request-position { padding-left:31px!important; padding-right:28px!important; }
+
+body #root .request-access-modal #request-barangay{box-sizing:border-box;padding-left:31px!important;padding-right:28px!important}
+body #root .request-access-modal #request-barangay.request-access-municipal{padding-left:11px!important;padding-right:11px!important}
+@media (max-width:520px) {
+  .request-access-modal .request-access-grid { grid-template-columns:minmax(0,1fr); }
+}

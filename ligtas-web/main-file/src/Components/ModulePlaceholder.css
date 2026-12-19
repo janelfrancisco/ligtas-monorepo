@@ -1,0 +1,28 @@
+.module-placeholder {
+  display: grid;
+  min-height: 100vh;
+  padding: 32px;
+  place-items: center;
+  color: #172233;
+  background: #DBEAFE;
+}
+
+.module-placeholder section {
+  width: min(100%, 460px);
+  padding: 32px;
+  border: 1px solid #bfdbfe;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1);
+  text-align: center;
+}
+
+.module-placeholder h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.module-placeholder p {
+  margin: 10px 0 0;
+  color: #5f6673;
+}

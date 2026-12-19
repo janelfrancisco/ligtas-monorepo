@@ -1,0 +1,67 @@
+/* Small shared polish for the existing admin screens. Keep each page layout intact. */
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--app-focus-ring);
+  outline-offset: 2px;
+}
+
+:where(button, a, input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color .16s ease, background-color .16s ease, color .16s ease, box-shadow .16s ease;
+}
+
+.dashboard .situation-head h1,
+.alerts-page .alerts-title h1,
+.audit-logs-page .al-heading h1,
+.evacuation-page .ec-title h1,
+.mm-shell .mm-page-heading h1,
+.rm-page .rm-page-heading h1,
+.user-management-page .um-heading h1,
+.settings-shell .settings-page-heading h1,
+.support-shell .support-page-heading h1,
+.ra-page .ra-page-heading h1 {
+  color: var(--app-text);
+  line-height: 1.2;
+  letter-spacing: -.015em;
+}
+
+.dashboard .situation-head p,
+.alerts-page .alerts-title p,
+.audit-logs-page .al-heading p,
+.evacuation-page .ec-title p,
+.mm-shell .mm-page-heading p,
+.rm-page .rm-page-heading p,
+.user-management-page .um-heading p,
+.settings-shell .settings-page-heading p,
+.support-shell .support-page-heading p,
+.ra-page .ra-page-heading p {
+  color: var(--app-muted);
+  line-height: 1.45;
+}
+
+.dashboard .dashboard-main .stat-card,
+.dashboard .dashboard-main .panel,
+.alerts-page .alert-form-card,
+.alerts-page .alert-history-card,
+.alerts-page .alerts-side-card,
+.audit-logs-page .al-summary article,
+.audit-logs-page .al-directory,
+.evacuation-page .ec-summary article,
+.evacuation-page .ec-directory,
+.evacuation-page .ec-locations,
+.evacuation-page .ec-total,
+.mm-shell .mm-feed-card,
+.mm-shell .mm-map-card,
+.rm-page .rm-report-card,
+.user-management-page .um-summary article,
+.user-management-page .um-directory,
+.settings-shell .settings-card,
+.support-shell .support-contact-card,
+.support-shell .support-panel,
+.ra-page .ra-metric-card,
+.ra-page .ra-panel {
+  border-color: var(--app-border);
+  border-radius: var(--app-card-radius);
+  box-shadow: var(--app-card-shadow);
+}
+
+@media(min-width:821px){:is(.sidebar-footer,.rm-sidebar-footer,.mm-side-footer) :is(a,button){font-family:'Lexend',sans-serif;font-size:14px;font-weight:500}}

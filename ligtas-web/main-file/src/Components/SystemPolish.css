@@ -1,0 +1,144 @@
+/* Shared controls: component-specific meaning (danger/success) stays intact. */
+body { --app-action-blue:#2459d9; }
+body #root .emergency-toggle { display:inline-flex; flex:0 0 auto; align-items:center; width:max-content; min-width:0; height:auto; min-height:38px; padding:8px 12px; gap:8px; white-space:nowrap; }
+body #root .emergency-toggle > img { flex-shrink:0; }
+body #root select { border-radius:8px; accent-color:var(--app-action-blue); color:var(--app-text,#34465e); background-color:var(--app-control,#fff); }
+body #root select option { color:var(--app-text,#34465e); background:var(--app-surface,#fff); }
+body #root select option:checked { color:#fff; background:var(--app-action-blue); }
+@supports (appearance: base-select) {
+  body #root select, body #root select::picker(select) { appearance:base-select; }
+  body #root select::picker(select) { border:1px solid var(--app-border,#cbdcf0); border-radius:10px; padding:5px; background:var(--app-surface,#fff); color:var(--app-text,#34465e); box-shadow:0 8px 24px #142d5026; max-height:min(320px,60dvh); overflow:auto; }
+  body #root select option { border-radius:6px; padding:8px 10px; cursor:pointer; }
+  body #root select option:is(:hover,:focus,:checked) { color:#fff; background:var(--app-action-blue); }
+  body #root select::picker-icon { margin-inline-start:auto; }
+}
+body #root :is(.header,.rm-header,.mm-header,.settings-header,.ra-header) { justify-content:flex-end; }
+body #root :is(.header-right,.rm-header-actions,.mm-header-actions,.settings-header-actions,.ra-header-actions) { margin-left:auto; min-width:0; }
+body #root :is(.brand,.rm-brand,.mm-brand,.ra-brand,.settings-brand) { display:flex; justify-content:center; padding:0; min-height:112px; }
+body #root :is(.brand,.rm-brand,.mm-brand,.ra-brand,.settings-brand) .app-brand-logo { display:block; width:165px; height:112px; object-fit:cover; object-position:center 25%; filter:none; }
+body .Login-page .logo img { display:block; width:100px; height:72px; object-fit:cover; object-position:center 25%; }
+body #root :is(.rm-report-actions,.rm-bulk-toolbar,.um-actions,.draft-history-actions,.udw-actions,.access-request-window__actions,.evacuation-window__edit-actions,.settings-card-action,.al-load-older,.ec-card-actions,.reports-window__footer,.evacuation-window__actions) button,
+body button:is(.primary,.danger,.settings-primary-button,.settings-outline-button,.send-alert-button,.clear-alert-button,.rm-reset-filters,.um-export-csv) { border-radius:8px; min-height:38px; padding:8px 14px; font-family:inherit; font-size:12px; font-weight:500; box-shadow:none; }
+body #root :is(.um-actions) button { padding:8px; min-width:36px; }
+body button:is(.primary,.settings-primary-button,.send-alert-button),body .rm-table-action button { color:#fff; background:var(--app-action-blue); border:1px solid var(--app-action-blue); }
+body button:disabled { cursor:not-allowed; opacity:.5; }
+body .app-pagination { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-top:16px; padding:14px 0 0; border-top:1px solid var(--app-border,#e8eef5); color:var(--app-muted,#64748b); font-size:12px; }
+body .app-pagination nav { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+body .app-pagination button { min-height:36px; padding:7px 12px; border:1px solid var(--app-border,#cbdcf0); border-radius:8px; background:var(--app-control,#fff); color:var(--app-text,#2055a1); font:inherit; }
+body .app-pagination button:not(:disabled):hover { background:var(--app-action-blue); border-color:var(--app-action-blue); color:#fff; }
+body #root :is(main,section,article,fieldset,[class*='column']) { min-width:0; }
+body #root :is(.al-scroll,.um-table-scroll,.report-table-scroll,.ec-table-scroll) { max-width:100%; overflow-x:auto; }
+body #root :is(.ec-action-dialog,.udw-window,.add-user-modal,.request-access-window,.register-centers-modal,.reports-window,.evacuation-window,.profile-window) { max-width:calc(100vw - 28px); max-height:calc(100dvh - 28px); overflow-y:auto; }
+html[data-theme='dark'] .ec-action-dialog { background:var(--app-surface); color:var(--app-text); border-color:var(--app-border); }
+html[data-theme='dark'] .ec-action-dialog p { color:var(--app-muted); }
+@media(max-width:1100px) {
+ body #root :is(.alerts-layout,.settings-layout,.db-two-column,.ec-content-grid,.ra-charts-grid) { grid-template-columns:minmax(0,1fr); }
+ body #root :is(.rm-filter-row,.al-extra-filters,.um-controls) { flex-wrap:wrap; }
+}
+@media(max-width:900px) {
+ body #root :is(.sidebar,.rm-sidebar,.mm-sidebar,.settings-sidebar,.ra-sidebar) { position:fixed; inset:0 auto 0 0; width:64px; padding:12px 6px; overflow-y:auto; z-index:30; }
+ body #root :is(.brand,.rm-brand,.mm-brand,.ra-brand,.settings-brand) { min-height:64px; }
+ body #root :is(.brand,.rm-brand,.mm-brand,.ra-brand,.settings-brand) .app-brand-logo { width:50px; height:52px; }
+ body #root :is(.nav-menu,.rm-nav,.mm-nav,.settings-nav,.ra-nav) a { justify-content:center; padding:10px 4px; min-height:42px; }
+ body #root :is(.nav-menu,.rm-nav,.mm-nav,.settings-nav,.ra-nav) a span { display:none; }
+ body #root :is(.sidebar-footer,.rm-sidebar-footer,.mm-sidebar-footer,.settings-sidebar-footer,.ra-sidebar-footer) :is(a,button) { display:flex; justify-content:center; padding:10px 4px; font-size:0; }
+ body #root :is(.sidebar-footer,.rm-sidebar-footer,.mm-sidebar-footer,.settings-sidebar-footer,.ra-sidebar-footer) span { display:none; }
+ body #root :is(.header,.rm-header,.mm-header,.settings-header,.ra-header) { left:64px; width:auto; height:72px; padding:10px 12px; }
+ body #root :is(.dashboard-main,.alerts-main,.al-main,.ec-main,.mm-main,.rm-main,.um-main,.settings-main,.support-main,.ra-main) { margin-left:64px; width:auto; padding:92px 14px 24px; }
+ body #root :is(.alerts-layout,.alerts-title) { padding-left:0; padding-right:0; }
+ body #root :is(.admin,.rm-user,.mm-user,.ra-user) { display:none; }
+ body #root :is(.header-right,.rm-header-actions,.mm-header-actions,.settings-header-actions,.ra-header-actions) { gap:10px; }
+ body #root :is(.alert-form-card,.alert-history-card,.settings-card,.al-directory,.um-directory) { max-width:100%; }
+}
+@media(max-width:560px) {
+ body #root :is(.header,.rm-header,.mm-header,.settings-header,.ra-header) { padding-inline:10px; }
+ body #root :is(.dashboard-main,.alerts-main,.al-main,.ec-main,.mm-main,.rm-main,.um-main,.settings-main,.support-main,.ra-main) { padding-inline:10px; }
+ body #root :is(.alerts-left-column,.alerts-right-column,.settings-form-grid,.udw-form-grid,.ra-summary,.ec-summary,.db-kpi-grid) { grid-template-columns:minmax(0,1fr); }
+ body #root :is(.notification,.avatar) { display:inline-flex; }
+ body #root :is(.al-filters,.um-controls,.al-extra-filters,.data-toolbar,.rm-bulk-toolbar) { display:flex; flex-wrap:wrap; gap:10px; }
+ body #root :is(.al-filters,.um-controls,.al-extra-filters) > :is(label,select) { flex:1 1 100%; min-width:0; width:100%; }
+ body .app-pagination { align-items:flex-start; }
+ body .app-pagination nav { width:100%; justify-content:space-between; gap:6px; }
+ body .app-pagination button { padding:7px 9px; }
+}
+
+/* Analytics includes legacy important offsets; align them with the shared compact rail. */
+@media(max-width:900px) {
+ body #root .ra-page .ra-main { margin-left:64px!important; padding:92px 14px 24px!important; }
+ body #root .ra-page .ra-main::before, body #root .ra-page .ra-main::after { content:none; }
+ body #root .ra-page #statistics::before, body #root .ra-page #statistics::after { content:none; }
+ body #root :is(.settings-admin,.ra-admin) { display:none; }
+}
+
+body #root button:is(.add-user-submit,.request-access-submit,.register-centers-submit,.um-add,.ec-register),
+body #root :is(.add-user-modal,.request-access-window,.register-centers-modal) button[type='submit'] {
+  min-height:38px; padding:8px 14px; border:1px solid var(--app-action-blue); border-radius:8px; color:#fff; background:var(--app-action-blue); font:inherit; font-size:12px; font-weight:500; box-shadow:none;
+}
+body #root select option:disabled { color:var(--app-muted,#64748b); background:var(--app-surface,#fff); cursor:not-allowed; }
+
+/* Module names live in the persistent page header. Content toolbars retain their actions. */
+body #root :is(.header,.rm-header,.mm-header,.settings-header,.ra-header) { gap:16px; }
+body #root .module-header-title {
+  flex:1 1 auto;
+  min-width:0;
+  margin:0 auto 0 0;
+  color:var(--app-heading,#172233);
+  font-size:clamp(16px,1.6vw,22px);
+  font-weight:600;
+  line-height:1.25;
+  overflow-wrap:break-word;
+}
+body #root :is(.situation-head,.al-heading,.ec-title,.rm-page-heading,.um-heading,.ra-titlebar) { justify-content:flex-end; }
+@media(max-width:900px) {
+  body #root :is(.header,.rm-header,.mm-header,.settings-header,.ra-header) { gap:10px; }
+  body #root .module-header-title { font-size:17px; }
+}
+@media(max-width:560px) {
+  body #root .module-header-title { font-size:14px; line-height:1.2; }
+  body #root :is(.header-right,.rm-header-actions,.mm-header-actions,.settings-header-actions,.ra-header-actions) { flex:0 0 auto; gap:7px; }
+}
+
+body #root .ra-titlebar { min-height:0; padding-block:12px; }
+body #root .um-heading:not(:has(button)) { display:none; }
+
+body #root .rm-report-tools .rm-view-toggle { margin-left:auto; }
+
+/* Keep account controls reachable instead of hiding them on narrow screens. */
+body #root { --app-header-height:79px; }
+@media(max-width:900px) {
+  body #root { --app-header-height:72px; }
+  body #root :is(.header,.rm-header,.mm-header,.settings-header,.ra-header) { height:var(--app-header-height); }
+  body #root :is(.header,.rm-header,.mm-header,.settings-header,.ra-header) :is(.notification,.rm-notification,.mm-notification,.ra-notification,.settings-notification) { display:grid; flex:0 0 28px; width:28px; min-width:28px; }
+  body #root :is(.header,.rm-header,.mm-header,.settings-header,.ra-header) :is(.avatar,.rm-avatar,.mm-avatar,.ra-avatar,.settings-avatar) { display:block; width:32px; height:32px; flex:0 0 32px; }
+  body #root :is(.profile-overlay__trigger) { min-width:32px; min-height:32px; padding:0; }
+  body #root :is(.notification-overlay__panel,.profile-overlay__panel) { position:fixed; top:calc(var(--app-header-height) + 8px); right:12px; left:auto; max-width:calc(100vw - 24px); max-height:calc(100dvh - var(--app-header-height) - 24px); overflow:auto; }
+  body #root .mm-shell:not(.mm-fullscreen) .mm-workspace.functional-map { margin-left:64px; padding:96px 14px 24px; grid-template-columns:minmax(0,1fr); }
+  body #root .mm-side-footer :is(a,button) { display:flex; justify-content:center; padding:10px 4px; font-size:0; }
+  body #root .mm-side-footer span { display:none; }
+}
+@media(max-width:560px) {
+  body #root .um-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body #root .um-summary article:last-child:nth-child(odd) { grid-column:1 / -1; }
+  body #root .mm-shell:not(.mm-fullscreen) .mm-workspace.functional-map { padding-inline:10px; }
+}
+@media(max-width:380px) {
+  body #root { --app-header-height:104px; }
+  body #root :is(.header,.rm-header,.mm-header,.settings-header,.ra-header) { flex-wrap:wrap; align-content:center; gap:6px; }
+  body #root .module-header-title { flex:1 0 100%; font-size:15px; }
+  body #root :is(.header-right,.rm-header-actions,.mm-header-actions,.settings-header-actions,.ra-header-actions) { width:100%; justify-content:flex-end; margin:0; }
+  body #root :is(.dashboard-main,.alerts-main,.al-main,.ec-main,.rm-main,.um-main,.settings-main,.support-main) { padding-top:128px; }
+  body #root .ra-page .ra-main { padding-top:128px!important; }
+  body #root .mm-shell:not(.mm-fullscreen) .mm-workspace.functional-map { padding-top:128px; }
+}
+
+@supports (appearance:base-select) {
+  body #root select:not([multiple]) { display:inline-flex; align-items:center; justify-content:space-between; gap:8px; box-sizing:border-box; min-width:0; max-width:100%; min-height:38px; padding:8px 10px; line-height:1.4; }
+}
+
+body #root .alerts-page .draft-history-actions { flex-wrap:wrap; gap:8px; padding:8px 0; }
+@media(max-width:560px) {
+  body #root .mm-shell:not(.mm-fullscreen) .mm-live-canvas { height:clamp(300px,55dvh,420px); }
+}
+@media(max-width:380px) {
+  body #root .alerts-page .alerts-main { padding-top:128px; }
+}

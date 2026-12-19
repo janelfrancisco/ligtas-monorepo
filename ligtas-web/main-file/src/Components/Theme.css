@@ -1,0 +1,1480 @@
+/*
+ * Shared LigTAS theme tokens and component rules.
+ * Keep brand blue and alert meaning intact while switching neutral surfaces.
+ */
+:root {
+  color-scheme: light;
+  --app-chart-empty: #e8edf4;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --app-page: #0d1623;
+  --app-surface: #172334;
+  --app-raised: #1e2d40;
+  --app-control: #101b2a;
+  --app-border: #3a4a60;
+  --app-separator: #34445a;
+  --app-text: #edf3fc;
+  --app-heading: #f4f7fc;
+  --app-muted: #bdc9d8;
+  --app-subtle: #aebbd0;
+  --app-table-header: #1b2a3e;
+  --app-row-hover: #21324a;
+  --app-card-shadow: 0 2px 8px rgba(0, 0, 0, .22);
+  --app-focus-ring: #79aaff;
+  --app-chart-empty: #28384d;
+}
+
+html[data-theme='dark'] body {
+  color: var(--app-text);
+  background: var(--app-page);
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .alerts-page, .audit-logs-page, .evacuation-page, .mm-shell,
+  .rm-page, .user-management-page, .settings-shell, .support-shell, .ra-page
+) {
+  color: var(--app-text);
+  background-color: var(--app-page);
+}
+
+html[data-theme='dark'] :is(
+  .dashboard-main, .alerts-main, .al-main, .ec-main, .mm-main, .rm-main,
+  .um-main, .settings-main, .support-main, .ra-main
+) {
+  color: var(--app-text);
+  background-color: var(--app-page);
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .alerts-page, .audit-logs-page, .evacuation-page, .mm-shell,
+  .rm-page, .user-management-page, .settings-shell, .support-shell, .ra-page
+) :is(article, [class*='card'], [class*='panel'], [class*='directory'], [role='dialog']) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+  box-shadow: var(--app-card-shadow);
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .alerts-page, .audit-logs-page, .evacuation-page, .mm-shell,
+  .rm-page, .user-management-page, .settings-shell, .support-shell, .ra-page,
+  .profile-overlay__panel, .udw-window, .add-user-modal, .profile-window,
+  .evacuation-window, .register-centers-modal, .notification-window, .rw-window,
+  .reports-window
+) :is(h1, h2, h3, h4, h5, th, label, legend, b, strong, .um-person b) {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .alerts-page, .audit-logs-page, .evacuation-page, .mm-shell,
+  .rm-page, .user-management-page, .settings-shell, .support-shell, .ra-page,
+  .profile-overlay__panel, .udw-window, .add-user-modal, .profile-window,
+  .evacuation-window, .register-centers-modal, .notification-window, .rw-window,
+  .reports-window
+) :is(p, small, td, .muted, .description, .helper-text, .data-status, .empty-state) {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] :is(.header, .rm-header, .mm-header, .settings-header, .ra-header, .al-header) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] :is(
+  .um-directory, .ec-directory, .rm-report-card, .al-directory, .ra-panel
+) table,
+html[data-theme='dark'] :is(
+  .um-directory, .ec-directory, .rm-report-card, .al-directory, .ra-panel
+) :is(th, td) {
+  color: var(--app-text);
+  border-color: var(--app-separator);
+}
+
+html[data-theme='dark'] :is(
+  .um-directory, .ec-directory, .rm-report-card, .al-directory, .ra-panel
+) th {
+  background-color: var(--app-table-header);
+}
+
+html[data-theme='dark'] :is(.um-directory, .al-directory, .ra-panel) tbody tr:nth-child(even) {
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] :is(.um-directory, .al-directory, .rm-report-card, .ec-directory) tbody tr:hover {
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .alerts-page, .audit-logs-page, .evacuation-page, .mm-shell,
+  .rm-page, .user-management-page, .settings-shell, .support-shell, .ra-page,
+  [role='dialog'], .profile-overlay__panel, .udw-window, .add-user-modal,
+  .profile-window, .evacuation-window, .register-centers-modal,
+  .notification-window, .rw-window, .reports-window
+) :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
+  color: var(--app-text);
+  border-color: #50627a;
+  background-color: var(--app-control);
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .alerts-page, .audit-logs-page, .evacuation-page, .mm-shell,
+  .rm-page, .user-management-page, .settings-shell, .support-shell, .ra-page,
+  [role='dialog'], .profile-overlay__panel, .udw-window, .add-user-modal,
+  .profile-window, .evacuation-window, .register-centers-modal,
+  .notification-window, .rw-window, .reports-window
+) :is(input, textarea)::placeholder {
+  color: var(--app-subtle);
+}
+
+html[data-theme='dark'] :is(
+  .um-controls label, .rm-filters, .al-filters, .ec-filters, .mm-filters,
+  .global-search-options, .notification-overlay__panel, .notification-menu,
+  .notification-window__body, [role='menu'], [role='listbox'],
+  .dropdown-menu, .profile-overlay__actions, .settings-select-label
+) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] :is(
+  .um-controls label, .um-controls select, .rm-filters select, .al-filters select,
+  .ec-filters select, .mm-filters select
+) {
+  border-color: #50627a;
+  background-color: var(--app-control);
+}
+
+html[data-theme='dark'] :is(
+  .um-controls select, .um-controls input, .rm-filters select, .al-filters select,
+  .ec-filters select, .mm-filters select
+) {
+  color: var(--app-text);
+}
+
+html[data-theme='dark'] :is(
+  .data-error, .data-warning, .um-state, .um-empty, .ec-empty, .rm-empty,
+  .al-empty, .empty-state, .request-notice, .settings-account-note
+) {
+  color: var(--app-muted);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .app-status-banner {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+  box-shadow: var(--app-card-shadow);
+}
+
+html[data-theme='dark'] .app-status-banner button {
+  color: var(--app-text);
+  border: 1px solid var(--app-border);
+  border-radius: 6px;
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .app-status-banner button:is(:hover, :focus-visible) {
+  color: var(--app-heading);
+  border-color: var(--app-focus-ring);
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .support-shell .support-main > p[role='alert'] {
+  color: #ffb6bf;
+  border-color: #81404b;
+  background-color: var(--app-danger-surface);
+}
+
+html[data-theme='dark'] .support-shell .support-main > p[role='alert'] button {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .support-shell .support-main > p[role='alert'] button:is(:hover, :focus-visible) {
+  color: var(--app-heading);
+  border-color: var(--app-focus-ring);
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .support-shell .support-immediate {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+  box-shadow: var(--app-card-shadow);
+}
+
+html[data-theme='dark'] .support-shell .support-immediate h2 {
+  color: #a9caff;
+}
+
+html[data-theme='dark'] .support-shell .support-immediate p {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] :is(
+  .udw-details, .rw-details, .profile-window__details,
+  .profile-window__activity article > span, .evacuation-window__section,
+  .evacuation-window__metric, .notification-window__body, .rw-readonly
+) {
+  color: var(--app-text);
+  border-color: var(--app-separator);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] :is(
+  .profile-overlay__actions button:not(.profile-overlay__logout),
+  .udw-actions button:not(.primary):not(.danger),
+  .rw-actions button, .notification-window button:not(.primary),
+  .settings-outline-button, .um-pagination button, .um-directory-top button
+) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .notification-overlay__heading {
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .notification-overlay__heading :is(b, span),
+html[data-theme='dark'] .notification-overlay__list > button :is(b, p, small) {
+  color: var(--app-text);
+}
+
+html[data-theme='dark'] .notification-overlay__list > button {
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .notification-overlay__list > button.unread {
+  background-color: #20344d;
+}
+
+html[data-theme='dark'] .notification-overlay__all,
+html[data-theme='dark'] .global-search-options button {
+  color: #a9caff;
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] :is(.notification-overlay__all, .global-search-options button):is(:hover, :focus-visible) {
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] :is(.udw-details, .rw-details) b,
+html[data-theme='dark'] :is(.udw-details, .rw-details) span {
+  color: var(--app-text);
+}
+
+html[data-theme='dark'] :is(.role, .status, .badge, [class*='badge']) {
+  border-color: transparent;
+}
+
+html[data-theme='dark'] :is(.status.active, .role.resident) {
+  color: #8ee6b5;
+  background-color: #153c2b;
+}
+
+html[data-theme='dark'] :is(.status.inactive, .role.disabled) {
+  color: #d1d9e5;
+  background-color: #303d4e;
+}
+
+html[data-theme='dark'] :is(.status.pending, .badge.pending, .severity.warning) {
+  color: #ffe29b;
+  background-color: #49391b;
+}
+
+html[data-theme='dark'] :is(.role.super-admin, .role.lgu-admin) {
+  color: #b9d2ff;
+  background-color: #203858;
+}
+
+html[data-theme='dark'] :is(.role.barangay-official, .role.responder) {
+  color: #a9d4ff;
+  background-color: #1c3850;
+}
+
+html[data-theme='dark'] .history-alert.information .history-heading strong {
+  color: #b9d2ff;
+  background-color: #203858;
+}
+
+html[data-theme='dark'] .history-alert.warning .history-heading strong {
+  color: #ffe29b;
+  background-color: #49391b;
+}
+
+html[data-theme='dark'] .history-alert.critical .history-heading strong {
+  color: #ffb6bf;
+  background-color: #4a202b;
+}
+
+html[data-theme='dark'] :is(.status.rejected, .status.critical, .severity.critical, .priority.high) {
+  color: #ffb6bf;
+  background-color: #4a202b;
+}
+
+html[data-theme='dark'] .recharts-cartesian-grid line {
+  stroke: #3a4a60;
+}
+
+html[data-theme='dark'] :is(.recharts-text, .recharts-cartesian-axis-tick-value, .recharts-legend-item-text) {
+  fill: var(--app-muted);
+}
+
+html[data-theme='dark'] .recharts-default-tooltip {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+  box-shadow: var(--app-card-shadow);
+}
+
+html[data-theme='dark'] :is(.ec-map, .leaflet-popup-content-wrapper, .leaflet-popup-tip,
+  .leaflet-control, .leaflet-bar a, .leaflet-control-attribution, .map-popup,
+  .live-issue-tooltip) {
+  color: var(--app-text);
+  border-color: #40526b;
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] :is(.leaflet-bar a, .leaflet-popup-content, .map-popup, .live-issue-tooltip) {
+  color: var(--app-text);
+}
+
+html[data-theme='dark'] .leaflet-popup-content :is(strong, span, p) {
+  color: var(--app-text);
+}
+
+html[data-theme='dark'] :is(.profile-overlay__panel, .udw-window, .add-user-modal,
+  .profile-window, .evacuation-window, .register-centers-modal, .notification-window,
+  .rw-window, .reports-window, [role='dialog']) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] :is(.um-directory, .um-summary, .um-role-guide, .um-account-tabs) {
+  --app-border: #3a4a60;
+}
+
+html[data-theme='dark'] :is(.um-directory, .ec-directory, .rm-report-card, .al-directory) {
+  scrollbar-color: #536780 var(--app-surface);
+}
+
+html[data-theme='dark'] .account-id-value__copy {
+  color: #a9caff;
+  border-color: #50627a;
+}
+
+html[data-theme='dark'] :is(.request-access-modal, .register-centers-modal) {
+  color:var(--app-text);
+  border-color:var(--app-border);
+  background-color:var(--app-surface);
+}
+html[data-theme='dark'] :is(.request-access-heading h2, .register-centers-heading h2) { color:var(--app-heading); }
+html[data-theme='dark'] :is(.request-access-form > label, .request-access-grid label, .register-centers-group > label) { color:var(--app-muted); }
+html[data-theme='dark'] :is(.request-access-field-icon, .register-centers-field-icon) { color:var(--app-subtle); }
+html[data-theme='dark'] :is(.register-centers-map-section, .udw-details p, .rw-details p) {
+  color:var(--app-text);
+  border-color:var(--app-border);
+  background-color:var(--app-raised);
+}
+html[data-theme='dark'] :is(.udw-details b, .rw-details b, .udw-person-head h3, .rw-person-head h3) { color:var(--app-heading); }
+html[data-theme='dark'] :is(.notification-window__header, .notification-window__list > button, .notification-window footer, .notification-overlay__panel, .notification-overlay__heading, .notification-overlay__all) {
+  color:var(--app-text);
+  border-color:var(--app-border);
+  background-color:var(--app-surface);
+}
+html[data-theme='dark'] .notification-window__list > button.unread { background-color:#20344d; }
+html[data-theme='dark'] .notification-window__tabs { border-color:var(--app-border); }
+html[data-theme='dark'] .notification-window__tabs button:not(.active) { color:var(--app-muted); }
+html[data-theme='dark'] :is(.notification-window__header b, .notification-window__message b, .notification-window__message p, .notification-window__message small, .notification-overlay__heading b, .notification-overlay__list > button :is(b,p,small)) { color:var(--app-text); }
+html[data-theme='dark'] :is(.udw-readonly, .rw-readonly) { color:var(--app-muted); border-color:var(--app-border); background-color:var(--app-raised); }
+html[data-theme='dark'] :is(.reports-window__details, .reports-window__details article, .reports-window__summary-cards article, .reports-window__description p) {
+  color:var(--app-text);
+  border-color:var(--app-border);
+  background-color:var(--app-raised);
+}
+html[data-theme='dark'] :is(.reports-window__details b, .reports-window__summary-cards small, .reports-window__description p) { color:var(--app-text); }
+html[data-theme='dark'] .report-photo-viewer { color:var(--app-text); border-color:var(--app-border); background-color:var(--app-surface); }
+html[data-theme='dark'] .report-photo-viewer > header { border-color:var(--app-border); }
+html[data-theme='dark'] .report-photo-viewer h2 { color:var(--app-heading); }
+html[data-theme='dark'] .report-photo-viewer button { color:#a9caff; border-color:var(--app-border); background-color:var(--app-raised); }
+html[data-theme='dark'] .report-photo-toolbar > span { color:var(--app-muted); }
+html[data-theme='dark'] .report-photo-stage { background-color:var(--app-page); }
+html[data-theme='dark'] .center-address-search__suggestions { color:var(--app-text); border-color:var(--app-border); background-color:var(--app-surface); }
+html[data-theme='dark'] .center-address-search__suggestions button { color:var(--app-text); }
+html[data-theme='dark'] .center-address-search__suggestions button:is(:hover,.active,:focus-visible) { color:var(--app-heading); background-color:var(--app-row-hover); }
+html[data-theme='dark'] :is(.center-address-search__suggestions p,.center-address-search__attribution,.center-location-picker__actions p) { color:var(--app-muted); }
+html[data-theme='dark'] .center-address-search__clear { color:var(--app-muted); }
+html[data-theme='dark'] .center-location-picker__actions button:disabled { color:var(--app-muted); border-color:var(--app-border); background-color:var(--app-raised); }
+
+html[data-theme='dark'] .um-actions button:first-child { color: #91baff; }
+html[data-theme='dark'] .um-actions .edit { color: #8ee6b5; }
+html[data-theme='dark'] .um-actions .delete { color: #ff9eaa; }
+
+html[data-theme='dark'] :is(
+  .dashboard, .alerts-page, .audit-logs-page, .evacuation-page, .mm-shell,
+  .rm-page, .user-management-page, .settings-shell, .support-shell, .ra-page
+) a:not(.rm-brand):not(.mm-brand) {
+  color: #a9caff;
+}
+
+html[data-theme='dark'] ::selection {
+  color: #fff;
+  background-color: #2458a7;
+}
+
+/* Dashboard surfaces that retain page-specific light-theme colors. */
+html[data-theme='dark'] .dashboard .search-bar {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-control);
+}
+
+html[data-theme='dark'] .dashboard .search-bar:focus-within {
+  border-color: var(--app-focus-ring);
+  box-shadow: 0 0 0 2px rgba(121, 170, 255, .2);
+}
+
+html[data-theme='dark'] .dashboard .search-bar input {
+  color: var(--app-text);
+  background-color: transparent;
+}
+
+html[data-theme='dark'] .dashboard .search-bar input::placeholder,
+html[data-theme='dark'] .dashboard .global-search-options :is(p, small) {
+  color: var(--app-subtle);
+}
+
+html[data-theme='dark'] .dashboard .search-bar > form > img {
+  opacity: .9;
+  filter: brightness(1.5);
+}
+
+html[data-theme='dark'] .dashboard .global-search-clear {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .dashboard .global-search-clear:is(:hover, :focus-visible) {
+  color: var(--app-heading);
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .dashboard .header-right .emergency {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+  box-shadow: none;
+}
+
+html[data-theme='dark'] .dashboard .header-right .emergency small {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .dashboard .header-right .emergency:is(:hover, :focus-visible) {
+  border-color: var(--app-focus-ring);
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .dashboard .dashboard-map-action {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+  box-shadow: none;
+}
+
+html[data-theme='dark'] .dashboard .dashboard-map-action:is(:hover, :focus-visible) {
+  color: var(--app-heading);
+  border-color: var(--app-focus-ring);
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .dashboard .header-right .emergency.is-active {
+  color: #ffccd2;
+  border-color: #854454;
+  background-color: #43242c;
+}
+
+html[data-theme='dark'] .dashboard .header-right .notification {
+  border-radius: 8px;
+}
+
+html[data-theme='dark'] .dashboard .header-right .notification:is(:hover, :focus-visible) {
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .dashboard .header-right .notification img {
+  filter: brightness(0) invert(.88);
+}
+
+html[data-theme='dark'] .dashboard .dashboard-main :is(
+  .stat-note, .stat-card h2 small, .panel-head p, .threshold-note,
+  .recorded-map-key, .db-map-count, .db-map-missing, .db-map-sync,
+  .db-map-legend p, .db-footnote, .db-record-list time,
+  .center-list article > div span, .center-list small,
+  .weather-metrics span, .weather-metrics small, .weather-metrics b,
+  .weather-current .weather-temperature small, .trend-summary small,
+  .trend-summary em
+) {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .dashboard .db-map-legend-panel,
+html[data-theme='dark'] .dashboard .db-map-legend {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .dashboard .db-map-legend-panel > summary {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .dashboard .db-legend-category {
+  border-color: var(--app-separator);
+}
+
+html[data-theme='dark'] .dashboard .db-legend-category h3 {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .dashboard .db-legend-symbol {
+  color: var(--app-text);
+  border-color: #62748c;
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .db-legend-symbol.db-legend-cluster {
+  color: #fff;
+  border-color: #315b8b;
+  background-color: #244a78;
+}
+
+html[data-theme='dark'] .dashboard .map-help {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: rgba(23, 35, 52, .94);
+}
+
+html[data-theme='dark'] .dashboard .dashboard-sample {
+  color: #ffe29b;
+  background-color: #49391b;
+}
+
+html[data-theme='dark'] .dashboard .dashboard-sample-note,
+html[data-theme='dark'] .dashboard .db-source-state {
+  color: #ffe1b8;
+  border-color: #75552d;
+  background-color: #392d1d;
+}
+
+html[data-theme='dark'] .dashboard .stat-top em {
+  color: var(--app-muted);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .water .stat-top em,
+html[data-theme='dark'] .dashboard .evacuees .stat-top em {
+  color: #ffc49d;
+  background-color: #472b20;
+}
+
+html[data-theme='dark'] .dashboard .families .stat-top em {
+  color: #ffb9c3;
+  background-color: #48232b;
+}
+
+html[data-theme='dark'] .dashboard .sent .stat-top em {
+  color: #ddb9ff;
+  background-color: #3b2850;
+}
+
+html[data-theme='dark'] .dashboard .stat-message {
+  color: var(--app-text);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .water .stat-message,
+html[data-theme='dark'] .dashboard .evacuees .stat-message {
+  color: #ffc49d;
+  background-color: #472b20;
+}
+
+html[data-theme='dark'] .dashboard .families .stat-message {
+  color: #ffb9c3;
+  background-color: #48232b;
+}
+
+html[data-theme='dark'] .dashboard .sent .stat-message {
+  color: #ddb9ff;
+  background-color: #3b2850;
+}
+
+html[data-theme='dark'] .dashboard .recent-list .dashboard-alert-badge.critical {
+  color: #ffb6bf;
+  border-color: #81404b;
+  background-color: #4a202b;
+}
+
+html[data-theme='dark'] .dashboard .recent-list .dashboard-alert-badge.warning {
+  color: #ffd2a4;
+  border-color: #79532d;
+  background-color: #49351f;
+}
+
+html[data-theme='dark'] .dashboard .recent-list .dashboard-alert-badge.information {
+  color: #b9d2ff;
+  border-color: #405d82;
+  background-color: #203858;
+}
+
+html[data-theme='dark'] .dashboard .recent-list .dashboard-alert-badge.neutral {
+  color: var(--app-muted);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .center-list em {
+  color: #8ee6b5;
+}
+
+html[data-theme='dark'] .dashboard .center-list em.critical,
+html[data-theme='dark'] .dashboard .barangay-list > div > span > em.critical {
+  color: #ffb6bf;
+  background-color: #4a202b;
+}
+
+html[data-theme='dark'] .dashboard .barangay-list > div > span > em.high,
+html[data-theme='dark'] .dashboard .center-list em.warning {
+  color: #ffd2a4;
+  background-color: #49351f;
+}
+
+html[data-theme='dark'] .dashboard .barangay-list > div > span > em.medium {
+  color: #ffe29b;
+  background-color: #49391b;
+}
+
+html[data-theme='dark'] .dashboard .barangay-list > div > span > em.low {
+  color: #b9d2ff;
+  background-color: #203858;
+}
+
+html[data-theme='dark'] .dashboard .trend-summary span,
+html[data-theme='dark'] .dashboard .weather-metrics span,
+html[data-theme='dark'] .dashboard .center-summary span {
+  color: var(--app-muted);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .trend-summary span:first-child {
+  background-color: #203858;
+}
+
+html[data-theme='dark'] .dashboard .trend-summary b,
+html[data-theme='dark'] .dashboard .center-summary b {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .dashboard .weather > .weather-current {
+  background-color: #203858;
+}
+
+html[data-theme='dark'] .dashboard .weather > .weather-current .weather-temperature strong {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .dashboard .weather-metrics > span {
+  border: 1px solid var(--app-border);
+}
+
+html[data-theme='dark'] .dashboard .db-summary > div,
+html[data-theme='dark'] .dashboard .db-road-panel .db-road-disclaimer,
+html[data-theme='dark'] .dashboard .db-empty {
+  color: var(--app-muted);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .dashboard .db-summary dt,
+html[data-theme='dark'] .dashboard .db-record-heading h3,
+html[data-theme='dark'] .dashboard .db-subheading {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .dashboard .db-summary dd {
+  color: var(--app-text);
+}
+
+html[data-theme='dark'] .dashboard .db-badge {
+  color: var(--app-muted);
+  background-color: #303d4e;
+}
+
+html[data-theme='dark'] .dashboard .db-badge.success {
+  color: #8ee6b5;
+  background-color: #153c2b;
+}
+
+html[data-theme='dark'] .dashboard .db-badge.warning {
+  color: #ffd2a4;
+  background-color: #49351f;
+}
+
+html[data-theme='dark'] .dashboard .db-badge.danger {
+  color: #ffb6bf;
+  background-color: #4a202b;
+}
+
+html[data-theme='dark'] .dashboard .chart-grid path {
+  stroke: #34445a;
+}
+
+html[data-theme='dark'] .dashboard .axis,
+html[data-theme='dark'] .dashboard .cursor {
+  stroke: #71839a;
+}
+
+html[data-theme='dark'] .dashboard .chart-labels {
+  fill: var(--app-subtle);
+}
+
+html[data-theme='dark'] .dashboard .tooltip rect {
+  fill: var(--app-raised);
+  stroke: var(--app-border);
+}
+
+html[data-theme='dark'] .dashboard .tooltip text {
+  fill: var(--app-text);
+}
+
+html[data-theme='dark'] .dashboard .tooltip text:last-child {
+  fill: #a9caff;
+}
+
+html[data-theme='dark'] .dashboard :is(button, a, input, select, textarea):focus-visible {
+  outline-color: var(--app-focus-ring);
+}
+
+html[data-theme='dark'] .dashboard :is(button:disabled, [aria-disabled='true']) {
+  color: var(--app-subtle);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+  opacity: .78;
+  cursor: not-allowed;
+}
+
+/* Shared dark surfaces for modules whose original light styles are intentionally retained. */
+html[data-theme='dark'] {
+  --app-success-surface: #153c2b;
+  --app-warning-surface: #3b2d19;
+  --app-danger-surface: #43232a;
+  --app-info-surface: #203858;
+  --app-input-border: #526680;
+}
+
+html[data-theme='dark'] :is(
+  .header, .rm-header, .ra-header, .mm-header, .alerts-header, .ec-header,
+  .um-header, .al-header, .settings-header, .support-header
+) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .rm-page, .ra-page, .mm-shell, .alerts-page, .evacuation-page,
+  .user-management-page, .audit-logs-page, .settings-shell, .support-shell
+) :is(.emergency, .rm-emergency, .ra-emergency, .mm-emergency, .alerts-emergency, .ec-emergency):not(.is-active) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+  box-shadow: var(--app-card-shadow);
+}
+
+html[data-theme='dark'] :is(
+  .emergency, .rm-emergency, .ra-emergency, .mm-emergency, .alerts-emergency, .ec-emergency
+):not(.is-active) :is(small, span) {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] :is(
+  .emergency, .rm-emergency, .ra-emergency, .mm-emergency, .alerts-emergency, .ec-emergency
+):not(.is-active):is(:hover, :focus-visible) {
+  border-color: #6687b5;
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] :is(.notification, .rm-notification, .ra-notification, .mm-notification, .alerts-notification, .ec-notice):is(:hover, :focus-visible) {
+  border-radius: 8px;
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] :is(.notification, .rm-notification, .ra-notification, .mm-notification, .alerts-notification, .ec-notice) img {
+  filter: brightness(0) invert(.88);
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .rm-page, .ra-page, .mm-shell, .alerts-page, .evacuation-page,
+  .user-management-page, .audit-logs-page, .settings-shell, .support-shell
+) :is(.search-bar, .rm-global-search, .ra-global-search, .mm-search, .settings-search) {
+  color: var(--app-text);
+  border-color: var(--app-input-border);
+  border-radius: 8px;
+  background-color: var(--app-control);
+  box-shadow: none;
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .rm-page, .ra-page, .mm-shell, .alerts-page, .evacuation-page,
+  .user-management-page, .audit-logs-page, .settings-shell, .support-shell
+) :is(.search-bar, .rm-global-search, .ra-global-search, .mm-search, .settings-search):focus-within {
+  border-color: #79aaff;
+  outline: 2px solid rgba(121, 170, 255, .28);
+  outline-offset: 1px;
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .rm-page, .ra-page, .mm-shell, .alerts-page, .evacuation-page,
+  .user-management-page, .audit-logs-page, .settings-shell, .support-shell
+) :is(.global-search, .search-bar, .rm-global-search, .ra-global-search, .mm-search, .settings-search) input {
+  color: var(--app-text);
+  background-color: transparent;
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .rm-page, .ra-page, .mm-shell, .alerts-page, .evacuation-page,
+  .user-management-page, .audit-logs-page, .settings-shell, .support-shell
+) :is(.global-search, .search-bar, .rm-global-search, .ra-global-search, .mm-search, .settings-search) > form {
+  overflow: hidden;
+  border-radius: inherit;
+  background: transparent;
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .rm-page, .ra-page, .mm-shell, .alerts-page, .evacuation-page,
+  .user-management-page, .audit-logs-page, .settings-shell, .support-shell
+) :is(.global-search, .search-bar, .rm-global-search, .ra-global-search, .mm-search, .settings-search) > form > input {
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .rm-page, .ra-page, .mm-shell, .alerts-page, .evacuation-page,
+  .user-management-page, .audit-logs-page, .settings-shell, .support-shell
+) :is(.global-search, .search-bar, .rm-global-search, .ra-global-search, .mm-search, .settings-search) input::placeholder {
+  color: var(--app-subtle);
+  opacity: 1;
+}
+
+html[data-theme='dark'] :is(
+  .dashboard, .rm-page, .ra-page, .mm-shell, .alerts-page, .evacuation-page,
+  .user-management-page, .audit-logs-page, .settings-shell, .support-shell
+) .global-search > form > img,
+html[data-theme='dark'] :is(.rm-page, .ra-page, .mm-shell, .alerts-page, .settings-shell, .support-shell) .search-bar > img {
+  filter: brightness(0) invert(.82);
+  opacity: .9;
+}
+
+html[data-theme='dark'] :is(.global-search, .search-bar) .global-search-clear {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .global-search-options {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+  box-shadow: var(--app-card-shadow);
+}
+
+html[data-theme='dark'] .global-search-options :is(p, small) {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .global-search-options button {
+  color: var(--app-text);
+}
+
+html[data-theme='dark'] .global-search-options button:is(:hover, :focus-visible) {
+  color: #c4d9ff;
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .global-search-options button span {
+  color: #a9caff;
+}
+
+html[data-theme='dark'] :is(.dashboard, .rm-page, .ra-page, .mm-shell, .alerts-page, .evacuation-page, .user-management-page, .audit-logs-page, .settings-shell, .support-shell) :is(button, a, input, select, textarea, summary):focus-visible {
+  outline-color: var(--app-focus-ring);
+}
+
+/* Reports Management: separate the table, filters, report cards, and active tab. */
+html[data-theme='dark'] .rm-page :is(.rm-report-area, .rm-tabs, .rm-summary-card, .rm-report-card, .rm-view-toggle button, .rm-empty) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+  box-shadow: var(--app-card-shadow);
+}
+
+html[data-theme='dark'] .rm-page .rm-export-actions .rm-csv {
+  color: #bde8c8;
+  border-color: #42614d;
+  background-color: #20372a;
+}
+
+html[data-theme='dark'] .rm-page .rm-export-actions .rm-csv:is(:hover, :focus-visible) {
+  color: #d5f4dc;
+  border-color: #5d8a6b;
+  background-color: #294735;
+}
+
+html[data-theme='dark'] .rm-page .rm-tabs button {
+  color: var(--app-muted);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .rm-page .rm-tabs button:is(:hover, :focus-visible) {
+  color: var(--app-heading);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .rm-page .rm-tabs button.active {
+  color: #c2d8ff;
+  background-color: var(--app-info-surface);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-report-search, .rm-status-select select, .rm-filter-row select) {
+  color: var(--app-text);
+  border-color: var(--app-input-border);
+  background-color: var(--app-control);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-record-table, .functional-table) {
+  color: var(--app-text);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-record-table, .functional-table) th {
+  color: var(--app-heading);
+  border-color: var(--app-separator);
+  background-color: var(--app-table-header);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-record-table, .functional-table) td {
+  color: var(--app-muted);
+  border-color: var(--app-separator);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-record-table, .functional-table) tbody tr:nth-child(even) {
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-record-table, .functional-table) tbody tr:hover {
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-page-heading h1, .rm-report-body h2, .rm-record-table strong, .functional-table strong) {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-page-heading p, .rm-reporter, .rm-report-meta, .rm-summary) {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-level.critical, .rm-review-tag.denied, .rm-table-status-badge.rejected) {
+  color: #ffb6bf;
+  border-color: #81404b;
+  background-color: var(--app-danger-surface);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-level.high, .rm-level.medium, .rm-level.warning, .rm-review-tag.pending, .rm-table-status-badge.pending) {
+  color: #ffd2a4;
+  border-color: #79532d;
+  background-color: var(--app-warning-surface);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-review-tag.approved, .rm-review-tag.sent, .rm-table-status-badge.approved) {
+  color: #8ee6b5;
+  border-color: #315b45;
+  background-color: var(--app-success-surface);
+}
+
+html[data-theme='dark'] .rm-page :is(.rm-report-actions button, .rm-pagination button, .rm-export-actions button:not(.rm-csv):not(.rm-pdf)) {
+  color: #b9d2ff;
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+/* Reports & Analytics: resolve remaining white chart panels and dark chart labels. */
+html[data-theme='dark'] .ra-page :is(.ra-main, .ra-titlebar, .ra-metrics, .ra-flood-grid, .ra-ranking-grid, .ra-evacuation-grid, .ra-performance-grid) {
+  color: var(--app-text);
+  background-color: var(--app-page);
+}
+
+html[data-theme='dark'] .ra-page :is(.ra-metric-card, .ra-panel, .ra-period-picker, .ra-chart-placeholder, .ra-road-row, .ra-peak-badges span, .ra-record-details) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+  box-shadow: var(--app-card-shadow);
+}
+
+html[data-theme='dark'] .ra-page.ra-analytics-page .ra-analytics-empty {
+  color: var(--app-muted);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .ra-page.ra-analytics-page .ra-title-actions button:disabled {
+  color: var(--app-muted);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+  opacity: .75;
+}
+
+html[data-theme='dark'] .ra-page :is(.ra-metric-card p, .ra-metric-card h2, .ra-panel-heading h2, .ra-rank-row b, .ra-road-row b, .ra-time-total b, .ra-resolution-notes b) {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .ra-page :is(.ra-metric-card small, .ra-panel-heading p, .ra-chart-caption, .ra-rank-footer, .ra-road-row small, .ra-analytics-empty, .ra-resolution-notes, .ra-time-total span) {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .ra-page :is(.ra-gridline, .ra-month-chart .ra-gridline, .ra-peak-chart .ra-gridline) {
+  stroke: var(--app-separator);
+}
+
+html[data-theme='dark'] .ra-page :is(.ra-month-chart text, .ra-peak-chart text) {
+  fill: var(--app-subtle);
+}
+
+html[data-theme='dark'] .ra-page .ra-status-donut > div,
+html[data-theme='dark'] .ra-page #bottom .ra-panel:first-child .ra-chart-placeholder::after {
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .ra-page :is(.ra-rank-row > span, .ra-road-row > span, .ra-peak-badges span, .ra-progress-row > span, .ra-resolution-notes div + div) {
+  color: var(--app-muted);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .ra-page :is(.ra-road-note, .ra-verify-panel .ra-progress-row:nth-child(1) > span, .ra-verify-panel .ra-progress-row:nth-child(2) > span, .ra-verify-panel .ra-progress-row:nth-child(3) > span) {
+  color: #ffd2a4;
+  border-color: #79532d;
+  background-color: var(--app-warning-surface);
+}
+
+html[data-theme='dark'] .ra-page :is(.ra-period-picker select, .ra-table-scroll input, .ra-table-scroll select) {
+  color: var(--app-text);
+  border-color: var(--app-input-border);
+  background-color: var(--app-control);
+}
+
+/* Map Monitoring: darken the workspace and controls while leaving map tiles untouched. */
+html[data-theme='dark'] .mm-shell :is(.mm-workspace, .mm-feed, .mm-map-panel, .mm-page) {
+  color: var(--app-text);
+  background-color: var(--app-page);
+}
+
+html[data-theme='dark'] .mm-shell.mm-fullscreen {
+  background-color: var(--app-page);
+}
+
+html[data-theme='dark'] .mm-shell :is(.mm-map-card, .mm-record-panel, .mm-feed-card, .mm-interactive-card, .mm-information-card, .mm-marker-tooltip) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+  box-shadow: var(--app-card-shadow);
+}
+
+html[data-theme='dark'] .mm-shell :is(.mm-filter-toolbar input, .mm-filter-toolbar select, .mm-filter-toolbar button, .mm-view-controls button, .map-fit, .map-clear-selection, .mm-map-fullscreen-button, .mm-zoom, .mm-zoom button) {
+  color: var(--app-text);
+  border-color: var(--app-input-border);
+  background-color: var(--app-control);
+}
+
+html[data-theme='dark'] .mm-shell :is(.mm-filter-toolbar button, .mm-view-controls button, .map-fit, .map-clear-selection, .mm-map-fullscreen-button):is(:hover, :focus-visible) {
+  color: #c4d9ff;
+  border-color: #6687b5;
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .mm-shell :is(.mm-map-heading, .mm-monitoring-legend, .mm-map-legend, .mm-map-key, .mm-sync-row) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .mm-shell :is(.mm-map-heading h2, .mm-record-panel-heading h2, .mm-record-title strong, .mm-legend-groups h4) {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .mm-shell :is(.mm-page-intro > p, .mm-map-heading > span, .mm-record-panel-heading p, .mm-record-meta, .mm-record-description, .mm-legend-groups li, .mm-legend-groups p, .mm-legend-note, .mm-sync-row .data-status) {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .mm-shell :is(.map-record, .mm-flood-alert, .mm-vehicle-list .medium, .mm-vehicle-list .high, .mm-vehicle-list .critical, .mm-vehicle-note, .mm-road-alert) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .mm-shell .map-record:hover,
+html[data-theme='dark'] .mm-shell .map-record[aria-pressed='true'] {
+  border-color: #6687b5;
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .mm-shell :is(.mm-record-status, .mm-record-review).mm-status-information {
+  color: #b9d2ff;
+  border-color: #405d82;
+  background-color: var(--app-info-surface);
+}
+
+html[data-theme='dark'] .mm-shell :is(.mm-record-status, .mm-record-review).mm-status-success {
+  color: #8ee6b5;
+  border-color: #315b45;
+  background-color: var(--app-success-surface);
+}
+
+html[data-theme='dark'] .mm-shell :is(.mm-record-status, .mm-record-review).mm-status-warning {
+  color: #ffd2a4;
+  border-color: #79532d;
+  background-color: var(--app-warning-surface);
+}
+
+html[data-theme='dark'] .mm-shell :is(.mm-record-status, .mm-record-review).mm-status-danger {
+  color: #ffb6bf;
+  border-color: #81404b;
+  background-color: var(--app-danger-surface);
+}
+
+html[data-theme='dark'] .mm-shell :is(.mm-record-status, .mm-record-review).mm-status-neutral,
+html[data-theme='dark'] .mm-shell .mm-record-empty {
+  color: var(--app-muted);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+/* Alerts Management: targeted barangays, protocol notes, and history states. */
+html[data-theme='dark'] .alerts-page .target-option {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .alerts-page .target-option:has(input:checked) {
+  color: var(--app-heading);
+  border-color: #6687b5;
+  background-color: var(--app-info-surface);
+}
+
+html[data-theme='dark'] .alerts-page :is(.protocol-reminder, .alerts-side-card .reminder, .alert-information) {
+  color: #ffe1b8;
+  border-color: #75552d;
+  background-color: #392d1d;
+}
+
+html[data-theme='dark'] .alerts-page :is(.alert-field > span, .target-field legend) {
+  color: var(--app-heading);
+}
+
+html[data-theme='dark'] .alerts-page .protocol-card ol li {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .alerts-page .protocol-reminder :is(b, p) {
+  color: #ffe1b8;
+}
+
+html[data-theme='dark'] .alerts-page .history-alert {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .alerts-page .history-alert.critical .history-heading strong {
+  color: #ffb6bf;
+  border-color: #81404b;
+  background-color: var(--app-danger-surface);
+}
+
+html[data-theme='dark'] .alerts-page .history-alert.warning .history-heading strong {
+  color: #ffd2a4;
+  border-color: #79532d;
+  background-color: var(--app-warning-surface);
+}
+
+html[data-theme='dark'] .alerts-page .history-alert.information .history-heading strong {
+  color: #b9d2ff;
+  border-color: #405d82;
+  background-color: var(--app-info-surface);
+}
+
+/* Evacuation Centers: capacity chips and center editing dialogs. */
+html[data-theme='dark'] .evacuation-page :is(.ec-metrics span, .ec-directory article, .ec-locations, .ec-total, .ec-register-modal, .ec-modal-actions button:not([type='submit'])) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .evacuation-page .ec-register-modal {
+  background-color: var(--app-surface);
+  box-shadow: var(--app-card-shadow);
+}
+
+html[data-theme='dark'] .evacuation-page :is(.ec-summary article, .ec-directory, .ec-locations, .ec-total) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .evacuation-page .ec-directory > header {
+  color: var(--app-heading);
+  border-color: var(--app-separator);
+}
+
+html[data-theme='dark'] .evacuation-page :is(.ec-summary .yellow img, .ec-summary .red img) {
+  filter: brightness(0) invert(.9);
+}
+
+html[data-theme='dark'] .evacuation-page :is(.ec-summary .yellow > span, .ec-center-head > b.nearly-full) {
+  color: #ffe29b;
+  border-color: #795f2c;
+  background-color: var(--app-warning-surface);
+}
+
+html[data-theme='dark'] .evacuation-page :is(.ec-summary .red > span, .ec-center-head > b.full) {
+  color: #ffb6bf;
+  border-color: #81404b;
+  background-color: var(--app-danger-surface);
+}
+
+html[data-theme='dark'] .evacuation-page .ec-metrics span {
+  color: var(--app-muted);
+  background-color: var(--app-raised);
+}
+
+/* User Management: distinguish directory tabs and selected state from the table surface. */
+html[data-theme='dark'] .user-management-page .um-account-tabs {
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .user-management-page .um-account-tabs button {
+  color: var(--app-muted);
+  border-color: transparent;
+  background-color: transparent;
+}
+
+html[data-theme='dark'] .user-management-page .um-account-tabs button:is(.active, [aria-selected='true'], [aria-pressed='true']) {
+  color: #c4d9ff;
+  background-color: var(--app-info-surface);
+}
+
+html[data-theme='dark'] .user-management-page .um-account-tabs button:not(:is(.active, [aria-selected='true'], [aria-pressed='true'])):is(:hover, :focus-visible) {
+  color: var(--app-heading);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .user-management-page :is(.um-directory-top, .um-role-guide-card, .um-access-card, .um-state, .um-notice) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .user-management-page .um-notice {
+  color: #ffe1b8;
+  border-color: #75552d;
+  background-color: #392d1d;
+}
+
+html[data-theme='dark'] .user-management-page .um-directory-top > div > button {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+/* Audit Logs: readable timestamp/detail text, controls, and category chips. */
+html[data-theme='dark'] .audit-logs-page :is(.al-controls label, .al-controls select, .al-pagination button, .al-record-details dl) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-control);
+}
+
+html[data-theme='dark'] .audit-logs-page .al-main > .data-toolbar > button:not(.app-refresh-button) {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .audit-logs-page .al-main > .data-toolbar > button:not(.app-refresh-button):is(:hover, :focus-visible) {
+  color: var(--app-heading);
+  border-color: var(--app-focus-ring);
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .audit-logs-page .al-main > .data-toolbar > button.app-refresh-button.app-refresh-button.app-refresh-button {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+  box-shadow: none;
+}
+
+html[data-theme='dark'] .audit-logs-page .al-main > .data-toolbar > button.app-refresh-button.app-refresh-button.app-refresh-button:hover:not(:disabled) {
+  color: var(--app-heading);
+  border-color: var(--app-focus-ring);
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] button.app-refresh-button.app-refresh-button.app-refresh-button {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+  box-shadow: none;
+}
+
+html[data-theme='dark'] button.app-refresh-button.app-refresh-button.app-refresh-button:hover:not(:disabled) {
+  color: var(--app-heading);
+  border-color: var(--app-focus-ring);
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .rm-page .rm-report-search input,
+html[data-theme='dark'] .audit-logs-page .al-controls input {
+  appearance: none;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+  background-color: transparent;
+}
+
+html[data-theme='dark'] .audit-logs-page :is(.al-date, .al-time, .al-action-cell, .al-detail-preview, .al-record-details dd, .al-person > small) {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .audit-logs-page .al-record-details dt {
+  color: var(--app-subtle);
+}
+
+html[data-theme='dark'] .audit-logs-page .al-details-link {
+  color: #a9caff;
+}
+
+html[data-theme='dark'] .audit-logs-page .al-directory :is(th, td) {
+  border-color: var(--app-separator);
+}
+
+html[data-theme='dark'] .audit-logs-page .al-directory th {
+  color: var(--app-heading);
+  background-color: var(--app-table-header);
+}
+
+html[data-theme='dark'] .audit-logs-page .al-directory tbody tr:nth-child(even) {
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .audit-logs-page .al-directory tbody tr:hover {
+  background-color: var(--app-row-hover);
+}
+
+html[data-theme='dark'] .audit-logs-page .al-person em,
+html[data-theme='dark'] .audit-logs-page .al-category-chip {
+  color: var(--app-muted);
+  border-color: var(--app-border);
+  background-color: var(--app-raised);
+}
+
+html[data-theme='dark'] .audit-logs-page :is(.al-person em.admin, .al-category-chip.user) {
+  color: #ddb9ff;
+  background-color: #3b2850;
+}
+
+html[data-theme='dark'] .audit-logs-page :is(.al-person em.responder, .al-category-chip.report, .al-category-chip.map) {
+  color: #b9d2ff;
+  background-color: var(--app-info-surface);
+}
+
+html[data-theme='dark'] .audit-logs-page :is(.al-person em.resident, .al-category-chip.evacuation) {
+  color: #8ee6b5;
+  background-color: var(--app-success-surface);
+}
+
+html[data-theme='dark'] .audit-logs-page .al-category-chip.alert {
+  color: #ffb6bf;
+  background-color: var(--app-danger-surface);
+}
+
+/* Keep the global search as one continuous control and restore the profile empty-state surface. */
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search) {
+  border-color: var(--app-input-border);
+  border-radius: 8px;
+  background-color: var(--app-control);
+}
+
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search) > form {
+  min-width: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+}
+
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search) > form > img {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  background: transparent;
+}
+
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search) > form > input {
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search):hover:not(:focus-within) {
+  border-color: #607895;
+  background-color: #132136;
+}
+
+html[data-theme='dark'] :is(.global-search.search-bar, .global-search.rm-global-search, .global-search.ra-global-search, .global-search.mm-search, .global-search.settings-search):focus-within {
+  border-color: var(--app-focus-ring);
+  outline: 2px solid rgba(121, 170, 255, .28);
+  outline-offset: 1px;
+}
+
+html[data-theme='dark'] .profile-window .profile-window__activity > div > p {
+  color: var(--app-muted);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .profile-window .profile-window__activity article > span {
+  color: var(--app-text);
+  border-color: var(--app-border);
+  background-color: var(--app-surface);
+}
+
+html[data-theme='dark'] .profile-window .profile-window__activity article :is(b, p, time) {
+  color: var(--app-muted);
+}
+
+html[data-theme='dark'] .profile-window .profile-window__activity article b {
+  color: var(--app-heading);
+}

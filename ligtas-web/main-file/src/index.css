@@ -1,0 +1,85 @@
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap');
+
+:root {
+  --app-font: 'Lexend', Arial, sans-serif;
+  --app-page: #edf7ff;
+  --app-surface: #ffffff;
+  --app-raised: #f6faff;
+  --app-control: #ffffff;
+  --app-border: #d6e4ef;
+  --app-separator: #e5edf3;
+  --app-heading: #172233;
+  --app-subtle: #8190a4;
+  --app-table-header: #f7fbfc;
+  --app-row-hover: #f7fbff;
+  --app-sidebar: #233d95;
+  --app-primary: #164beb;
+  --app-text: #172233;
+  --app-muted: #607084;
+  --app-card-radius: 10px;
+  --app-card-shadow: 0 2px 6px rgba(36, 55, 77, .10);
+  --app-focus-ring: rgba(22, 75, 235, .65);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-width: 0;
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+  font-family: var(--app-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--app-page);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+code {
+  font-family: 'SFMono-Regular', Consolas, monospace;
+}
+
+.emergency-toggle {
+  font-family: var(--app-font, 'Lexend', Arial, sans-serif);
+  cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease, box-shadow .2s ease, color .2s ease;
+}
+
+.emergency-toggle:focus-visible {
+  outline: 3px solid rgba(42, 113, 235, .32);
+  outline-offset: 3px;
+}
+
+.emergency-toggle:disabled {
+  cursor: wait;
+  opacity: .75;
+}
+
+.emergency-toggle.is-active {
+  border-color: #e30625;
+  color: #fff;
+  background: #e30625;
+  box-shadow: 0 4px 9px rgba(185, 18, 43, .28);
+}
+
+.emergency-toggle.is-active > img {
+  filter: brightness(0) invert(1);
+  opacity: 1;
+}
+
+.emergency-toggle.is-active small { color: #fff; }

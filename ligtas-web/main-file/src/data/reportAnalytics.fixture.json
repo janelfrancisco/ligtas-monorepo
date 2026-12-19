@@ -1,0 +1,2429 @@
+{
+  "populated": {
+    "analyticsVersion": 1,
+    "updatedAt": "2026-10-26T00:00:00.000Z",
+    "period": {
+      "month": null,
+      "label": "All time",
+      "timeZone": "Asia/Manila",
+      "startAt": null,
+      "endAt": null
+    },
+    "total": 3,
+    "byStatus": {
+      "Pending": 1,
+      "Verified": 1,
+      "Rejected": 0,
+      "Resolved": 1,
+      "Other": 0
+    },
+    "byType": {
+      "flood": 1,
+      "road": 2,
+      "other": 0
+    },
+    "byBarangay": {
+      "wawa": 3
+    },
+    "approved": 2,
+    "approvalRate": 66.7,
+    "comparison": {
+      "previousMonth": null,
+      "previousTotal": null,
+      "changePercent": null
+    },
+    "barangays": [
+      {
+        "id": "wawa",
+        "name": "Wawa",
+        "count": 3
+      }
+    ],
+    "roads": [
+      {
+        "id": "[\"wawa\",\"market road\"]",
+        "name": "Market Road",
+        "barangay": "Wawa",
+        "count": 2
+      }
+    ],
+    "hourly": [
+      {
+        "hour": 0,
+        "count": 0
+      },
+      {
+        "hour": 1,
+        "count": 0
+      },
+      {
+        "hour": 2,
+        "count": 0
+      },
+      {
+        "hour": 3,
+        "count": 0
+      },
+      {
+        "hour": 4,
+        "count": 0
+      },
+      {
+        "hour": 5,
+        "count": 0
+      },
+      {
+        "hour": 6,
+        "count": 0
+      },
+      {
+        "hour": 7,
+        "count": 0
+      },
+      {
+        "hour": 8,
+        "count": 0
+      },
+      {
+        "hour": 9,
+        "count": 2
+      },
+      {
+        "hour": 10,
+        "count": 0
+      },
+      {
+        "hour": 11,
+        "count": 1
+      },
+      {
+        "hour": 12,
+        "count": 0
+      },
+      {
+        "hour": 13,
+        "count": 0
+      },
+      {
+        "hour": 14,
+        "count": 0
+      },
+      {
+        "hour": 15,
+        "count": 0
+      },
+      {
+        "hour": 16,
+        "count": 0
+      },
+      {
+        "hour": 17,
+        "count": 0
+      },
+      {
+        "hour": 18,
+        "count": 0
+      },
+      {
+        "hour": 19,
+        "count": 0
+      },
+      {
+        "hour": 20,
+        "count": 0
+      },
+      {
+        "hour": 21,
+        "count": 0
+      },
+      {
+        "hour": 22,
+        "count": 0
+      },
+      {
+        "hour": 23,
+        "count": 0
+      }
+    ],
+    "peakHours": {
+      "overall": {
+        "hour": 9,
+        "count": 2
+      },
+      "morning": {
+        "hour": 9,
+        "count": 2
+      },
+      "afternoon": null
+    },
+    "verification": {
+      "averageMinutes": 45,
+      "count": 2,
+      "eligibleCount": 2,
+      "bySeverity": [
+        {
+          "label": "Critical",
+          "count": 1,
+          "averageMinutes": 60
+        },
+        {
+          "label": "High",
+          "count": 1,
+          "averageMinutes": 30
+        }
+      ]
+    },
+    "resolution": {
+      "averageMinutes": 180,
+      "count": 1,
+      "eligibleCount": 1,
+      "byType": [
+        {
+          "label": "Road condition",
+          "count": 1,
+          "averageMinutes": 180
+        }
+      ]
+    },
+    "monthly": [
+      {
+        "month": "2026-05",
+        "label": "May 2026",
+        "total": 0,
+        "Pending": 0,
+        "Verified": 0,
+        "Rejected": 0,
+        "Resolved": 0,
+        "Other": 0
+      },
+      {
+        "month": "2026-06",
+        "label": "June 2026",
+        "total": 0,
+        "Pending": 0,
+        "Verified": 0,
+        "Rejected": 0,
+        "Resolved": 0,
+        "Other": 0
+      },
+      {
+        "month": "2026-07",
+        "label": "July 2026",
+        "total": 0,
+        "Pending": 0,
+        "Verified": 0,
+        "Rejected": 0,
+        "Resolved": 0,
+        "Other": 0
+      },
+      {
+        "month": "2026-08",
+        "label": "August 2026",
+        "total": 0,
+        "Pending": 0,
+        "Verified": 0,
+        "Rejected": 0,
+        "Resolved": 0,
+        "Other": 0
+      },
+      {
+        "month": "2026-09",
+        "label": "September 2026",
+        "total": 0,
+        "Pending": 0,
+        "Verified": 0,
+        "Rejected": 0,
+        "Resolved": 0,
+        "Other": 0
+      },
+      {
+        "month": "2026-10",
+        "label": "October 2026",
+        "total": 3,
+        "Pending": 1,
+        "Verified": 1,
+        "Rejected": 0,
+        "Resolved": 1,
+        "Other": 0
+      }
+    ],
+    "coverage": {
+      "undatedReports": 0,
+      "datedReports": 3,
+      "unnamedRoadReports": 0
+    },
+    "scope": {
+      "label": "Wawa",
+      "barangayId": "wawa"
+    },
+    "presentation": {
+      "version": 1,
+      "periodLabel": "All time",
+      "scopeLabel": "Wawa",
+      "retrievedLabel": "10/26/2026, 8:00:00 AM",
+      "metrics": [
+        [
+          "bars",
+          "TOTAL REPORTS",
+          "3",
+          "All saved report submissions",
+          "blue"
+        ],
+        [
+          "stopwatch",
+          "AVG VERIFICATION TIME",
+          "45m",
+          "2 recorded review intervals",
+          "purple"
+        ],
+        [
+          "clock",
+          "AVG RESOLUTION TIME",
+          "3h",
+          "1 recorded resolution intervals",
+          "teal"
+        ],
+        [
+          "trend",
+          "PEAK REPORTING HOUR",
+          "9:00 AM",
+          "2 reports at peak (Manila)",
+          "orange"
+        ],
+        [
+          "check",
+          "APPROVAL RATE",
+          "66.7%",
+          "2 of 3 verified or resolved",
+          "green"
+        ]
+      ],
+      "barangays": [
+        [
+          "Wawa",
+          3
+        ]
+      ],
+      "roads": [
+        [
+          "Market Road",
+          "Wawa",
+          2
+        ]
+      ],
+      "barangayMaximum": 3,
+      "roadMaximum": 2,
+      "barangayTotal": "Total: 3 reports across 1 saved barangay groups",
+      "barangayLeader": "Wawa leads at 3",
+      "roadNote": "Market Road has 2 road-report submissions in this period. Rankings count submissions, not unique incidents.",
+      "peaks": {
+        "morning": "9:00 AM (2)",
+        "afternoon": "Not recorded",
+        "quiet": "12:00 AM (0)"
+      },
+      "peakCaption": "3 dated submissions, grouped by hour in Manila time. Ties select the earliest hour.",
+      "verification": [
+        [
+          "Critical",
+          "1h",
+          100,
+          "critical"
+        ],
+        [
+          "High",
+          "30m",
+          50,
+          "high"
+        ],
+        [
+          "Medium",
+          "Not recorded",
+          0,
+          "medium"
+        ],
+        [
+          "Low",
+          "Not recorded",
+          0,
+          "low"
+        ]
+      ],
+      "resolution": [
+        [
+          "Flood Report",
+          "Not recorded",
+          0,
+          "flood"
+        ],
+        [
+          "Road Condition",
+          "3h",
+          100,
+          "road"
+        ],
+        [
+          "Evacuation",
+          "Not recorded",
+          0,
+          "evac"
+        ],
+        [
+          "Alert History",
+          "Not recorded",
+          0,
+          "history"
+        ]
+      ],
+      "verificationTotal": "45m",
+      "resolutionTotal": "3h",
+      "verificationNote": "2 of 2 eligible reports measured",
+      "resolutionNote": "1 of 1 resolved reports measured",
+      "verificationCaption": "Measured from recorded submission to verification or rejection. Pending reports and missing, negative or future intervals are excluded.",
+      "resolutionCaption": "Measured from recorded review to resolution. Evacuation and alert response times are not recorded in this report dataset.",
+      "fastest": {
+        "label": "Road condition",
+        "value": "3h"
+      },
+      "slowest": {
+        "label": "Road condition",
+        "value": "3h"
+      },
+      "statusLegend": [
+        {
+          "key": "approved",
+          "label": "Approved",
+          "count": 2,
+          "color": "#18a550",
+          "percentage": "66.7%"
+        },
+        {
+          "key": "pending",
+          "label": "Pending",
+          "count": 1,
+          "color": "#de7b00",
+          "percentage": "33.3%"
+        },
+        {
+          "key": "denied",
+          "label": "Denied",
+          "count": 0,
+          "color": "#e52c32",
+          "percentage": "0.0%"
+        }
+      ],
+      "statusGradient": "conic-gradient(#18a550 0% 66.66666666666666%, #de7b00 66.66666666666666% 99.99999999999999%, #e52c32 99.99999999999999% 99.99999999999999%)",
+      "statusDescription": "2 Approved, 1 Pending, 0 Denied",
+      "statusCaption": "3 reports — All time. Approved includes Verified and Resolved.",
+      "trendCaption": "May 2026 – October 2026 submissions; current status breakdown",
+      "charts": {
+        "peak": {
+          "line": "M30 148 L80 148 L130 148 L180 148 L230 148 L280 148 L330 148 L380 148 L430 148 L480 16 L530 148 L580 82 L630 148 L680 148 L730 148 L780 148 L830 148 L880 148 L930 148 L980 148 L1030 148 L1080 148 L1130 148 L1180 148",
+          "area": "M30 148 L80 148 L130 148 L180 148 L230 148 L280 148 L330 148 L380 148 L430 148 L480 16 L530 148 L580 82 L630 148 L680 148 L730 148 L780 148 L830 148 L880 148 L930 148 L980 148 L1030 148 L1080 148 L1130 148 L1180 148 L1180 148H30Z",
+          "labels": [
+            {
+              "label": "12AM",
+              "x": 30
+            },
+            {
+              "label": "2AM",
+              "x": 130
+            },
+            {
+              "label": "4AM",
+              "x": 230
+            },
+            {
+              "label": "6AM",
+              "x": 330
+            },
+            {
+              "label": "8AM",
+              "x": 430
+            },
+            {
+              "label": "10AM",
+              "x": 530
+            },
+            {
+              "label": "12PM",
+              "x": 630
+            },
+            {
+              "label": "2PM",
+              "x": 730
+            },
+            {
+              "label": "4PM",
+              "x": 830
+            },
+            {
+              "label": "6PM",
+              "x": 930
+            },
+            {
+              "label": "8PM",
+              "x": 1030
+            },
+            {
+              "label": "10PM",
+              "x": 1130
+            }
+          ],
+          "description": "12:00 AM: 0, 1:00 AM: 0, 2:00 AM: 0, 3:00 AM: 0, 4:00 AM: 0, 5:00 AM: 0, 6:00 AM: 0, 7:00 AM: 0, 8:00 AM: 0, 9:00 AM: 2, 10:00 AM: 0, 11:00 AM: 1, 12:00 PM: 0, 1:00 PM: 0, 2:00 PM: 0, 3:00 PM: 0, 4:00 PM: 0, 5:00 PM: 0, 6:00 PM: 0, 7:00 PM: 0, 8:00 PM: 0, 9:00 PM: 0, 10:00 PM: 0, 11:00 PM: 0"
+        },
+        "trend": {
+          "total": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 18",
+          "approved": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 70.33",
+          "pending": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 122.67",
+          "denied": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 175",
+          "labels": [
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct"
+          ]
+        }
+      },
+      "csvRows": [
+        [
+          "LigTAS report analytics"
+        ],
+        [
+          "Period",
+          "All time"
+        ],
+        [
+          "Scope",
+          "Wawa"
+        ],
+        [
+          "Time zone",
+          "Asia/Manila"
+        ],
+        [
+          "Retrieved at",
+          "2026-10-26T00:00:00.000Z"
+        ],
+        [
+          "Cohort",
+          "Submission period with current statuses. Approved includes Verified and Resolved."
+        ],
+        [],
+        [
+          "Metric",
+          "Value",
+          "Measured reports"
+        ],
+        [
+          "Total reports",
+          3
+        ],
+        [
+          "Approved (verified + resolved)",
+          2
+        ],
+        [
+          "Approval rate (%)",
+          66.7
+        ],
+        [
+          "Average verification time (minutes)",
+          45,
+          2
+        ],
+        [
+          "Average resolution time (minutes)",
+          180,
+          1
+        ],
+        [],
+        [
+          "Status",
+          "Reports"
+        ],
+        [
+          "Pending",
+          1
+        ],
+        [
+          "Verified",
+          1
+        ],
+        [
+          "Rejected",
+          0
+        ],
+        [
+          "Resolved",
+          1
+        ],
+        [
+          "Other",
+          0
+        ],
+        [],
+        [
+          "Report type",
+          "Reports"
+        ],
+        [
+          "flood",
+          1
+        ],
+        [
+          "road",
+          2
+        ],
+        [
+          "other",
+          0
+        ],
+        [],
+        [
+          "Barangay",
+          "Reports"
+        ],
+        [
+          "Wawa",
+          3
+        ],
+        [],
+        [
+          "Saved road / location",
+          "Barangay",
+          "Reports"
+        ],
+        [
+          "Market Road",
+          "Wawa",
+          2
+        ],
+        [],
+        [
+          "Hour (Manila)",
+          "Reports"
+        ],
+        [
+          "12:00 AM",
+          0
+        ],
+        [
+          "1:00 AM",
+          0
+        ],
+        [
+          "2:00 AM",
+          0
+        ],
+        [
+          "3:00 AM",
+          0
+        ],
+        [
+          "4:00 AM",
+          0
+        ],
+        [
+          "5:00 AM",
+          0
+        ],
+        [
+          "6:00 AM",
+          0
+        ],
+        [
+          "7:00 AM",
+          0
+        ],
+        [
+          "8:00 AM",
+          0
+        ],
+        [
+          "9:00 AM",
+          2
+        ],
+        [
+          "10:00 AM",
+          0
+        ],
+        [
+          "11:00 AM",
+          1
+        ],
+        [
+          "12:00 PM",
+          0
+        ],
+        [
+          "1:00 PM",
+          0
+        ],
+        [
+          "2:00 PM",
+          0
+        ],
+        [
+          "3:00 PM",
+          0
+        ],
+        [
+          "4:00 PM",
+          0
+        ],
+        [
+          "5:00 PM",
+          0
+        ],
+        [
+          "6:00 PM",
+          0
+        ],
+        [
+          "7:00 PM",
+          0
+        ],
+        [
+          "8:00 PM",
+          0
+        ],
+        [
+          "9:00 PM",
+          0
+        ],
+        [
+          "10:00 PM",
+          0
+        ],
+        [
+          "11:00 PM",
+          0
+        ],
+        [],
+        [
+          "Verification severity",
+          "Average minutes",
+          "Measured reports"
+        ],
+        [
+          "Critical",
+          60,
+          1
+        ],
+        [
+          "High",
+          30,
+          1
+        ],
+        [],
+        [
+          "Resolution report type",
+          "Average minutes",
+          "Measured reports"
+        ],
+        [
+          "Road condition",
+          180,
+          1
+        ],
+        [],
+        [
+          "Submission month",
+          "Total",
+          "Verified",
+          "Resolved",
+          "Pending",
+          "Rejected",
+          "Other"
+        ],
+        [
+          "2026-05",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-06",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-07",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-08",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-10",
+          3,
+          1,
+          1,
+          1,
+          0,
+          0
+        ]
+      ]
+    },
+    "overview": {
+      "version": 1,
+      "periodLabel": "All time",
+      "scopeLabel": "Balagtas, Bulacan",
+      "retrievedLabel": "11/8/2026, 8:00:00 AM",
+      "metrics": [
+        [
+          "bars",
+          "Total Flood Reports",
+          "3",
+          "Recorded flood submissions",
+          "blue"
+        ],
+        [
+          "check",
+          "Verified Reports",
+          "1",
+          "Current Verified status",
+          "green"
+        ],
+        [
+          "pin",
+          "Affected Barangays",
+          "2",
+          "Barangays with verified or resolved flood reports",
+          "orange"
+        ],
+        [
+          "people",
+          "Total Evacuees",
+          "4",
+          "Currently checked-in household members",
+          "teal"
+        ]
+      ],
+      "barangays": [
+        [
+          "Wawa",
+          2
+        ],
+        [
+          "Santol",
+          1
+        ]
+      ],
+      "roads": [
+        [
+          "Bridge road",
+          "Santol",
+          1
+        ],
+        [
+          "Market road",
+          "Wawa",
+          1
+        ]
+      ],
+      "barangayMaximum": 2,
+      "roadMaximum": 1,
+      "barangayTotal": "Total: 3 reports across 2 saved barangay groups",
+      "barangayLeader": "Wawa leads at 2",
+      "roadNote": "Bridge road has 1 road-report submissions in this period. Rankings count submissions, not unique incidents.",
+      "peaks": {
+        "morning": "8:00 AM (3)",
+        "afternoon": "Not recorded",
+        "quiet": "12:00 AM (0)"
+      },
+      "peakCaption": "3 dated submissions, grouped by hour in Manila time. Ties select the earliest hour.",
+      "verification": [
+        [
+          "Critical",
+          "45m",
+          100,
+          "critical"
+        ],
+        [
+          "High",
+          "45m",
+          100,
+          "high"
+        ],
+        [
+          "Medium",
+          "Not recorded",
+          0,
+          "medium"
+        ],
+        [
+          "Low",
+          "Not recorded",
+          0,
+          "low"
+        ]
+      ],
+      "resolution": [
+        [
+          "Flood Report",
+          "1h 15m",
+          100,
+          "flood"
+        ],
+        [
+          "Road Condition",
+          "Not recorded",
+          0,
+          "road"
+        ],
+        [
+          "Evacuation",
+          "Not recorded",
+          0,
+          "evac"
+        ],
+        [
+          "Alert History",
+          "Not recorded",
+          0,
+          "history"
+        ]
+      ],
+      "verificationTotal": "45m",
+      "resolutionTotal": "1h 15m",
+      "verificationNote": "2 of 2 eligible reports measured",
+      "resolutionNote": "1 of 1 resolved reports measured",
+      "verificationCaption": "Measured from recorded submission to verification or rejection. Pending reports and missing, negative or future intervals are excluded.",
+      "resolutionCaption": "Measured from recorded review to resolution. Evacuation and alert response times are not recorded in this report dataset.",
+      "fastest": {
+        "label": "Flood report",
+        "value": "1h 15m"
+      },
+      "slowest": {
+        "label": "Flood report",
+        "value": "1h 15m"
+      },
+      "statusLegend": [
+        {
+          "key": "pending",
+          "label": "Pending",
+          "count": 1,
+          "color": "#de7b00",
+          "percentage": "33.3%"
+        },
+        {
+          "key": "verified",
+          "label": "Verified",
+          "count": 1,
+          "color": "#18a550",
+          "percentage": "33.3%"
+        },
+        {
+          "key": "rejected",
+          "label": "Rejected",
+          "count": 0,
+          "color": "#e52c32",
+          "percentage": "0.0%"
+        },
+        {
+          "key": "resolved",
+          "label": "Resolved",
+          "count": 1,
+          "color": "#2563eb",
+          "percentage": "33.3%"
+        },
+        {
+          "key": "other",
+          "label": "Other / unrecorded",
+          "count": 0,
+          "color": "#8996a8",
+          "percentage": "0.0%"
+        }
+      ],
+      "statusGradient": "conic-gradient(#de7b00 0% 33.33333333333333%, #18a550 33.33333333333333% 66.66666666666666%, #e52c32 66.66666666666666% 66.66666666666666%, #2563eb 66.66666666666666% 99.99999999999999%, #8996a8 99.99999999999999% 99.99999999999999%)",
+      "statusDescription": "1 Pending, 1 Verified, 0 Rejected, 1 Resolved, 0 Other / unrecorded",
+      "statusCaption": "3 flood reports; current saved review status.",
+      "trendCaption": "June 2026 – November 2026 submissions; current status breakdown",
+      "charts": {
+        "peak": {
+          "line": "M30 148 L80 148 L130 148 L180 148 L230 148 L280 148 L330 148 L380 148 L430 16 L480 148 L530 148 L580 148 L630 148 L680 148 L730 148 L780 148 L830 148 L880 148 L930 148 L980 148 L1030 148 L1080 148 L1130 148 L1180 148",
+          "area": "M30 148 L80 148 L130 148 L180 148 L230 148 L280 148 L330 148 L380 148 L430 16 L480 148 L530 148 L580 148 L630 148 L680 148 L730 148 L780 148 L830 148 L880 148 L930 148 L980 148 L1030 148 L1080 148 L1130 148 L1180 148 L1180 148H30Z",
+          "labels": [
+            {
+              "label": "12AM",
+              "x": 30
+            },
+            {
+              "label": "2AM",
+              "x": 130
+            },
+            {
+              "label": "4AM",
+              "x": 230
+            },
+            {
+              "label": "6AM",
+              "x": 330
+            },
+            {
+              "label": "8AM",
+              "x": 430
+            },
+            {
+              "label": "10AM",
+              "x": 530
+            },
+            {
+              "label": "12PM",
+              "x": 630
+            },
+            {
+              "label": "2PM",
+              "x": 730
+            },
+            {
+              "label": "4PM",
+              "x": 830
+            },
+            {
+              "label": "6PM",
+              "x": 930
+            },
+            {
+              "label": "8PM",
+              "x": 1030
+            },
+            {
+              "label": "10PM",
+              "x": 1130
+            }
+          ],
+          "description": "12:00 AM: 0, 1:00 AM: 0, 2:00 AM: 0, 3:00 AM: 0, 4:00 AM: 0, 5:00 AM: 0, 6:00 AM: 0, 7:00 AM: 0, 8:00 AM: 3, 9:00 AM: 0, 10:00 AM: 0, 11:00 AM: 0, 12:00 PM: 0, 1:00 PM: 0, 2:00 PM: 0, 3:00 PM: 0, 4:00 PM: 0, 5:00 PM: 0, 6:00 PM: 0, 7:00 PM: 0, 8:00 PM: 0, 9:00 PM: 0, 10:00 PM: 0, 11:00 PM: 0"
+        },
+        "trend": {
+          "total": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 18",
+          "approved": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 70.33",
+          "pending": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 122.67",
+          "denied": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 175",
+          "labels": [
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov"
+          ]
+        }
+      },
+      "csvRows": [
+        [
+          "LigTAS flood and evacuation analytics"
+        ],
+        [
+          "Scope",
+          "Balagtas, Bulacan"
+        ],
+        [
+          "Report period",
+          "All time"
+        ],
+        [
+          "Retrieved at",
+          "2026-11-08T00:00:00.000Z"
+        ],
+        [
+          "Time zone",
+          "Asia/Manila"
+        ],
+        [],
+        [
+          "Metric",
+          "Value"
+        ],
+        [
+          "Total Flood Reports",
+          3
+        ],
+        [
+          "Verified Reports",
+          1
+        ],
+        [
+          "Affected Barangays",
+          2
+        ],
+        [
+          "Total Evacuees",
+          4
+        ],
+        [],
+        [
+          "Flood report status",
+          "Reports"
+        ],
+        [
+          "Pending",
+          1
+        ],
+        [
+          "Verified",
+          1
+        ],
+        [
+          "Rejected",
+          0
+        ],
+        [
+          "Resolved",
+          1
+        ],
+        [
+          "Other",
+          0
+        ],
+        [],
+        [
+          "Flood-report barangay",
+          "Submissions"
+        ],
+        [
+          "Wawa",
+          2
+        ],
+        [
+          "Santol",
+          1
+        ],
+        [],
+        [
+          "Saved road / location",
+          "Barangay",
+          "Submissions"
+        ],
+        [
+          "Bridge road",
+          "Santol",
+          1
+        ],
+        [
+          "Market road",
+          "Wawa",
+          1
+        ],
+        [],
+        [
+          "Submission month",
+          "Total",
+          "Verified",
+          "Resolved",
+          "Pending",
+          "Rejected",
+          "Other"
+        ],
+        [
+          "2026-06",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-07",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-08",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-10",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-11",
+          3,
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        [],
+        [
+          "Current evacuees by household barangay",
+          "Recorded member lists"
+        ],
+        [
+          "Wawa",
+          3
+        ],
+        [
+          "Santol",
+          1
+        ],
+        [],
+        [
+          "Current center utilization",
+          "Occupants",
+          "Capacity",
+          "Percent"
+        ],
+        [
+          "Wawa evacuation center",
+          3,
+          10,
+          30
+        ],
+        [
+          "Santol evacuation center",
+          1,
+          4,
+          25
+        ],
+        [],
+        [
+          "Average verification time (minutes)",
+          45,
+          "Measured reports",
+          2
+        ],
+        [
+          "Verification severity",
+          "Average minutes",
+          "Measured reports"
+        ],
+        [
+          "Critical",
+          45,
+          1
+        ],
+        [
+          "High",
+          45,
+          1
+        ]
+      ],
+      "total": 3,
+      "affectedBarangays": 2,
+      "evacuation": {
+        "activeAvailable": true,
+        "centersAvailable": true,
+        "totalEvacuees": 4,
+        "recordedMembers": 4,
+        "incompleteRecords": 0,
+        "byBarangay": [
+          {
+            "id": "w",
+            "name": "Wawa",
+            "count": 3
+          },
+          {
+            "id": "s",
+            "name": "Santol",
+            "count": 1
+          }
+        ],
+        "utilization": [
+          {
+            "id": "wc",
+            "name": "Wawa evacuation center",
+            "occupied": 3,
+            "capacity": 10,
+            "percentage": 30
+          },
+          {
+            "id": "sc",
+            "name": "Santol evacuation center",
+            "occupied": 1,
+            "capacity": 4,
+            "percentage": 25
+          }
+        ],
+        "barangayMaximum": 3,
+        "utilizationMaximum": 100,
+        "sourceNote": "Current active household members, grouped by the household barangay. Center occupancy is reported separately; the two sources may require reconciliation."
+      }
+    }
+  },
+  "empty": {
+    "analyticsVersion": 1,
+    "updatedAt": "2026-10-26T00:00:00.000Z",
+    "period": {
+      "month": null,
+      "label": "All time",
+      "timeZone": "Asia/Manila",
+      "startAt": null,
+      "endAt": null
+    },
+    "total": 0,
+    "byStatus": {
+      "Pending": 0,
+      "Verified": 0,
+      "Rejected": 0,
+      "Resolved": 0,
+      "Other": 0
+    },
+    "byType": {
+      "flood": 0,
+      "road": 0,
+      "other": 0
+    },
+    "byBarangay": {},
+    "approved": 0,
+    "approvalRate": null,
+    "comparison": {
+      "previousMonth": null,
+      "previousTotal": null,
+      "changePercent": null
+    },
+    "barangays": [],
+    "roads": [],
+    "hourly": [
+      {
+        "hour": 0,
+        "count": 0
+      },
+      {
+        "hour": 1,
+        "count": 0
+      },
+      {
+        "hour": 2,
+        "count": 0
+      },
+      {
+        "hour": 3,
+        "count": 0
+      },
+      {
+        "hour": 4,
+        "count": 0
+      },
+      {
+        "hour": 5,
+        "count": 0
+      },
+      {
+        "hour": 6,
+        "count": 0
+      },
+      {
+        "hour": 7,
+        "count": 0
+      },
+      {
+        "hour": 8,
+        "count": 0
+      },
+      {
+        "hour": 9,
+        "count": 0
+      },
+      {
+        "hour": 10,
+        "count": 0
+      },
+      {
+        "hour": 11,
+        "count": 0
+      },
+      {
+        "hour": 12,
+        "count": 0
+      },
+      {
+        "hour": 13,
+        "count": 0
+      },
+      {
+        "hour": 14,
+        "count": 0
+      },
+      {
+        "hour": 15,
+        "count": 0
+      },
+      {
+        "hour": 16,
+        "count": 0
+      },
+      {
+        "hour": 17,
+        "count": 0
+      },
+      {
+        "hour": 18,
+        "count": 0
+      },
+      {
+        "hour": 19,
+        "count": 0
+      },
+      {
+        "hour": 20,
+        "count": 0
+      },
+      {
+        "hour": 21,
+        "count": 0
+      },
+      {
+        "hour": 22,
+        "count": 0
+      },
+      {
+        "hour": 23,
+        "count": 0
+      }
+    ],
+    "peakHours": {
+      "overall": null,
+      "morning": null,
+      "afternoon": null
+    },
+    "verification": {
+      "averageMinutes": null,
+      "count": 0,
+      "eligibleCount": 0,
+      "bySeverity": []
+    },
+    "resolution": {
+      "averageMinutes": null,
+      "count": 0,
+      "eligibleCount": 0,
+      "byType": []
+    },
+    "monthly": [
+      {
+        "month": "2026-05",
+        "label": "May 2026",
+        "total": 0,
+        "Pending": 0,
+        "Verified": 0,
+        "Rejected": 0,
+        "Resolved": 0,
+        "Other": 0
+      },
+      {
+        "month": "2026-06",
+        "label": "June 2026",
+        "total": 0,
+        "Pending": 0,
+        "Verified": 0,
+        "Rejected": 0,
+        "Resolved": 0,
+        "Other": 0
+      },
+      {
+        "month": "2026-07",
+        "label": "July 2026",
+        "total": 0,
+        "Pending": 0,
+        "Verified": 0,
+        "Rejected": 0,
+        "Resolved": 0,
+        "Other": 0
+      },
+      {
+        "month": "2026-08",
+        "label": "August 2026",
+        "total": 0,
+        "Pending": 0,
+        "Verified": 0,
+        "Rejected": 0,
+        "Resolved": 0,
+        "Other": 0
+      },
+      {
+        "month": "2026-09",
+        "label": "September 2026",
+        "total": 0,
+        "Pending": 0,
+        "Verified": 0,
+        "Rejected": 0,
+        "Resolved": 0,
+        "Other": 0
+      },
+      {
+        "month": "2026-10",
+        "label": "October 2026",
+        "total": 0,
+        "Pending": 0,
+        "Verified": 0,
+        "Rejected": 0,
+        "Resolved": 0,
+        "Other": 0
+      }
+    ],
+    "coverage": {
+      "undatedReports": 0,
+      "datedReports": 0,
+      "unnamedRoadReports": 0
+    },
+    "scope": {
+      "label": "Wawa",
+      "barangayId": "wawa"
+    },
+    "presentation": {
+      "version": 1,
+      "periodLabel": "All time",
+      "scopeLabel": "Wawa",
+      "retrievedLabel": "10/26/2026, 8:00:00 AM",
+      "metrics": [
+        [
+          "bars",
+          "TOTAL REPORTS",
+          "0",
+          "All saved report submissions",
+          "blue"
+        ],
+        [
+          "stopwatch",
+          "AVG VERIFICATION TIME",
+          "Not recorded",
+          "0 recorded review intervals",
+          "purple"
+        ],
+        [
+          "clock",
+          "AVG RESOLUTION TIME",
+          "Not recorded",
+          "0 recorded resolution intervals",
+          "teal"
+        ],
+        [
+          "trend",
+          "PEAK REPORTING HOUR",
+          "Not recorded",
+          "No dated submissions",
+          "orange"
+        ],
+        [
+          "check",
+          "APPROVAL RATE",
+          "Not recorded",
+          "0 of 0 verified or resolved",
+          "green"
+        ]
+      ],
+      "barangays": [],
+      "roads": [],
+      "barangayMaximum": 1,
+      "roadMaximum": 1,
+      "barangayTotal": "Total: 0 reports across 0 saved barangay groups",
+      "barangayLeader": "No reports recorded",
+      "roadNote": "No named road reports in this period.",
+      "peaks": {
+        "morning": "Not recorded",
+        "afternoon": "Not recorded",
+        "quiet": "Not recorded"
+      },
+      "peakCaption": "0 dated submissions, grouped by hour in Manila time. Ties select the earliest hour.",
+      "verification": [
+        [
+          "Critical",
+          "Not recorded",
+          0,
+          "critical"
+        ],
+        [
+          "High",
+          "Not recorded",
+          0,
+          "high"
+        ],
+        [
+          "Medium",
+          "Not recorded",
+          0,
+          "medium"
+        ],
+        [
+          "Low",
+          "Not recorded",
+          0,
+          "low"
+        ]
+      ],
+      "resolution": [
+        [
+          "Flood Report",
+          "Not recorded",
+          0,
+          "flood"
+        ],
+        [
+          "Road Condition",
+          "Not recorded",
+          0,
+          "road"
+        ],
+        [
+          "Evacuation",
+          "Not recorded",
+          0,
+          "evac"
+        ],
+        [
+          "Alert History",
+          "Not recorded",
+          0,
+          "history"
+        ]
+      ],
+      "verificationTotal": "Not recorded",
+      "resolutionTotal": "Not recorded",
+      "verificationNote": "0 of 0 eligible reports measured",
+      "resolutionNote": "0 of 0 resolved reports measured",
+      "verificationCaption": "Measured from recorded submission to verification or rejection. Pending reports and missing, negative or future intervals are excluded.",
+      "resolutionCaption": "Measured from recorded review to resolution. Evacuation and alert response times are not recorded in this report dataset.",
+      "fastest": {
+        "label": "Not recorded",
+        "value": "Not recorded"
+      },
+      "slowest": {
+        "label": "Not recorded",
+        "value": "Not recorded"
+      },
+      "statusLegend": [
+        {
+          "key": "approved",
+          "label": "Approved",
+          "count": 0,
+          "color": "#18a550",
+          "percentage": "—"
+        },
+        {
+          "key": "pending",
+          "label": "Pending",
+          "count": 0,
+          "color": "#de7b00",
+          "percentage": "—"
+        },
+        {
+          "key": "denied",
+          "label": "Denied",
+          "count": 0,
+          "color": "#e52c32",
+          "percentage": "—"
+        }
+      ],
+      "statusGradient": "#e8edf4",
+      "statusDescription": "0 Approved, 0 Pending, 0 Denied",
+      "statusCaption": "0 reports — All time. Approved includes Verified and Resolved.",
+      "trendCaption": "May 2026 – October 2026 submissions; current status breakdown",
+      "charts": {
+        "peak": {
+          "line": "M30 148 L80 148 L130 148 L180 148 L230 148 L280 148 L330 148 L380 148 L430 148 L480 148 L530 148 L580 148 L630 148 L680 148 L730 148 L780 148 L830 148 L880 148 L930 148 L980 148 L1030 148 L1080 148 L1130 148 L1180 148",
+          "area": "M30 148 L80 148 L130 148 L180 148 L230 148 L280 148 L330 148 L380 148 L430 148 L480 148 L530 148 L580 148 L630 148 L680 148 L730 148 L780 148 L830 148 L880 148 L930 148 L980 148 L1030 148 L1080 148 L1130 148 L1180 148 L1180 148H30Z",
+          "labels": [
+            {
+              "label": "12AM",
+              "x": 30
+            },
+            {
+              "label": "2AM",
+              "x": 130
+            },
+            {
+              "label": "4AM",
+              "x": 230
+            },
+            {
+              "label": "6AM",
+              "x": 330
+            },
+            {
+              "label": "8AM",
+              "x": 430
+            },
+            {
+              "label": "10AM",
+              "x": 530
+            },
+            {
+              "label": "12PM",
+              "x": 630
+            },
+            {
+              "label": "2PM",
+              "x": 730
+            },
+            {
+              "label": "4PM",
+              "x": 830
+            },
+            {
+              "label": "6PM",
+              "x": 930
+            },
+            {
+              "label": "8PM",
+              "x": 1030
+            },
+            {
+              "label": "10PM",
+              "x": 1130
+            }
+          ],
+          "description": "12:00 AM: 0, 1:00 AM: 0, 2:00 AM: 0, 3:00 AM: 0, 4:00 AM: 0, 5:00 AM: 0, 6:00 AM: 0, 7:00 AM: 0, 8:00 AM: 0, 9:00 AM: 0, 10:00 AM: 0, 11:00 AM: 0, 12:00 PM: 0, 1:00 PM: 0, 2:00 PM: 0, 3:00 PM: 0, 4:00 PM: 0, 5:00 PM: 0, 6:00 PM: 0, 7:00 PM: 0, 8:00 PM: 0, 9:00 PM: 0, 10:00 PM: 0, 11:00 PM: 0"
+        },
+        "trend": {
+          "total": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 175",
+          "approved": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 175",
+          "pending": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 175",
+          "denied": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 175",
+          "labels": [
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct"
+          ]
+        }
+      },
+      "csvRows": [
+        [
+          "LigTAS report analytics"
+        ],
+        [
+          "Period",
+          "All time"
+        ],
+        [
+          "Scope",
+          "Wawa"
+        ],
+        [
+          "Time zone",
+          "Asia/Manila"
+        ],
+        [
+          "Retrieved at",
+          "2026-10-26T00:00:00.000Z"
+        ],
+        [
+          "Cohort",
+          "Submission period with current statuses. Approved includes Verified and Resolved."
+        ],
+        [],
+        [
+          "Metric",
+          "Value",
+          "Measured reports"
+        ],
+        [
+          "Total reports",
+          0
+        ],
+        [
+          "Approved (verified + resolved)",
+          0
+        ],
+        [
+          "Approval rate (%)",
+          "Not recorded"
+        ],
+        [
+          "Average verification time (minutes)",
+          "Not recorded",
+          0
+        ],
+        [
+          "Average resolution time (minutes)",
+          "Not recorded",
+          0
+        ],
+        [],
+        [
+          "Status",
+          "Reports"
+        ],
+        [
+          "Pending",
+          0
+        ],
+        [
+          "Verified",
+          0
+        ],
+        [
+          "Rejected",
+          0
+        ],
+        [
+          "Resolved",
+          0
+        ],
+        [
+          "Other",
+          0
+        ],
+        [],
+        [
+          "Report type",
+          "Reports"
+        ],
+        [
+          "flood",
+          0
+        ],
+        [
+          "road",
+          0
+        ],
+        [
+          "other",
+          0
+        ],
+        [],
+        [
+          "Barangay",
+          "Reports"
+        ],
+        [],
+        [
+          "Saved road / location",
+          "Barangay",
+          "Reports"
+        ],
+        [],
+        [
+          "Hour (Manila)",
+          "Reports"
+        ],
+        [
+          "12:00 AM",
+          0
+        ],
+        [
+          "1:00 AM",
+          0
+        ],
+        [
+          "2:00 AM",
+          0
+        ],
+        [
+          "3:00 AM",
+          0
+        ],
+        [
+          "4:00 AM",
+          0
+        ],
+        [
+          "5:00 AM",
+          0
+        ],
+        [
+          "6:00 AM",
+          0
+        ],
+        [
+          "7:00 AM",
+          0
+        ],
+        [
+          "8:00 AM",
+          0
+        ],
+        [
+          "9:00 AM",
+          0
+        ],
+        [
+          "10:00 AM",
+          0
+        ],
+        [
+          "11:00 AM",
+          0
+        ],
+        [
+          "12:00 PM",
+          0
+        ],
+        [
+          "1:00 PM",
+          0
+        ],
+        [
+          "2:00 PM",
+          0
+        ],
+        [
+          "3:00 PM",
+          0
+        ],
+        [
+          "4:00 PM",
+          0
+        ],
+        [
+          "5:00 PM",
+          0
+        ],
+        [
+          "6:00 PM",
+          0
+        ],
+        [
+          "7:00 PM",
+          0
+        ],
+        [
+          "8:00 PM",
+          0
+        ],
+        [
+          "9:00 PM",
+          0
+        ],
+        [
+          "10:00 PM",
+          0
+        ],
+        [
+          "11:00 PM",
+          0
+        ],
+        [],
+        [
+          "Verification severity",
+          "Average minutes",
+          "Measured reports"
+        ],
+        [],
+        [
+          "Resolution report type",
+          "Average minutes",
+          "Measured reports"
+        ],
+        [],
+        [
+          "Submission month",
+          "Total",
+          "Verified",
+          "Resolved",
+          "Pending",
+          "Rejected",
+          "Other"
+        ],
+        [
+          "2026-05",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-06",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-07",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-08",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-10",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "overview": {
+      "version": 1,
+      "periodLabel": "All time",
+      "scopeLabel": "Balagtas, Bulacan",
+      "retrievedLabel": "11/8/2026, 8:00:00 AM",
+      "metrics": [
+        [
+          "bars",
+          "Total Flood Reports",
+          "0",
+          "Recorded flood submissions",
+          "blue"
+        ],
+        [
+          "check",
+          "Verified Reports",
+          "0",
+          "Current Verified status",
+          "green"
+        ],
+        [
+          "pin",
+          "Affected Barangays",
+          "0",
+          "Barangays with verified or resolved flood reports",
+          "orange"
+        ],
+        [
+          "people",
+          "Total Evacuees",
+          "0",
+          "Currently checked-in household members",
+          "teal"
+        ]
+      ],
+      "barangays": [],
+      "roads": [],
+      "barangayMaximum": 1,
+      "roadMaximum": 1,
+      "barangayTotal": "Total: 0 reports across 0 saved barangay groups",
+      "barangayLeader": "No reports recorded",
+      "roadNote": "No named road reports in this period.",
+      "peaks": {
+        "morning": "Not recorded",
+        "afternoon": "Not recorded",
+        "quiet": "Not recorded"
+      },
+      "peakCaption": "0 dated submissions, grouped by hour in Manila time. Ties select the earliest hour.",
+      "verification": [
+        [
+          "Critical",
+          "Not recorded",
+          0,
+          "critical"
+        ],
+        [
+          "High",
+          "Not recorded",
+          0,
+          "high"
+        ],
+        [
+          "Medium",
+          "Not recorded",
+          0,
+          "medium"
+        ],
+        [
+          "Low",
+          "Not recorded",
+          0,
+          "low"
+        ]
+      ],
+      "resolution": [
+        [
+          "Flood Report",
+          "Not recorded",
+          0,
+          "flood"
+        ],
+        [
+          "Road Condition",
+          "Not recorded",
+          0,
+          "road"
+        ],
+        [
+          "Evacuation",
+          "Not recorded",
+          0,
+          "evac"
+        ],
+        [
+          "Alert History",
+          "Not recorded",
+          0,
+          "history"
+        ]
+      ],
+      "verificationTotal": "Not recorded",
+      "resolutionTotal": "Not recorded",
+      "verificationNote": "0 of 0 eligible reports measured",
+      "resolutionNote": "0 of 0 resolved reports measured",
+      "verificationCaption": "Measured from recorded submission to verification or rejection. Pending reports and missing, negative or future intervals are excluded.",
+      "resolutionCaption": "Measured from recorded review to resolution. Evacuation and alert response times are not recorded in this report dataset.",
+      "fastest": {
+        "label": "Not recorded",
+        "value": "Not recorded"
+      },
+      "slowest": {
+        "label": "Not recorded",
+        "value": "Not recorded"
+      },
+      "statusLegend": [
+        {
+          "key": "pending",
+          "label": "Pending",
+          "count": 0,
+          "color": "#de7b00",
+          "percentage": "—"
+        },
+        {
+          "key": "verified",
+          "label": "Verified",
+          "count": 0,
+          "color": "#18a550",
+          "percentage": "—"
+        },
+        {
+          "key": "rejected",
+          "label": "Rejected",
+          "count": 0,
+          "color": "#e52c32",
+          "percentage": "—"
+        },
+        {
+          "key": "resolved",
+          "label": "Resolved",
+          "count": 0,
+          "color": "#2563eb",
+          "percentage": "—"
+        },
+        {
+          "key": "other",
+          "label": "Other / unrecorded",
+          "count": 0,
+          "color": "#8996a8",
+          "percentage": "—"
+        }
+      ],
+      "statusGradient": "#e8edf4",
+      "statusDescription": "0 Pending, 0 Verified, 0 Rejected, 0 Resolved, 0 Other / unrecorded",
+      "statusCaption": "0 flood reports; current saved review status.",
+      "trendCaption": "June 2026 – November 2026 submissions; current status breakdown",
+      "charts": {
+        "peak": {
+          "line": "M30 148 L80 148 L130 148 L180 148 L230 148 L280 148 L330 148 L380 148 L430 148 L480 148 L530 148 L580 148 L630 148 L680 148 L730 148 L780 148 L830 148 L880 148 L930 148 L980 148 L1030 148 L1080 148 L1130 148 L1180 148",
+          "area": "M30 148 L80 148 L130 148 L180 148 L230 148 L280 148 L330 148 L380 148 L430 148 L480 148 L530 148 L580 148 L630 148 L680 148 L730 148 L780 148 L830 148 L880 148 L930 148 L980 148 L1030 148 L1080 148 L1130 148 L1180 148 L1180 148H30Z",
+          "labels": [
+            {
+              "label": "12AM",
+              "x": 30
+            },
+            {
+              "label": "2AM",
+              "x": 130
+            },
+            {
+              "label": "4AM",
+              "x": 230
+            },
+            {
+              "label": "6AM",
+              "x": 330
+            },
+            {
+              "label": "8AM",
+              "x": 430
+            },
+            {
+              "label": "10AM",
+              "x": 530
+            },
+            {
+              "label": "12PM",
+              "x": 630
+            },
+            {
+              "label": "2PM",
+              "x": 730
+            },
+            {
+              "label": "4PM",
+              "x": 830
+            },
+            {
+              "label": "6PM",
+              "x": 930
+            },
+            {
+              "label": "8PM",
+              "x": 1030
+            },
+            {
+              "label": "10PM",
+              "x": 1130
+            }
+          ],
+          "description": "12:00 AM: 0, 1:00 AM: 0, 2:00 AM: 0, 3:00 AM: 0, 4:00 AM: 0, 5:00 AM: 0, 6:00 AM: 0, 7:00 AM: 0, 8:00 AM: 0, 9:00 AM: 0, 10:00 AM: 0, 11:00 AM: 0, 12:00 PM: 0, 1:00 PM: 0, 2:00 PM: 0, 3:00 PM: 0, 4:00 PM: 0, 5:00 PM: 0, 6:00 PM: 0, 7:00 PM: 0, 8:00 PM: 0, 9:00 PM: 0, 10:00 PM: 0, 11:00 PM: 0"
+        },
+        "trend": {
+          "total": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 175",
+          "approved": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 175",
+          "pending": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 175",
+          "denied": "M35 175 L177 175 L319 175 L461 175 L603 175 L745 175",
+          "labels": [
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov"
+          ]
+        }
+      },
+      "csvRows": [
+        [
+          "LigTAS flood and evacuation analytics"
+        ],
+        [
+          "Scope",
+          "Balagtas, Bulacan"
+        ],
+        [
+          "Report period",
+          "All time"
+        ],
+        [
+          "Retrieved at",
+          "2026-11-08T00:00:00.000Z"
+        ],
+        [
+          "Time zone",
+          "Asia/Manila"
+        ],
+        [],
+        [
+          "Metric",
+          "Value"
+        ],
+        [
+          "Total Flood Reports",
+          0
+        ],
+        [
+          "Verified Reports",
+          0
+        ],
+        [
+          "Affected Barangays",
+          0
+        ],
+        [
+          "Total Evacuees",
+          0
+        ],
+        [],
+        [
+          "Flood report status",
+          "Reports"
+        ],
+        [
+          "Pending",
+          0
+        ],
+        [
+          "Verified",
+          0
+        ],
+        [
+          "Rejected",
+          0
+        ],
+        [
+          "Resolved",
+          0
+        ],
+        [
+          "Other",
+          0
+        ],
+        [],
+        [
+          "Flood-report barangay",
+          "Submissions"
+        ],
+        [],
+        [
+          "Saved road / location",
+          "Barangay",
+          "Submissions"
+        ],
+        [],
+        [
+          "Submission month",
+          "Total",
+          "Verified",
+          "Resolved",
+          "Pending",
+          "Rejected",
+          "Other"
+        ],
+        [
+          "2026-06",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-07",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-08",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-09",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-10",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          "2026-11",
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [],
+        [
+          "Current evacuees by household barangay",
+          "Recorded member lists"
+        ],
+        [],
+        [
+          "Current center utilization",
+          "Occupants",
+          "Capacity",
+          "Percent"
+        ],
+        [],
+        [
+          "Average verification time (minutes)",
+          "Not recorded",
+          "Measured reports",
+          0
+        ],
+        [
+          "Verification severity",
+          "Average minutes",
+          "Measured reports"
+        ]
+      ],
+      "total": 0,
+      "affectedBarangays": 0,
+      "evacuation": {
+        "activeAvailable": true,
+        "centersAvailable": true,
+        "totalEvacuees": 0,
+        "recordedMembers": 0,
+        "incompleteRecords": 0,
+        "byBarangay": [],
+        "utilization": [],
+        "barangayMaximum": 1,
+        "utilizationMaximum": 100,
+        "sourceNote": "Current active household members, grouped by the household barangay. Center occupancy is reported separately; the two sources may require reconciliation."
+      }
+    }
+  }
+}
