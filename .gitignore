@@ -1,0 +1,25 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*firebase-adminsdk*.json
+
+# Dependencies & caches
+node_modules/
+.npm-cache/
+.expo/
+dist/
+build/
+
+# Logs
+*.log
+npm-debug.log*
+firebase-debug.log*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
